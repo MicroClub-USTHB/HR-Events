@@ -21,6 +21,8 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm check:ai
+      - run: pnpm format:check
       - run: pnpm turbo run lint typecheck test build
         env:
           VITE_API_URL: http://localhost:4000

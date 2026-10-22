@@ -1,12 +1,20 @@
+import { VersioningType } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
-import { AppModule } from './app.module.js';
+import { AppModule } from '@app/app.module';
+import type { IAppConfig } from '@configs/app.config';
 
-async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
-  app.enableCors({
-    origin: process.env.WEB_ORIGIN ?? 'http://localhost:3000',
-    credentials: true,
-  });
-  await app.listen(process.env.PORT ?? 4000);
+async function bootstrap(): Promise<void> {
+    const app = await NestFactory.create(AppModule);
+    const configService = app.get(ConfigService);
+    const http = configService.getOrThrow<IAppConfig['http']>('app.http');
+    const cors = configService.getOrThrow<IAppConfig['cors']>('app.cors');
+
+    app.enableVersioning({ type: VersioningType.URI });
+    app.enableCors({ origin: cors.origin, credentials: true });
+    app.enableShutdownHooks();
+
+    await app.listen(http.port);
 }
+
 await bootstrap();

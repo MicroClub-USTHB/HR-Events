@@ -1,0 +1,6 @@
+#!/bin/sh
+# Fast, offline gate. The full gate (lint, typecheck, test, build) runs in CI and via /check.
+set -e
+echo "pre-commit: check:ai + architecture"
+pnpm -s check:ai
+pnpm -s check:arch

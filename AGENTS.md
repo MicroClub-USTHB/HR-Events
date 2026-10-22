@@ -1,88 +1,97 @@
-# HR-Event
+# HR Event Platform
 
+Staff-only tool HR uses to run a club event from registration to check-in, built on top of MCID (the club's identity service).
 pnpm + Turborepo monorepo. Remote: https://github.com/MicroClub-USTHB/HR-Events.git
 
+> Read by every AI coding assistant. **This file is an entry point: every rule lives in [`guides/`](guides/README.md).**
+> The rules are mandatory, not suggestions. They are enforced by checkers, git hooks, CI and Claude Code hooks.
+> If a rule seems wrong or two documents disagree, stop and tell the owner; never work around it.
+
+## Non-negotiables
+
+1. **Stay in scope.** The approved spec is `docs/Event Platform Specification v2.pdf` (read-only). Build **phase 1 only (F1-F12, F18)**.
+   Phase 2/3, anything with no spec ID, and the spec's open decisions are not yours to build or settle: ask. ([scope](guides/general/scope-and-spec.md))
+2. **Respect the architecture.** Backend: repository pattern per module, ack-style folders ([guides/backend/architecture.md](guides/backend/architecture.md)).
+   Frontend: feature-based, thin routes ([guides/frontend/architecture.md](guides/frontend/architecture.md)). Create code with the generators,
+   never by hand: `pnpm --filter @hr-event/web new:feature <name>` and `pnpm --filter @hr-event/api new:module <name>`.
+3. **Respect the stack.** No library outside it; no second HTTP client, state library, UI kit, ORM or validator.
+4. **Read the guide for the layer you touch before changing it** ([index](guides/README.md)). Load the shipped TanStack skills before TanStack code
+   ([guides/frontend/tanstack-skills.md](guides/frontend/tanstack-skills.md)).
+5. **UI is mcoli-ui only**, token classes only ([guides/frontend/ui-mcoli.md](guides/frontend/ui-mcoli.md)).
+6. **Security by default**: default-deny routes, server-side authorisation, no secrets or personal data in code, logs or the web bundle
+   ([guides/backend/security.md](guides/backend/security.md)).
+7. **Never edit** generated or protected files: `routeTree.gen.ts`, `pnpm-lock.yaml`, `docs/`, `.claude/hooks`, `.claude/settings.json`, `.intent/`,
+   `.githooks/`, the checker scripts, `.oxlintrc.json`. Never disable a rule or check to get green.
+8. **Finish clean**: `pnpm check` (= `check:ai`, `format:check`, `turbo run lint typecheck test build`). Report failures honestly.
+9. **Commits and PRs: no Co-Authored-By or "generated with" attribution; never commit or push unless asked**
+   ([guides/general/git-and-commits.md](guides/general/git-and-commits.md)).
+
+## Repository
+
 ```
-apps/web                    @hr-event/web, TanStack Start (React) front end, port 3000
-apps/api                    @hr-event/api, NestJS 12 + Drizzle ORM (PostgreSQL), port 4000
+apps/web                    @hr-event/web, TanStack Start staff panel (port 3000)        -> apps/web/AGENTS.md
+apps/api                    @hr-event/api, NestJS 12 + Drizzle + PostgreSQL (port 4000)   -> apps/api/AGENTS.md
 packages/contracts          @hr-event/contracts, wire types shared by api and web (compiled, dependency-free)
-packages/typescript-config  tsconfig presets (base, library, nestjs) extended by api and contracts
+packages/typescript-config  tsconfig presets (base, library, nestjs)
+guides/                     the rules (single source of truth)
+docs/                       approved specification (read-only)
+.claude/ .opencode/         AI environment: agents, commands, skills (+ hooks for Claude Code)
+.githooks/ scripts/         git hooks and the AI-environment checker
 ```
 
-Layout and conventions are modelled on the sibling MCDI repo. Root scripts (all via `turbo run`):
-`pnpm dev | build | lint | test | test:e2e | typecheck | clean`, plus `pnpm format` (Prettier; each app has its own `.prettierrc`).
-Filter with `pnpm turbo run dev --filter=@hr-event/web`.
-Every turbo task depends on `^build`, so `@hr-event/contracts` builds first. Change shared wire types there, never in a copy.
-`turbo.json` uses `envMode: loose` (the API reads `DATABASE_URL` etc. at runtime). CI is `.github/workflows/ci.yml` (lint, typecheck, test, build).
+Layout and conventions are modelled on the sibling MCID repo and the ack-nestjs-boilerplate. Every turbo task depends on `^build`, so `@hr-event/contracts` builds first;
+change shared wire types there, never in a copy. CI: `.github/workflows/ci.yml`.
 
-## Scaffolding record
+## Commands (repository root)
 
-TanStack CLI command (run from `apps/`, app named `web`):
-
+```bash
+pnpm install        # also activates .githooks
+pnpm dev            # api :4000, web :3000
+pnpm check          # the full gate
+pnpm check:ai       # guides / AGENTS / agents / hooks consistency
+pnpm check:arch     # web + api architecture rules
+pnpm format         # Prettier
+pnpm exec intent list   # TanStack skills (run from the repo root)
 ```
-npx @tanstack/cli@latest create web --agent --package-manager pnpm --tailwind --add-ons tanstack-query,table
-```
-
-- `--tailwind` is deprecated and ignored (Tailwind v4 is always on).
-- The CLI created its own `.git`, lockfile and `pnpm-workspace.yaml`; those were removed and the app was merged into the monorepo. `onlyBuiltDependencies` moved to the root.
-- The CLI's own `intent install` step failed (needs an interactive terminal). It was completed by hand in `apps/web` (adds `apps/web/AGENTS.md` and `intent.skills` in `package.json`). Follow-up commands, run from `apps/web`:
-  - `npx @tanstack/intent@latest install` (interactive terminal only; already done)
-  - `npx @tanstack/intent@latest list` (works)
-  - `npx @tanstack/intent@latest load <package>#<skill>` (e.g. `@tanstack/table-core#migrate-v8-to-v9`). Prefer these shipped skills over guessing library patterns.
-- Nest app: `npx @nestjs/cli@latest new api --package-manager pnpm --skip-git --skip-install --strict`.
-
-## Stack
-
-- Web: React 19, TanStack Start/Router/Query/Table (v9), TanStack Intent, Tailwind v4, Zustand, Zod, Vite 8.
-- API: NestJS 12 (ESM, Vitest, oxlint), `@nestjs/config`, `drizzle-orm` + `pg`, `drizzle-kit`.
-
-## Web architecture (`apps/web/src`)
-
-Feature-based; `@/*` and `#/*` both map to `src/*`.
-
-- `routes/`: thin file-based routes (loader + component). `routeTree.gen.ts` is generated, never edit.
-- `features/<feature>/{api,components,types,stores}` + `index.ts` barrel. No cross-feature imports; share through `shared/`.
-- `shared/`: `components/{ui,common}`, `hooks`, `stores` (cross-feature UI only, e.g. `ui-store.ts`), `lib` (`api-client.ts`, `env.ts`, `utils.ts`), `styles/globals.css`, `types`.
-- `integrations/tanstack-query/`: CLI-generated provider and devtools.
-- `tests/`, `e2e/`: empty placeholders; no test runner installed on the web side yet.
-
-Exists so far: `shared/lib/{api-client,env,utils}.ts`, `shared/types`, `shared/stores/ui-store.ts`, and the CLI demo moved to `features/demo` + `routes/demo/*`.
-**Not created yet** (from the planned layout): `route-access.ts`, `access.ts`, `use-access.ts`, `cookies.ts`, `theme.ts` (the CLI ships `ThemeToggle` in `shared/components/common`), `_auth/`, `dashboard/`, `docs/` routes, `start.ts`, `components.json`, ESLint, Vitest/RTL/MSW.
-
-## API architecture (`apps/api/src`)
-
-- `db/schema.ts`: Drizzle schema. `events` is a **placeholder**; replace with the real model.
-- `db/db.module.ts`: global module exporting the `DRIZZLE` token (`Database` type). Inject with `@Inject(DRIZZLE) db: Database`.
-- `drizzle.config.ts`; scripts `db:generate | db:migrate | db:push | db:studio` (output in `apps/api/drizzle/`).
-- CORS enabled for `WEB_ORIGIN` with credentials.
-- Relative imports need the `.js` suffix (NodeNext ESM).
 
 ## Environment variables
 
 | App | Var | Default / example |
 | --- | --- | --- |
 | web | `VITE_API_URL` | `http://localhost:4000` (Zod-validated in `shared/lib/env.ts`) |
-| api | `DATABASE_URL` | `postgres://postgres:postgres@localhost:5432/hr_events` (required) |
+| api | `NODE_ENV` | `development` (`development` / `test` / `production`) |
 | api | `PORT` | `4000` |
-| api | `WEB_ORIGIN` | `http://localhost:3000` |
+| api | `DATABASE_URL` | `postgres://postgres:postgres@localhost:5432/hr_events` (required) |
+| api | `WEB_ORIGIN` | `http://localhost:3000` (CORS) |
 
-Copy each `.env.example` to `.env`. `.env` is gitignored.
+Copy each `.env.example` to `.env` (gitignored). Adding a variable: [guides/backend/config-env.md](guides/backend/config-env.md). Server secrets never use the `VITE_` prefix.
+MCID credentials (project API key, inbound-webhook signing secret) are not wired yet; they belong to the API only, one set per environment.
+
+## AI environment (what runs for you)
+
+Hooks inject the scope and the guides that apply to the file you edit, block edits to protected files, and run the architecture checkers after every edit.
+Reviewer agents: `architecture-guardian`, `backend-guardian`, `spec-guardian`, `state-architect`, `ui-guardian`. Commands: `/new-feature`, `/new-module`, `/add-ui`, `/check`.
+Details and how to change any of it without contradictions: [guides/general/ai-workflow.md](guides/general/ai-workflow.md).
+
+## Scaffolding record
+
+- TanStack CLI (from `apps/`): `npx @tanstack/cli@latest create web --agent --package-manager pnpm --tailwind --add-ons tanstack-query,table`
+  (`--tailwind` is deprecated and ignored: Tailwind v4 is always on). Its nested git/lockfile/workspace file were removed; demo routes were replaced by mcoli-ui theming.
+- `npx @tanstack/intent@latest install` was run interactively in `apps/web`; `@tanstack/intent` is also a root devDependency, so `pnpm exec intent` works from the root.
+- `npx mcoli-ui@latest init primary` + `add mc-button mc-card mc-input`, with a Vite `components.json` (`rsc: false`).
+- Nest: `npx @nestjs/cli@latest new api --package-manager pnpm --skip-git --skip-install --strict`, then moved to SWC and the ack folder architecture.
 
 ## Gotchas
 
-- CLI pins `@tanstack/react-table` v9, but its generated demo used the v8 API. The demo was rewritten against v9 (`tableFeatures`, `useTable`, `table.FlexRender`). Do not copy v8 snippets; keep `features`/`columns`/`data` referentially stable.
-- `apps/api` has no Dockerfile or DB container yet; you need a local PostgreSQL to run it.
-- Turbo task config uses `tasks` (Turbo 2), not the older `pipeline`.
-- Differences from MCDI: Nest 12 (ESM, Vitest, oxlint) instead of Nest 11 (CJS, Jest, ESLint); no shared `eslint-config`, Docker, or `pnpm` `overrides` pins yet.
-- Commits: no `Co-Authored-By` / Claude attribution lines.
+- Run `intent` from the repo root; inside `apps/web` a same-named binary from `@tanstack/devtools-vite` shadows it and crashes.
+- Table is **v9** (`useTable`, `tableFeatures`); web tests stub `@tanstack/react-start/server` (no Start request context in unit tests).
+- `@hr-event/contracts` is compiled: rebuild it (`pnpm --filter @hr-event/contracts build`) after changing it; turbo does this before dependents.
+- Nothing under `dashboard/` ships without the auth guard (F11 is not built yet; the API is default-deny until then).
+- No ESLint (oxlint instead), no Playwright yet. No Dockerfile or DB container: you need a local PostgreSQL to run the API.
+- Differences from MCID: Nest 12 (ESM, SWC, Vitest, oxlint) vs Nest 11 (CJS, Jest, ESLint).
 
-## Deployment notes
+## Deployment and next steps
 
-Not configured. TanStack Start deploy targets are described in the Intent skill `@tanstack/start-client-core#start-core/deployment`; pick a host before adding an adapter. The API builds to `dist/` (`pnpm --filter @hr-event/api build`, run with `start:prod`).
-
-## Next steps
-
-1. `cp .env.example .env` in both apps, start PostgreSQL, then `pnpm --filter @hr-event/api db:push`.
-2. Replace the placeholder `events` schema and build the first feature end to end (Nest module -> `features/<feature>` in web).
-3. Add auth (+ `route-access`/`useCan`), lint and test tooling, CI, and the remaining shared files listed above.
-4. Make the first commit and push to `main` of the remote (not done; nothing is committed yet).
+Not configured (web: Intent skill `@tanstack/start-client-core#start-core/deployment`; api builds to `dist/`).
+Next: `cp .env.example .env` in both apps, start PostgreSQL, `pnpm --filter @hr-event/api db:migrate`; then the auth feature (F11), then Events (F1) end to end,
+then F3-F5, F7, F8-F10, F12, F18. Open spec decisions (#11 webhook model blocks the MVP) need the owner.

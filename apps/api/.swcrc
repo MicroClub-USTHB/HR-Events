@@ -1,0 +1,13 @@
+{
+  "$schema": "https://swc.rs/schema.json",
+  "sourceMaps": true,
+  "minify": false,
+  "module": { "type": "nodenext", "resolveFully": true },
+  "exclude": ["node_modules", "dist", "coverage"],
+  "jsc": {
+    "baseUrl": "./",
+    "target": "esnext",
+    "parser": { "syntax": "typescript", "decorators": true, "dynamicImport": true },
+    "transform": { "legacyDecorator": true, "decoratorMetadata": true }
+  }
+}

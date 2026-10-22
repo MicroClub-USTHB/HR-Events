@@ -1,14 +1,58 @@
+import axios from 'axios'
+import { createIsomorphicFn } from '@tanstack/react-start'
+import { getRequestHeader } from '@tanstack/react-start/server'
 import { env } from './env'
 import { ApiError } from '../types'
 
-// Single instance for all features. Cookies ride along via credentials: 'include'.
-// TODO: forward the request cookie during SSR and dedupe token refresh once auth lands.
-export async function apiClient<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${env.VITE_API_URL}${path}`, {
-    ...init,
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json', ...init?.headers },
-  })
-  if (!res.ok) throw new ApiError(res.status, res.statusText, await res.json().catch(() => undefined))
-  return res.status === 204 ? (undefined as T) : ((await res.json()) as T)
+// During SSR the browser's cookie is not attached automatically, so forward it.
+const getServerCookie = createIsomorphicFn()
+  .server(() => getRequestHeader('cookie'))
+  .client(() => undefined)
+
+// The one axios instance. Never call axios/fetch anywhere else: configure here, use everywhere.
+export const apiClient = axios.create({
+  baseURL: env.VITE_API_URL,
+  withCredentials: true,
+  headers: { 'Content-Type': 'application/json' },
+})
+
+apiClient.interceptors.request.use((config) => {
+  const cookie = getServerCookie()
+  if (cookie) {
+    config.headers.set('Cookie', cookie)
+  }
+  return config
+})
+
+// Concurrent 401s trigger a single redirect. Sessions come from MCID sign-in, so there is no refresh call.
+let redirectingToLogin = false
+
+function handleUnauthorized() {
+  if (typeof window === 'undefined' || redirectingToLogin) {
+    return
+  }
+  if (window.location.pathname.startsWith('/login')) {
+    return
+  }
+  redirectingToLogin = true
+  window.location.assign('/login')
 }
+
+apiClient.interceptors.response.use(undefined, (error: unknown) => {
+  if (!axios.isAxiosError(error)) {
+    return Promise.reject(error)
+  }
+  const status = error.response?.status ?? 0
+  if (status === 401) {
+    handleUnauthorized()
+  }
+  const body: unknown = error.response?.data
+  const message =
+    typeof body === 'object' &&
+    body !== null &&
+    'message' in body &&
+    typeof body.message === 'string'
+      ? body.message
+      : error.message
+  return Promise.reject(new ApiError(status, message, body))
+})
