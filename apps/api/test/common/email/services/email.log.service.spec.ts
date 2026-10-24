@@ -7,15 +7,23 @@ describe('EmailLogService', () => {
         service = new EmailLogService();
     });
 
-    it('sends an email and returns success with messageId', async () => {
+    it('sends an email, returns success with messageId, and does not log recipient email', async () => {
+        const logSpy = vi.spyOn(service['logger'], 'log');
+
         const result = await service.send({
-            to: 'test@example.com',
-            subject: 'Hello',
+            to: 'secret_user@example.com',
+            subject: 'Hello World',
             html: '<p>Test</p>',
         });
 
         expect(result.success).toBe(true);
         expect(result.messageId).toMatch(/^log-/);
+        expect(logSpy).toHaveBeenCalledWith(
+            expect.stringContaining('Hello World'),
+        );
+        expect(logSpy).not.toHaveBeenCalledWith(
+            expect.stringContaining('secret_user@example.com'),
+        );
     });
 
     it('refuses to instantiate in production with log provider', () => {

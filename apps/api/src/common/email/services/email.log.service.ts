@@ -11,13 +11,16 @@ export class EmailLogService implements IEmailSender {
     private readonly logger = new Logger(EmailLogService.name);
 
     async send(options: IEmailSendOptions): Promise<IEmailSendResult> {
-        this.logger.log(
-            `[Email:log] Sending to: ${options.to}, Subject: ${options.subject}`,
-        );
         const rand = randomBytes(4).toString('hex');
+        const messageId = `log-${Date.now()}-${rand}`;
+
+        this.logger.log(
+            `[Email:log] Message ${messageId} sent with subject: "${options.subject}"`,
+        );
+
         return {
             success: true,
-            messageId: `log-${Date.now()}-${rand}`,
+            messageId,
         };
     }
 }
