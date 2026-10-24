@@ -9,3 +9,5 @@ export interface PaginatedResponse<T> {
   page: number
   pageSize: number
 }
+
+export * from './email.js'
