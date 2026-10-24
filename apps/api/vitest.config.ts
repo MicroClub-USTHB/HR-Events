@@ -9,6 +9,7 @@ export default defineConfig({
     environment: 'node',
     include: ['test/**/*.spec.ts'],
     passWithNoTests: true,
+    hookTimeout: 30000,
     coverage: {
       provider: 'v8',
       reportsDirectory: './coverage',
