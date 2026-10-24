@@ -19,9 +19,24 @@ Coverage report: `pnpm --filter @hr-event/api test:cov`.
 | Util | pure input -> output, edge values (null, dates) | none |
 | Guard / pipe / filter | allow/deny, error envelope, status codes | `ExecutionContext` / `ArgumentsHost` stubs |
 | Kit service | pure logic (`PaginationService`, `DatabaseUtil`) | none |
-| Controller, repository, module, table, enum, interface | **not unit-tested** (excluded from coverage). Behaviour is covered by the HTTP service/domain specs and the e2e boot spec | |
+| Controller, repository, module, table, enum, interface | **not unit-tested** (excluded from coverage). Behaviour is covered by the HTTP service/domain specs and the e2e boot spec; repositories also by the [integration specs](#integration-specs) | |
 | Contracts | a **parity spec** per wire DTO: `expectTypeOf<ApiDto>().toExtend<ContractDto>()` | |
 | Whole app | `app.e2e.spec.ts` boots the real module graph with a dummy `DATABASE_URL` (the pool is lazy) and checks the error envelope | none |
+
+## Integration specs
+
+`pnpm --filter @hr-event/api test:int` (or `pnpm test:int` from the root) runs `test-int/**/*.int.spec.ts`
+against a real PostgreSQL. Start it once per machine: `docker compose up -d`.
+
+- Connection: `DATABASE_URL_TEST`. The global setup refuses any database whose name does not end in `_test`,
+  stops with the `docker compose up -d` instruction when the server is unreachable, then drops the schemas
+  and applies the committed migrations before the first spec runs.
+- Layout: `test-int/` mirrors `src/` like `test/`, but specs end in `.int.spec.ts`. They are **not** part of
+  `pnpm test` (unit runs must pass with no database) and are part of `pnpm check` and CI (after the unit tests).
+- Isolation: every `it` wraps its body in `withIsolatedDatabase` (`@testint/support/isolation`) — one
+  transaction per test, rolled back afterwards, so specs leave no data behind and files can run in parallel.
+- What they prove: what fakes cannot — constraints, transactions, locking and the real query behaviour of
+  repositories. Pattern: `test-int/modules/event/repositories/event.repository.int.spec.ts`.
 
 ## Rules
 

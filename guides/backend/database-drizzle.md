@@ -58,5 +58,5 @@ see [dto-validation.md](dto-validation.md)).
 ## Tests
 
 Unit tests never need a database (mock the repository in domain specs). Repositories are excluded from
-coverage; if a repository gains non-trivial logic, add an integration spec that needs `DATABASE_URL` and
-skips itself when it is absent.
+coverage; their real query behaviour is proven by integration specs in `test-int/` against `DATABASE_URL_TEST`
+(see [testing.md](testing.md)).

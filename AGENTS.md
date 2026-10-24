@@ -98,7 +98,7 @@ Details and how to change any of it without contradictions: [guides/general/ai-w
 - Table is **v9** (`useTable`, `tableFeatures`); web tests stub `@tanstack/react-start/server` (no Start request context in unit tests).
 - `@hr-event/contracts` is compiled: rebuild it (`pnpm --filter @hr-event/contracts build`) after changing it; turbo does this before dependents.
 - Nothing under `dashboard/` ships without the auth guard (F11 is not built yet; the API is default-deny until then).
-- No ESLint (oxlint instead), no Playwright yet. No Dockerfile or DB container: you need a local PostgreSQL to run the API.
+- No ESLint (oxlint instead), no Playwright yet. PostgreSQL runs via `docker compose up -d` (or bring your own).
 - Differences from MCID: Nest 12 (ESM, SWC, Vitest, oxlint) vs Nest 11 (CJS, Jest, ESLint).
 
 ## Deployment and next steps
