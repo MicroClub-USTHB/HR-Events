@@ -16,7 +16,7 @@ export default registerAs('auth', (): IAuthConfig => {
             env.NODE_ENV === 'development'
                 ? (env.SESSION_SECRET ??
                   'dev_session_secret_0123456789abcdef0123456789abcdef')
-                : env.SESSION_SECRET!,
+                : (env.SESSION_SECRET ?? ''),
         sessionTtlSeconds: env.SESSION_TTL_SECONDS,
         permissionCacheTtlSeconds: env.PERMISSION_CACHE_TTL_SECONDS,
         webLoginRedirect: env.WEB_LOGIN_REDIRECT,
