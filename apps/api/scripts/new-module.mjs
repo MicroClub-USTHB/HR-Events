@@ -1,17 +1,81 @@
-// Scaffolds src/modules/<name> with the mandatory structure and registers it in the staff router.
-// Run: pnpm --filter @hr-event/api new:module <kebab-name>
+// Scaffolds src/modules/<name> or src/common/<name> with the mandatory structure.
+// Run: pnpm --filter @hr-event/api new:module <kebab-name> [--no-table] [--kit]
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const name = process.argv[2];
+const args = process.argv.slice(2);
+const isKit = args.includes('--kit');
+const noTable = args.includes('--no-table');
+const name = args.find((a) => !a.startsWith('--'));
+
 if (!name || !/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(name)) {
-    console.error('Usage: pnpm --filter @hr-event/api new:module <kebab-case-name>');
+    console.error('Usage: pnpm --filter @hr-event/api new:module <kebab-case-name> [--no-table] [--kit]');
     process.exit(1);
 }
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const P = name.replace(/(^|-)(\w)/g, (_, __, c) => c.toUpperCase());
 const c = P[0].toLowerCase() + P.slice(1);
+
+if (isKit) {
+    const kitDir = join(root, 'src/common', name);
+    if (existsSync(kitDir)) {
+        console.error(`common/${name} already exists`);
+        process.exit(1);
+    }
+
+    const kitFiles = {
+        [`${name}.module.ts`]: `import { Module } from '@nestjs/common';
+import { ${P}Service } from '@common/${name}/services/${name}.service';
+
+@Module({
+    providers: [${P}Service],
+    exports: [${P}Service],
+})
+export class ${P}Module {}
+`,
+        [`services/${name}.service.ts`]: `import { Injectable } from '@nestjs/common';
+
+@Injectable()
+export class ${P}Service {}
+`,
+    };
+
+    const kitSpecs = {
+        [`services/${name}.service.spec.ts`]: `import { ${P}Service } from '@common/${name}/services/${name}.service';
+
+describe('${P}Service', () => {
+    let service: ${P}Service;
+
+    beforeEach(() => {
+        service = new ${P}Service();
+    });
+
+    it('instantiates successfully', () => {
+        expect(service).toBeDefined();
+    });
+});
+`,
+    };
+
+    const write = (full, content) => {
+        mkdirSync(dirname(full), { recursive: true });
+        writeFileSync(full, content);
+    };
+    for (const [path, content] of Object.entries(kitFiles)) write(join(kitDir, path), content);
+    for (const [path, content] of Object.entries(kitSpecs)) write(join(root, 'test/common', name, path), content);
+
+    const commonModuleFile = join(root, 'src/common/common.module.ts');
+    let commonModule = readFileSync(commonModuleFile, 'utf8');
+    commonModule = `import { ${P}Module } from '@common/${name}/${name}.module';\n` + commonModule;
+    commonModule = commonModule.replace(/imports:\s*\[([^\]]*)\]/, (_, list) => `imports: [${list.trim() ? `${list.trim()}, ` : ''}${P}Module]`);
+    commonModule = commonModule.replace(/exports:\s*\[([^\]]*)\]/, (_, list) => `exports: [${list.trim() ? `${list.trim()}, ` : ''}${P}Module]`);
+    writeFileSync(commonModuleFile, commonModule);
+
+    console.log(`Created common/${name} kit module and registered in CommonModule.`);
+    process.exit(0);
+}
+
 const moduleDir = join(root, 'src/modules', name);
 if (existsSync(moduleDir)) {
     console.error(`modules/${name} already exists`);
@@ -65,21 +129,14 @@ import { ${P}HttpService } from '@modules/${name}/services/${name}.http.service'
 })
 export class ${P}HttpModule {}
 `,
-    [`tables/${name}.table.ts`]: `import { pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
-
-export const ${c}Table = pgTable('${name.replace(/-/g, '_')}s', {
-    id: uuid('id').primaryKey().defaultRandom(),
-    name: text('name').notNull(),
-    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
-});
+    ...(noTable
+        ? {
+              [`interfaces/${name}.interface.ts`]: `export interface I${P} {
+    id: string;
+    name: string;
+}
 `,
-    [`interfaces/${name}.interface.ts`]: `import type { InferSelectModel } from 'drizzle-orm';
-import type { ${c}Table } from '@modules/${name}/tables/${name}.table';
-
-export type I${P} = InferSelectModel<typeof ${c}Table>;
-`,
-    [`interfaces/${name}.repository.interface.ts`]: `import type { IPaginationOffsetParams } from '@common/pagination/interfaces/pagination.interface';
+              [`interfaces/${name}.repository.interface.ts`]: `import type { IPaginationOffsetParams } from '@common/pagination/interfaces/pagination.interface';
 import type { IResponsePaginationReturn } from '@common/response/interfaces/response.interface';
 import type { ${P}CreateRequestDto } from '@modules/${name}/dtos/request/${name}.create.request.dto';
 import type { I${P} } from '@modules/${name}/interfaces/${name}.interface';
@@ -92,6 +149,122 @@ export interface I${P}Repository {
     create(dto: ${P}CreateRequestDto): Promise<I${P}>;
 }
 `,
+              [`repositories/${name}.repository.ts`]: `import { Injectable } from '@nestjs/common';
+import type { IPaginationOffsetParams } from '@common/pagination/interfaces/pagination.interface';
+import { PaginationService } from '@common/pagination/services/pagination.service';
+import type { IResponsePaginationReturn } from '@common/response/interfaces/response.interface';
+import type { ${P}CreateRequestDto } from '@modules/${name}/dtos/request/${name}.create.request.dto';
+import type { I${P} } from '@modules/${name}/interfaces/${name}.interface';
+import type { I${P}Repository } from '@modules/${name}/interfaces/${name}.repository.interface';
+
+@Injectable()
+export class ${P}Repository implements I${P}Repository {
+    constructor(private readonly paginationService: PaginationService) {}
+
+    async findWithPaginationOffsetByStaff(
+        params: IPaginationOffsetParams,
+    ): Promise<IResponsePaginationReturn<I${P}>> {
+        return this.paginationService.toResponse([], 0, params);
+    }
+
+    async findOneById(_id: string): Promise<I${P} | null> {
+        return null;
+    }
+
+    async create(dto: ${P}CreateRequestDto): Promise<I${P}> {
+        return { id: '0b0b8b6e-8f0f-4a53-9a43-2a5f3f2d9e11', name: dto.name };
+    }
+}
+`,
+          }
+        : {
+              [`tables/${name}.table.ts`]: `import { pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+
+export const ${c}Table = pgTable('${name.replace(/-/g, '_')}s', {
+    id: uuid('id').primaryKey().defaultRandom(),
+    name: text('name').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+`,
+              [`interfaces/${name}.interface.ts`]: `import type { InferSelectModel } from 'drizzle-orm';
+import type { ${c}Table } from '@modules/${name}/tables/${name}.table';
+
+export type I${P} = InferSelectModel<typeof ${c}Table>;
+`,
+              [`interfaces/${name}.repository.interface.ts`]: `import type { IPaginationOffsetParams } from '@common/pagination/interfaces/pagination.interface';
+import type { IResponsePaginationReturn } from '@common/response/interfaces/response.interface';
+import type { ${P}CreateRequestDto } from '@modules/${name}/dtos/request/${name}.create.request.dto';
+import type { I${P} } from '@modules/${name}/interfaces/${name}.interface';
+
+export interface I${P}Repository {
+    findWithPaginationOffsetByStaff(
+        params: IPaginationOffsetParams,
+    ): Promise<IResponsePaginationReturn<I${P}>>;
+    findOneById(id: string): Promise<I${P} | null>;
+    create(dto: ${P}CreateRequestDto): Promise<I${P}>;
+}
+`,
+              [`repositories/${name}.repository.ts`]: `import { Injectable } from '@nestjs/common';
+import { count, desc, eq } from 'drizzle-orm';
+import { DatabaseService } from '@common/database/services/database.service';
+import type { IPaginationOffsetParams } from '@common/pagination/interfaces/pagination.interface';
+import { PaginationService } from '@common/pagination/services/pagination.service';
+import type { IResponsePaginationReturn } from '@common/response/interfaces/response.interface';
+import type { ${P}CreateRequestDto } from '@modules/${name}/dtos/request/${name}.create.request.dto';
+import type { I${P} } from '@modules/${name}/interfaces/${name}.interface';
+import type { I${P}Repository } from '@modules/${name}/interfaces/${name}.repository.interface';
+import { ${c}Table } from '@modules/${name}/tables/${name}.table';
+
+@Injectable()
+export class ${P}Repository implements I${P}Repository {
+    constructor(
+        private readonly databaseService: DatabaseService,
+        private readonly paginationService: PaginationService,
+    ) {}
+
+    async findWithPaginationOffsetByStaff({
+        page,
+        pageSize,
+        limit,
+        offset,
+    }: IPaginationOffsetParams): Promise<IResponsePaginationReturn<I${P}>> {
+        const client = this.databaseService.client;
+        const [data, totals] = await Promise.all([
+            client
+                .select()
+                .from(${c}Table)
+                .orderBy(desc(${c}Table.createdAt))
+                .limit(limit)
+                .offset(offset),
+            client.select({ total: count() }).from(${c}Table),
+        ]);
+        const total = totals[0]?.total ?? 0;
+
+        return this.paginationService.toResponse(data, total, { page, pageSize });
+    }
+
+    async findOneById(id: string): Promise<I${P} | null> {
+        const rows = await this.databaseService.client
+            .select()
+            .from(${c}Table)
+            .where(eq(${c}Table.id, id))
+            .limit(1);
+
+        return rows[0] ?? null;
+    }
+
+    async create(dto: ${P}CreateRequestDto): Promise<I${P}> {
+        const rows = await this.databaseService.client
+            .insert(${c}Table)
+            .values(dto)
+            .returning();
+
+        return rows[0] as I${P};
+    }
+}
+`,
+          }),
     [`constants/${name}.constant.ts`]: `/**
  * Longest ${name} name accepted.
  * @public
@@ -190,66 +363,34 @@ export const ${P}StaffListRequestSchema = PaginationOffsetQuerySchema.extend({})
  */
 export type ${P}StaffListRequestDto = z.infer<typeof ${P}StaffListRequestSchema>;
 `,
-    [`repositories/${name}.repository.ts`]: `import { Injectable } from '@nestjs/common';
-import { count, desc, eq } from 'drizzle-orm';
-import { DatabaseService } from '@common/database/services/database.service';
+    [`domains/${name}.domain.ts`]: noTable
+        ? `import { Injectable } from '@nestjs/common';
 import type { IPaginationOffsetParams } from '@common/pagination/interfaces/pagination.interface';
-import { PaginationService } from '@common/pagination/services/pagination.service';
 import type { IResponsePaginationReturn } from '@common/response/interfaces/response.interface';
+import type { ${P}Dto } from '@modules/${name}/dtos/${name}.dto';
 import type { ${P}CreateRequestDto } from '@modules/${name}/dtos/request/${name}.create.request.dto';
-import type { I${P} } from '@modules/${name}/interfaces/${name}.interface';
-import type { I${P}Repository } from '@modules/${name}/interfaces/${name}.repository.interface';
-import { ${c}Table } from '@modules/${name}/tables/${name}.table';
+import { ${P}NotFoundException } from '@modules/${name}/exceptions/${name}.not-found.exception';
 
 @Injectable()
-export class ${P}Repository implements I${P}Repository {
-    constructor(
-        private readonly databaseService: DatabaseService,
-        private readonly paginationService: PaginationService,
-    ) {}
+export class ${P}Domain {
+    constructor() {}
 
-    async findWithPaginationOffsetByStaff({
-        page,
-        pageSize,
-        limit,
-        offset,
-    }: IPaginationOffsetParams): Promise<IResponsePaginationReturn<I${P}>> {
-        const client = this.databaseService.client;
-        const [data, totals] = await Promise.all([
-            client
-                .select()
-                .from(${c}Table)
-                .orderBy(desc(${c}Table.createdAt))
-                .limit(limit)
-                .offset(offset),
-            client.select({ total: count() }).from(${c}Table),
-        ]);
-        const total = totals[0]?.total ?? 0;
-
-        return this.paginationService.toResponse(data, total, { page, pageSize });
+    async getListOffsetByStaff(
+        _params: IPaginationOffsetParams,
+    ): Promise<IResponsePaginationReturn<${P}Dto>> {
+        return { data: [], total: 0, page: 1, pageSize: 20 };
     }
 
-    async findOneById(id: string): Promise<I${P} | null> {
-        const rows = await this.databaseService.client
-            .select()
-            .from(${c}Table)
-            .where(eq(${c}Table.id, id))
-            .limit(1);
-
-        return rows[0] ?? null;
+    async getOneById(_id: string): Promise<${P}Dto> {
+        throw new ${P}NotFoundException();
     }
 
-    async create(dto: ${P}CreateRequestDto): Promise<I${P}> {
-        const rows = await this.databaseService.client
-            .insert(${c}Table)
-            .values(dto)
-            .returning();
-
-        return rows[0] as I${P};
+    async create(_dto: ${P}CreateRequestDto): Promise<${P}Dto> {
+        return { id: '0b0b8b6e-8f0f-4a53-9a43-2a5f3f2d9e11', name: 'Example' };
     }
 }
-`,
-    [`domains/${name}.domain.ts`]: `import { Injectable } from '@nestjs/common';
+`
+        : `import { Injectable } from '@nestjs/common';
 import type { IPaginationOffsetParams } from '@common/pagination/interfaces/pagination.interface';
 import type { IResponsePaginationReturn } from '@common/response/interfaces/response.interface';
 import type { ${P}CreateRequestDto } from '@modules/${name}/dtos/request/${name}.create.request.dto';
@@ -283,12 +424,11 @@ export class ${P}Domain {
 `,
     [`utils/${name}.util.ts`]: `import { Injectable } from '@nestjs/common';
 import type { ${P}Dto } from '@modules/${name}/dtos/${name}.dto';
-import type { I${P} } from '@modules/${name}/interfaces/${name}.interface';
 
 @Injectable()
 export class ${P}Util {
-    mapDto(${c}: I${P}): ${P}Dto {
-        return { id: ${c}.id, name: ${c}.name };
+    mapDto(entity: { id: string; name: string }): ${P}Dto {
+        return { id: entity.id, name: entity.name };
     }
 }
 `,
@@ -382,59 +522,87 @@ export class ${P}StaffController {
 };
 
 const specs = {
-    [`domains/${name}.domain.spec.ts`]: `import { ${P}Domain } from '@modules/${name}/domains/${name}.domain';
-import { ${P}NotFoundException } from '@modules/${name}/exceptions/${name}.not-found.exception';
-import type { I${P} } from '@modules/${name}/interfaces/${name}.interface';
-import type { ${P}Repository } from '@modules/${name}/repositories/${name}.repository';
+    [`utils/${name}.util.spec.ts`]: `import { ${P}Util } from '@modules/${name}/utils/${name}.util';
 
-const ${c}: I${P} = {
-    id: '0b0b8b6e-8f0f-4a53-9a43-2a5f3f2d9e11',
-    name: 'Example',
-    createdAt: new Date('2026-10-01T00:00:00Z'),
-    updatedAt: new Date('2026-10-01T00:00:00Z'),
-};
+describe('${P}Util', () => {
+    const util = new ${P}Util();
 
-describe('${P}Domain', () => {
-    const ${c}Repository = { findWithPaginationOffsetByStaff: vi.fn(), findOneById: vi.fn(), create: vi.fn() };
-    const domain = new ${P}Domain(${c}Repository as unknown as ${P}Repository);
-
-    beforeEach(() => {
-        vi.resetAllMocks();
-    });
-
-    it('returns the ${name} when it exists', async () => {
-        ${c}Repository.findOneById.mockResolvedValue(${c});
-
-        await expect(domain.getOneById(${c}.id)).resolves.toBe(${c});
-    });
-
-    it('throws ${P}NotFoundException when the ${name} is missing', async () => {
-        ${c}Repository.findOneById.mockResolvedValue(null);
-
-        await expect(domain.getOneById(${c}.id)).rejects.toBeInstanceOf(${P}NotFoundException);
-    });
-
-    it('creates through the repository', async () => {
-        ${c}Repository.create.mockResolvedValue(${c});
-
-        await expect(domain.create({ name: 'Example' })).resolves.toBe(${c});
+    it('maps an entity to a DTO', () => {
+        expect(util.mapDto({ id: 'a', name: 'Example' })).toEqual({
+            id: 'a',
+            name: 'Example',
+        });
     });
 });
 `,
-    [`utils/${name}.util.spec.ts`]: `import type { I${P} } from '@modules/${name}/interfaces/${name}.interface';
-import { ${P}Util } from '@modules/${name}/utils/${name}.util';
+    [`domains/${name}.domain.spec.ts`]: noTable
+        ? `import { ${P}NotFoundException } from '@modules/${name}/exceptions/${name}.not-found.exception';
+import { ${P}Domain } from '@modules/${name}/domains/${name}.domain';
 
-describe('${P}Util', () => {
-    it('maps a row to its wire DTO', () => {
-        const ${c} = { id: '0b0b8b6e-8f0f-4a53-9a43-2a5f3f2d9e11', name: 'Example' } as I${P};
+describe('${P}Domain', () => {
+    let domain: ${P}Domain;
 
-        expect(new ${P}Util().mapDto(${c})).toEqual({ id: ${c}.id, name: 'Example' });
+    beforeEach(() => {
+        domain = new ${P}Domain();
+    });
+
+    it('throws ${P}NotFoundException on getOneById', async () => {
+        await expect(domain.getOneById('nope')).rejects.toThrow(${P}NotFoundException);
+    });
+
+    it('creates successfully', async () => {
+        const result = await domain.create({ name: 'Example' });
+        expect(result.name).toBe('Example');
+    });
+});
+`
+        : `import { ${P}NotFoundException } from '@modules/${name}/exceptions/${name}.not-found.exception';
+import { ${P}Domain } from '@modules/${name}/domains/${name}.domain';
+import type { ${P}Repository } from '@modules/${name}/repositories/${name}.repository';
+
+describe('${P}Domain', () => {
+    const ${c}Repository = {
+        findWithPaginationOffsetByStaff: vi.fn(),
+        findOneById: vi.fn(),
+        create: vi.fn(),
+    };
+    const domain = new ${P}Domain(${c}Repository as unknown as ${P}Repository);
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+    });
+
+    it('returns the page from the repository', async () => {
+        ${c}Repository.findWithPaginationOffsetByStaff.mockResolvedValue({
+            data: [],
+            total: 0,
+            page: 1,
+            pageSize: 20,
+        });
+
+        const result = await domain.getListOffsetByStaff({ page: 1, pageSize: 20, limit: 20, offset: 0 });
+
+        expect(result.total).toBe(0);
+        expect(${c}Repository.findWithPaginationOffsetByStaff).toHaveBeenCalledOnce();
+    });
+
+    it('returns the entity when it exists', async () => {
+        ${c}Repository.findOneById.mockResolvedValue({ id: 'a', name: 'Example' });
+
+        const result = await domain.getOneById('a');
+
+        expect(result.id).toBe('a');
+    });
+
+    it('throws ${P}NotFoundException when missing', async () => {
+        ${c}Repository.findOneById.mockResolvedValue(null);
+
+        await expect(domain.getOneById('missing')).rejects.toThrow(${P}NotFoundException);
     });
 });
 `,
     [`services/${name}.http.service.spec.ts`]: `import type { PaginationService } from '@common/pagination/services/pagination.service';
 import type { ${P}Domain } from '@modules/${name}/domains/${name}.domain';
-import type { I${P} } from '@modules/${name}/interfaces/${name}.interface';
 import { ${P}HttpService } from '@modules/${name}/services/${name}.http.service';
 import { ${P}Util } from '@modules/${name}/utils/${name}.util';
 
@@ -450,7 +618,7 @@ describe('${P}HttpService', () => {
     );
 
     it('maps the domain page to response DTOs and keeps the page metadata', async () => {
-        const ${c} = { id: '0b0b8b6e-8f0f-4a53-9a43-2a5f3f2d9e11', name: 'Example' } as I${P};
+        const ${c} = { id: '0b0b8b6e-8f0f-4a53-9a43-2a5f3f2d9e11', name: 'Example' };
         ${c}Domain.getListOffsetByStaff.mockResolvedValue({ data: [${c}], total: 1, page: 1, pageSize: 20 });
 
         const result = await service.getListOffsetByStaff({ page: 1, pageSize: 20 });
