@@ -1,0 +1,123 @@
+import { eq } from 'drizzle-orm';
+import type { DatabaseService } from '@common/database/services/database.service';
+import { PaginationService } from '@common/pagination/services/pagination.service';
+import type { EventCreateRequestDto } from '@modules/event/dtos/request/event.create.request.dto';
+import { EventRepository } from '@modules/event/repositories/event.repository';
+import { eventTable } from '@modules/event/tables/event.table';
+import type { ITestDatabaseService } from '@testint/support/isolation';
+import { withIsolatedDatabase } from '@testint/support/isolation';
+
+function buildDto(name: string, startsAt: string): EventCreateRequestDto {
+    const start = new Date(startsAt);
+    return {
+        name,
+        startsAt: start,
+        endsAt: new Date(start.getTime() + 2 * 60 * 60 * 1000),
+        location: 'test room',
+        description: '',
+        isTeamBased: false,
+    };
+}
+
+function buildRepository(database: ITestDatabaseService): EventRepository {
+    return new EventRepository(
+        database as DatabaseService,
+        new PaginationService(),
+    );
+}
+
+describe('EventRepository', () => {
+    it('persists a created event so it can be fetched by id', async () => {
+        await withIsolatedDatabase(async database => {
+            const repository = buildRepository(database);
+            const created = await repository.create(
+                buildDto('launch party', '2026-03-01T10:00:00.000Z'),
+            );
+
+            expect(created.id).toHaveLength(36);
+            expect(created.registrationStatus).toBe('draft');
+            expect(created.createdAt).toBeInstanceOf(Date);
+
+            const found = await repository.findOneById(created.id);
+            expect(found).toEqual(created);
+        });
+    });
+
+    it('returns null when the event does not exist', async () => {
+        await withIsolatedDatabase(async database => {
+            const repository = buildRepository(database);
+            expect(
+                await repository.findOneById(crypto.randomUUID()),
+            ).toBeNull();
+        });
+    });
+
+    it('pages events ordered by start date descending', async () => {
+        await withIsolatedDatabase(async database => {
+            const repository = buildRepository(database);
+            const pagination = new PaginationService();
+            await repository.create(
+                buildDto('first', '2026-03-01T10:00:00.000Z'),
+            );
+            await repository.create(
+                buildDto('second', '2026-03-02T10:00:00.000Z'),
+            );
+            await repository.create(
+                buildDto('third', '2026-03-03T10:00:00.000Z'),
+            );
+
+            const pageOne = await repository.findWithPaginationOffsetByStaff(
+                pagination.offset({ page: 1, pageSize: 2 }),
+                false,
+            );
+            expect(pageOne.data.map(event => event.name)).toEqual([
+                'third',
+                'second',
+            ]);
+            expect(pageOne.total).toBe(3);
+            expect(pageOne.page).toBe(1);
+            expect(pageOne.pageSize).toBe(2);
+
+            const pageTwo = await repository.findWithPaginationOffsetByStaff(
+                pagination.offset({ page: 2, pageSize: 2 }),
+                false,
+            );
+            expect(pageTwo.data.map(event => event.name)).toEqual(['first']);
+            expect(pageTwo.total).toBe(3);
+        });
+    });
+
+    it('excludes archived events unless includeArchived is set', async () => {
+        await withIsolatedDatabase(async database => {
+            const repository = buildRepository(database);
+            const pagination = new PaginationService();
+            const active = await repository.create(
+                buildDto('upcoming', '2026-03-10T10:00:00.000Z'),
+            );
+            const archived = await repository.create(
+                buildDto('last year', '2026-03-05T10:00:00.000Z'),
+            );
+            await database.client
+                .update(eventTable)
+                .set({ archivedAt: new Date('2026-06-01T00:00:00.000Z') })
+                .where(eq(eventTable.id, archived.id));
+
+            const visible = await repository.findWithPaginationOffsetByStaff(
+                pagination.offset({ page: 1, pageSize: 10 }),
+                false,
+            );
+            expect(visible.data.map(event => event.id)).toEqual([active.id]);
+            expect(visible.total).toBe(1);
+
+            const all = await repository.findWithPaginationOffsetByStaff(
+                pagination.offset({ page: 1, pageSize: 10 }),
+                true,
+            );
+            expect(all.data.map(event => event.id)).toEqual([
+                active.id,
+                archived.id,
+            ]);
+            expect(all.total).toBe(2);
+        });
+    });
+});
