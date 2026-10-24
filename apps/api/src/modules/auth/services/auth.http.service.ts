@@ -5,9 +5,11 @@ import { McidMemberService } from '@common/mcid/services/mcid.member.service';
 import { McidPermissionService } from '@common/mcid/services/mcid.permission.service';
 import type { IResponseReturn } from '@common/response/interfaces/response.interface';
 import type { IAuthConfig } from '@configs/auth.config';
+import { AuthOauthStateCookieName } from '@modules/auth/constants/auth.constant';
 import { AuthDomain } from '@modules/auth/domains/auth.domain';
 import type { AuthMeDto } from '@modules/auth/dtos/auth.dto';
 import type { AuthCallbackRequestDto } from '@modules/auth/dtos/request/auth.callback.request.dto';
+import { AuthUtil } from '@modules/auth/utils/auth.util';
 
 @Injectable()
 export class AuthHttpService {
@@ -15,6 +17,7 @@ export class AuthHttpService {
 
     constructor(
         private readonly authDomain: AuthDomain,
+        private readonly authUtil: AuthUtil,
         private readonly mcidAuthService: McidAuthService,
         private readonly mcidPermissionService: McidPermissionService,
         private readonly mcidMemberService: McidMemberService,
@@ -23,18 +26,29 @@ export class AuthHttpService {
         this.config = this.configService.getOrThrow<IAuthConfig>('auth');
     }
 
+    get isProduction(): boolean {
+        return this.configService.get<string>('app.env') === 'production';
+    }
+
     prepareLogin(): { url: string; state: string } {
         const state = this.authDomain.createOAuthState();
         const url = this.mcidAuthService.getAuthorizeUrl(state);
         return { url, state };
     }
 
-    async handleCallback(dto: AuthCallbackRequestDto): Promise<{
+    async handleCallback(
+        dto: AuthCallbackRequestDto,
+        cookieHeader?: string,
+    ): Promise<{
         redirectUrl: string;
         sessionToken: string;
         maxAgeSeconds: number;
         isProduction: boolean;
     }> {
+        const cookies = this.authUtil.parseCookies(cookieHeader);
+        const cookieState = cookies[AuthOauthStateCookieName];
+        this.authDomain.verifyOAuthCookieMatch(cookieState, dto.state);
+
         this.authDomain.verifyOAuthState(dto.state);
 
         const tokenResponse = await this.mcidAuthService.exchangeCode(dto.code);

@@ -1,9 +1,12 @@
 import type { Response } from 'express';
-import { Controller, Get, Res } from '@nestjs/common';
+import { Controller, Get, Headers, Res } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { AppPublic } from '@app/decorators/app.decorator';
 import { Query } from '@common/request/decorators/request.decorator';
-import { AuthSessionCookieName } from '@modules/auth/constants/auth.constant';
+import {
+    AuthOauthStateCookieName,
+    AuthSessionCookieName,
+} from '@modules/auth/constants/auth.constant';
 import { AuthCallbackRequestSchema } from '@modules/auth/dtos/request/auth.callback.request.dto';
 import type { AuthCallbackRequestDto } from '@modules/auth/dtos/request/auth.callback.request.dto';
 import { AuthHttpService } from '@modules/auth/services/auth.http.service';
@@ -16,7 +19,14 @@ export class AuthPublicController {
     @Get('/login')
     @AppPublic()
     login(@Res({ passthrough: true }) res: Response): void {
-        const { url } = this.authHttpService.prepareLogin();
+        const { url, state } = this.authHttpService.prepareLogin();
+        res.cookie(AuthOauthStateCookieName, state, {
+            httpOnly: true,
+            secure: this.authHttpService.isProduction,
+            sameSite: 'lax',
+            maxAge: 10 * 60 * 1000,
+            path: '/',
+        });
         res.redirect(302, url);
     }
 
@@ -25,9 +35,15 @@ export class AuthPublicController {
     async callback(
         @Query({ schema: AuthCallbackRequestSchema })
         query: AuthCallbackRequestDto,
+        @Headers('cookie') cookieHeader: string | undefined,
         @Res({ passthrough: true }) res: Response,
     ): Promise<void> {
-        const result = await this.authHttpService.handleCallback(query);
+        const result = await this.authHttpService.handleCallback(
+            query,
+            cookieHeader,
+        );
+
+        res.clearCookie(AuthOauthStateCookieName, { path: '/' });
 
         res.cookie(AuthSessionCookieName, result.sessionToken, {
             httpOnly: true,

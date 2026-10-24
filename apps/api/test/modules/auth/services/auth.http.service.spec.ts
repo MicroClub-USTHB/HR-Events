@@ -10,8 +10,12 @@ describe('AuthHttpService', () => {
     let authDomain: {
         createOAuthState: ReturnType<typeof vi.fn>;
         verifyOAuthState: ReturnType<typeof vi.fn>;
+        verifyOAuthCookieMatch: ReturnType<typeof vi.fn>;
         validateDashboardAccess: ReturnType<typeof vi.fn>;
         createSessionToken: ReturnType<typeof vi.fn>;
+    };
+    let authUtil: {
+        parseCookies: ReturnType<typeof vi.fn>;
     };
     let mcidAuthService: {
         getAuthorizeUrl: ReturnType<typeof vi.fn>;
@@ -28,8 +32,15 @@ describe('AuthHttpService', () => {
         authDomain = {
             createOAuthState: vi.fn().mockReturnValue('state_123'),
             verifyOAuthState: vi.fn(),
+            verifyOAuthCookieMatch: vi.fn(),
             validateDashboardAccess: vi.fn(),
             createSessionToken: vi.fn().mockReturnValue('session_token_xyz'),
+        };
+
+        authUtil = {
+            parseCookies: vi.fn().mockReturnValue({
+                hr_oauth_state: 'state_123',
+            }),
         };
 
         mcidAuthService = {
@@ -73,6 +84,7 @@ describe('AuthHttpService', () => {
 
         service = new AuthHttpService(
             authDomain as unknown as AuthDomain,
+            authUtil as unknown as any,
             mcidAuthService as unknown as McidAuthService,
             mcidPermissionService as unknown as McidPermissionService,
             mcidMemberService as unknown as McidMemberService,
@@ -92,11 +104,21 @@ describe('AuthHttpService', () => {
     });
 
     it('handles callback, validates state and creates session token', async () => {
-        const result = await service.handleCallback({
-            code: 'auth_code_abc',
-            state: 'state_123',
-        });
+        const result = await service.handleCallback(
+            {
+                code: 'auth_code_abc',
+                state: 'state_123',
+            },
+            'hr_oauth_state=state_123',
+        );
 
+        expect(authUtil.parseCookies).toHaveBeenCalledWith(
+            'hr_oauth_state=state_123',
+        );
+        expect(authDomain.verifyOAuthCookieMatch).toHaveBeenCalledWith(
+            'state_123',
+            'state_123',
+        );
         expect(authDomain.verifyOAuthState).toHaveBeenCalledWith('state_123');
         expect(mcidAuthService.exchangeCode).toHaveBeenCalledWith(
             'auth_code_abc',

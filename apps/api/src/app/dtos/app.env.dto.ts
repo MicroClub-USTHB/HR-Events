@@ -83,6 +83,9 @@ export const AppEnvSchema = z
                         'SECRETS_ENCRYPTION_KEY is required and cannot use dev default in production',
                 });
             }
+        }
+
+        if (data.NODE_ENV !== 'development') {
             if (
                 !data.SESSION_SECRET ||
                 data.SESSION_SECRET ===
@@ -92,7 +95,7 @@ export const AppEnvSchema = z
                     code: z.ZodIssueCode.custom,
                     path: ['SESSION_SECRET'],
                     message:
-                        'SESSION_SECRET is required and cannot use dev default in production',
+                        'SESSION_SECRET is required and cannot use dev default in non-development environments',
                 });
             }
         }

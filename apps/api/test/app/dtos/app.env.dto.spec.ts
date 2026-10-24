@@ -48,7 +48,16 @@ describe('AppEnvSchema', () => {
                 SECRETS_ENCRYPTION_KEY: 'a'.repeat(64),
             }),
         ).toThrow(
-            'SESSION_SECRET is required and cannot use dev default in production',
+            'SESSION_SECRET is required and cannot use dev default in non-development environments',
+        );
+
+        expect(() =>
+            AppEnvSchema.parse({
+                ...validBase,
+                NODE_ENV: 'test',
+            }),
+        ).toThrow(
+            'SESSION_SECRET is required and cannot use dev default in non-development environments',
         );
     });
 

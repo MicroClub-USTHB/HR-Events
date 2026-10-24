@@ -23,6 +23,9 @@ export class AuthDomain {
     }
 
     private constantTimeEqual(a: string, b: string): boolean {
+        if (!/^[0-9a-f]{64}$/.test(a) || !/^[0-9a-f]{64}$/.test(b)) {
+            return false;
+        }
         const bufA = Buffer.from(a, 'hex');
         const bufB = Buffer.from(b, 'hex');
         if (bufA.length !== bufB.length) {
@@ -39,6 +42,14 @@ export class AuthDomain {
             throw new AuthNoDashboardAccessException();
         }
         return true;
+    }
+
+    verifyOAuthCookieMatch(cookieState?: string, expectedState?: string): void {
+        if (!cookieState || !expectedState || cookieState !== expectedState) {
+            throw new AuthInvalidStateException(
+                'OAuth state cookie missing or mismatch',
+            );
+        }
     }
 
     createOAuthState(): string {

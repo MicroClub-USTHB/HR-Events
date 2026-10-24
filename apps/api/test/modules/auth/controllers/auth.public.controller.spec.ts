@@ -28,22 +28,7 @@ describe('AuthPublicController', () => {
         );
     });
 
-    it('redirects to MCID authorize URL on login', () => {
-        const redirect = vi.fn();
-        const mockRes = {
-            redirect,
-        } as unknown as Response;
-
-        controller.login(mockRes);
-
-        expect(authHttpService.prepareLogin).toHaveBeenCalled();
-        expect(redirect).toHaveBeenCalledWith(
-            302,
-            'https://mcid.microclub.dz/auth?state=state_123',
-        );
-    });
-
-    it('sets session cookie and redirects to dashboard on callback', async () => {
+    it('redirects to MCID authorize URL on login and sets state cookie', () => {
         const cookie = vi.fn();
         const redirect = vi.fn();
         const mockRes = {
@@ -51,14 +36,50 @@ describe('AuthPublicController', () => {
             redirect,
         } as unknown as Response;
 
+        controller.login(mockRes);
+
+        expect(authHttpService.prepareLogin).toHaveBeenCalled();
+        expect(cookie).toHaveBeenCalledWith(
+            'hr_oauth_state',
+            'state_123',
+            expect.objectContaining({
+                httpOnly: true,
+                sameSite: 'lax',
+                maxAge: 600000,
+                path: '/',
+            }),
+        );
+        expect(redirect).toHaveBeenCalledWith(
+            302,
+            'https://mcid.microclub.dz/auth?state=state_123',
+        );
+    });
+
+    it('sets session cookie, clears state cookie and redirects to dashboard on callback', async () => {
+        const cookie = vi.fn();
+        const clearCookie = vi.fn();
+        const redirect = vi.fn();
+        const mockRes = {
+            cookie,
+            clearCookie,
+            redirect,
+        } as unknown as Response;
+
         await controller.callback(
             { code: 'oauth_code', state: 'state_123' },
+            'hr_oauth_state=state_123',
             mockRes,
         );
 
-        expect(authHttpService.handleCallback).toHaveBeenCalledWith({
-            code: 'oauth_code',
-            state: 'state_123',
+        expect(authHttpService.handleCallback).toHaveBeenCalledWith(
+            {
+                code: 'oauth_code',
+                state: 'state_123',
+            },
+            'hr_oauth_state=state_123',
+        );
+        expect(clearCookie).toHaveBeenCalledWith('hr_oauth_state', {
+            path: '/',
         });
         expect(cookie).toHaveBeenCalledWith(
             'hr_session',

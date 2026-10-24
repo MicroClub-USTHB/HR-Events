@@ -76,6 +76,42 @@ describe('AuthDomain', () => {
                 AuthInvalidStateException,
             );
         });
+
+        it('rejects invalid signature length or characters in constantTimeEqual', () => {
+            const state = domain.createOAuthState();
+            const parts = state.split('.');
+            parts[2] = 'not-hex-and-too-short';
+            expect(() => domain.verifyOAuthState(parts.join('.'))).toThrow(
+                AuthInvalidStateException,
+            );
+
+            parts[2] = 'g'.repeat(64);
+            expect(() => domain.verifyOAuthState(parts.join('.'))).toThrow(
+                AuthInvalidStateException,
+            );
+        });
+    });
+
+    describe('OAuth cookie matching', () => {
+        it('accepts matching cookie and query state', () => {
+            expect(() =>
+                domain.verifyOAuthCookieMatch('state_xyz', 'state_xyz'),
+            ).not.toThrow();
+        });
+
+        it('rejects missing or mismatched cookie state', () => {
+            expect(() =>
+                domain.verifyOAuthCookieMatch(undefined, 'state_xyz'),
+            ).toThrow(AuthInvalidStateException);
+
+            expect(() =>
+                domain.verifyOAuthCookieMatch('state_abc', 'state_xyz'),
+            ).toThrow(AuthInvalidStateException);
+
+            expect(() =>
+                domain.verifyOAuthCookieMatch('state_xyz', undefined),
+            ).toThrow(AuthInvalidStateException);
+        });
     });
 
     describe('Session tokens', () => {
