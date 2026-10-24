@@ -12,9 +12,8 @@ export class EventUtil {
             endsAt: event.endsAt.toISOString(),
             location: event.location,
             description: event.description,
-            isTeamBased: event.isTeamBased,
-            discordInviteUrl: event.discordInviteUrl,
-            registrationStatus: event.registrationStatus,
+            phaseId: event.phaseId,
+            createdBy: event.createdBy,
             archivedAt: event.archivedAt?.toISOString() ?? null,
         };
     }

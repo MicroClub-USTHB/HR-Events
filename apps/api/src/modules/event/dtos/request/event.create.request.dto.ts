@@ -15,7 +15,7 @@ export const EventCreateRequestSchema = z.object({
     endsAt: z.iso.datetime().transform(value => new Date(value)),
     location: z.string().trim().min(1).max(EventLocationMaxLength),
     description: z.string().trim().max(EventDescriptionMaxLength).default(''),
-    isTeamBased: z.boolean().default(false),
+    phaseId: z.uuid(),
 });
 
 /**

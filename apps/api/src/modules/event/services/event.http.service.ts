@@ -9,6 +9,7 @@ import type { EventDto } from '@modules/event/dtos/event.dto';
 import type { EventCreateRequestDto } from '@modules/event/dtos/request/event.create.request.dto';
 import type { EventGetRequestDto } from '@modules/event/dtos/request/event.get.request.dto';
 import type { EventStaffListRequestDto } from '@modules/event/dtos/request/event.staff-list.request.dto';
+import type { EventUpdateRequestDto } from '@modules/event/dtos/request/event.update.request.dto';
 import { EventUtil } from '@modules/event/utils/event.util';
 
 @Injectable()
@@ -25,7 +26,11 @@ export class EventHttpService {
         const params = this.paginationService.offset(query);
         const { data, ...others } = await this.eventDomain.getListOffsetByStaff(
             params,
-            query.includeArchived,
+            {
+                includeArchived: query.includeArchived,
+                phaseId: query.phaseId,
+                search: query.search,
+            },
         );
         const events = data.map(event => this.eventUtil.mapDto(event));
 
@@ -43,8 +48,28 @@ export class EventHttpService {
 
     async create(
         dto: EventCreateRequestDto,
+        createdBy: string | null,
     ): Promise<IResponseReturn<EventDto>> {
-        const event = await this.eventDomain.create(dto);
+        const event = await this.eventDomain.create(dto, createdBy);
+        const data = this.eventUtil.mapDto(event);
+
+        return { data };
+    }
+
+    async update(
+        { id }: EventGetRequestDto,
+        dto: EventUpdateRequestDto,
+    ): Promise<IResponseReturn<EventDto>> {
+        const event = await this.eventDomain.update(id, dto);
+        const data = this.eventUtil.mapDto(event);
+
+        return { data };
+    }
+
+    async archive({
+        id,
+    }: EventGetRequestDto): Promise<IResponseReturn<EventDto>> {
+        const event = await this.eventDomain.archive(id);
         const data = this.eventUtil.mapDto(event);
 
         return { data };

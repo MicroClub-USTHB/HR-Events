@@ -1,12 +1,18 @@
 import { Injectable } from '@nestjs/common';
-import { count, desc, eq, isNull } from 'drizzle-orm';
+import { and, count, desc, eq, ilike, isNull } from 'drizzle-orm';
 import { DatabaseService } from '@common/database/services/database.service';
 import type { IPaginationOffsetParams } from '@common/pagination/interfaces/pagination.interface';
 import { PaginationService } from '@common/pagination/services/pagination.service';
 import type { IResponsePaginationReturn } from '@common/response/interfaces/response.interface';
 import type { EventCreateRequestDto } from '@modules/event/dtos/request/event.create.request.dto';
-import type { IEvent } from '@modules/event/interfaces/event.interface';
-import type { IEventRepository } from '@modules/event/interfaces/event.repository.interface';
+import type {
+    IEvent,
+    IEventUpdateData,
+} from '@modules/event/interfaces/event.interface';
+import type {
+    IEventListOptions,
+    IEventRepository,
+} from '@modules/event/interfaces/event.repository.interface';
 import { eventTable } from '@modules/event/tables/event.table';
 
 @Injectable()
@@ -18,18 +24,26 @@ export class EventRepository implements IEventRepository {
 
     async findWithPaginationOffsetByStaff(
         { page, pageSize, limit, offset }: IPaginationOffsetParams,
-        includeArchived: boolean,
+        { includeArchived, phaseId, search }: IEventListOptions,
     ): Promise<IResponsePaginationReturn<IEvent>> {
-        const where = includeArchived
-            ? undefined
-            : isNull(eventTable.archivedAt);
+        const filters = [];
+        if (!includeArchived) {
+            filters.push(isNull(eventTable.archivedAt));
+        }
+        if (phaseId) {
+            filters.push(eq(eventTable.phaseId, phaseId));
+        }
+        if (search) {
+            filters.push(ilike(eventTable.name, `%${search}%`));
+        }
+        const where = filters.length ? and(...filters) : undefined;
         const client = this.databaseService.client;
         const [data, totals] = await Promise.all([
             client
                 .select()
                 .from(eventTable)
                 .where(where)
-                .orderBy(desc(eventTable.startsAt))
+                .orderBy(desc(eventTable.startsAt), desc(eventTable.id))
                 .limit(limit)
                 .offset(offset),
             client.select({ total: count() }).from(eventTable).where(where),
@@ -52,12 +66,39 @@ export class EventRepository implements IEventRepository {
         return rows[0] ?? null;
     }
 
-    async create(dto: EventCreateRequestDto): Promise<IEvent> {
+    async create(
+        dto: EventCreateRequestDto,
+        createdBy: string | null,
+    ): Promise<IEvent> {
         const rows = await this.databaseService.client
             .insert(eventTable)
-            .values(dto)
+            .values({ ...dto, createdBy })
             .returning();
 
         return rows[0] as IEvent;
+    }
+
+    async updateById(
+        id: string,
+        data: IEventUpdateData,
+    ): Promise<IEvent | null> {
+        const rows = await this.databaseService.client
+            .update(eventTable)
+            .set({ ...data, updatedAt: new Date() })
+            .where(and(eq(eventTable.id, id), isNull(eventTable.archivedAt)))
+            .returning();
+
+        return rows[0] ?? null;
+    }
+
+    async archiveById(id: string): Promise<IEvent | null> {
+        const now = new Date();
+        const rows = await this.databaseService.client
+            .update(eventTable)
+            .set({ archivedAt: now, updatedAt: now })
+            .where(and(eq(eventTable.id, id), isNull(eventTable.archivedAt)))
+            .returning();
+
+        return rows[0] ?? null;
     }
 }
