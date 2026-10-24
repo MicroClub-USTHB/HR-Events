@@ -63,6 +63,16 @@ pnpm exec intent list   # TanStack skills (run from the repo root)
 | api | `PORT` | `4000` |
 | api | `DATABASE_URL` | `postgres://postgres:postgres@localhost:5432/hr_events` (required) |
 | api | `WEB_ORIGIN` | `http://localhost:3000` (CORS) |
+| api | `MCID_BASE_URL` | `http://localhost:3001` |
+| api | `MCID_API_KEY` | `dev_mcid_api_key` |
+| api | `MCID_PROJECT_ID` | `dev_mcid_project_id` |
+| api | `MCID_SERVER_ID` | `dev_mcid_server_id` |
+| api | `MCID_REDIRECT_URI` | `http://localhost:3000/auth/callback` |
+| api | `SECRETS_ENCRYPTION_KEY` | `0123456789abcdef...` (64 hex characters) |
+| api | `WORKERS_ENABLED` | `true` (`true` / `false`) |
+| api | `QUEUE_INTERVAL_SECONDS` | `10` |
+| api | `PULL_INTERVAL_SECONDS` | `60` |
+| api | `EMAIL_PROVIDER` | `log` (`log` / `gmail`) |
 
 Copy each `.env.example` to `.env` (gitignored). Adding a variable: [guides/backend/config-env.md](guides/backend/config-env.md). Server secrets never use the `VITE_` prefix.
 MCID credentials (project API key, inbound-webhook signing secret) are not wired yet; they belong to the API only, one set per environment.

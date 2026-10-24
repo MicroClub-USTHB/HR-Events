@@ -1,4 +1,15 @@
 import appConfig from '@configs/app.config';
 import databaseConfig from '@configs/database.config';
+import emailConfig from '@configs/email.config';
+import mcidConfig from '@configs/mcid.config';
+import secretConfig from '@configs/secret.config';
+import workerConfig from '@configs/worker.config';
 
-export const Configs = [appConfig, databaseConfig];
+export const Configs = [
+    appConfig,
+    databaseConfig,
+    mcidConfig,
+    secretConfig,
+    workerConfig,
+    emailConfig,
+];

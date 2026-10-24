@@ -51,6 +51,7 @@ each enum owns one **hundred block**; members run contiguously from the block ba
 | --- | --- |
 | `50000`-`50002` | `src/app` (`unknown`, `unauthorized`, `http`) |
 | `50100` | `src/common/request` (`validation`) |
+| `50200`-`50203` | `src/common/mcid` (`unavailable`, `badResponse`, `unauthorized`, `secretTampered`) |
 | `51000`-`51001` | `modules/event` (`notFound`, `invalidDates`) |
 | `51100` | `modules/team` (`notFound`) |
 | `51200` | `modules/person` (`notFound`) |
