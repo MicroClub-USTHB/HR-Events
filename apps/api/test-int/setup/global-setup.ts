@@ -4,10 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Pool } from 'pg';
-import {
-    databaseNameOf,
-    readDatabaseUrl,
-} from '@testint/support/database-url';
+import { databaseNameOf, readDatabaseUrl } from '@testint/support/database-url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const appRoot = resolve(here, '..', '..');
