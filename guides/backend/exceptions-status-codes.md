@@ -52,7 +52,16 @@ each enum owns one **hundred block**; members run contiguously from the block ba
 | `50000`-`50002` | `src/app` (`unknown`, `unauthorized`, `http`) |
 | `50100` | `src/common/request` (`validation`) |
 | `51000`-`51001` | `modules/event` (`notFound`, `invalidDates`) |
-| `51100` onward | next feature (take the next free hundred) |
+| `51100` | `modules/team` (`notFound`) |
+| `51200` | `modules/person` (`notFound`) |
+| `51300` | `modules/workflow` (`notFound`) |
+| `51400` | `modules/form` (`notFound`) |
+| `51500` | `modules/submission` (`notFound`) |
+| `51600` | `modules/checkin` (`notFound`) |
+| `51700` | `modules/review` (`notFound`) |
+| `51800` | `modules/email` (`notFound`) |
+| `51900` | `modules/discord` (`notFound`) |
+| `52000` onward | next feature (take the next free hundred) |
 
 Procedure:
 

@@ -1,0 +1,52 @@
+import { Injectable } from '@nestjs/common';
+import { PaginationService } from '@common/pagination/services/pagination.service';
+import type {
+    IResponsePaginationReturn,
+    IResponseReturn,
+} from '@common/response/interfaces/response.interface';
+import { SubmissionDomain } from '@modules/submission/domains/submission.domain';
+import type { SubmissionDto } from '@modules/submission/dtos/submission.dto';
+import type { SubmissionCreateRequestDto } from '@modules/submission/dtos/request/submission.create.request.dto';
+import type { SubmissionGetRequestDto } from '@modules/submission/dtos/request/submission.get.request.dto';
+import type { SubmissionStaffListRequestDto } from '@modules/submission/dtos/request/submission.staff-list.request.dto';
+import { SubmissionUtil } from '@modules/submission/utils/submission.util';
+
+@Injectable()
+export class SubmissionHttpService {
+    constructor(
+        private readonly submissionDomain: SubmissionDomain,
+        private readonly submissionUtil: SubmissionUtil,
+        private readonly paginationService: PaginationService,
+    ) {}
+
+    async getListOffsetByStaff(
+        query: SubmissionStaffListRequestDto,
+    ): Promise<IResponsePaginationReturn<SubmissionDto>> {
+        const params = this.paginationService.offset(query);
+        const { data, ...others } =
+            await this.submissionDomain.getListOffsetByStaff(params);
+        const items = data.map(submission =>
+            this.submissionUtil.mapDto(submission),
+        );
+
+        return { data: items, ...others };
+    }
+
+    async getOneById({
+        id,
+    }: SubmissionGetRequestDto): Promise<IResponseReturn<SubmissionDto>> {
+        const submission = await this.submissionDomain.getOneById(id);
+        const data = this.submissionUtil.mapDto(submission);
+
+        return { data };
+    }
+
+    async create(
+        dto: SubmissionCreateRequestDto,
+    ): Promise<IResponseReturn<SubmissionDto>> {
+        const submission = await this.submissionDomain.create(dto);
+        const data = this.submissionUtil.mapDto(submission);
+
+        return { data };
+    }
+}
