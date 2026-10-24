@@ -21,7 +21,7 @@ If a rule needs to change, it changes **in the guide first**, then in the checke
 
 1. Safety, correctness, security, privacy rules in the spec.
 2. The owner's explicit instruction in the conversation.
-3. `docs/Event Platform Specification v2.pdf` (scope).
+3. `guides/general/scope-and-spec.md` (owner-approved scope), then `docs/Event Platform Specification v2.pdf` for whatever it does not change.
 4. The stack-specific guide (`guides/backend`, `guides/frontend`), then `guides/general`.
 5. `AGENTS.md` summaries (they must agree with the guides; a disagreement is a bug: report it).
 6. Existing code (a pattern is evidence of intent, not an authority over the guides).
@@ -46,7 +46,7 @@ A genuine contradiction between two documents is never resolved silently: stop, 
 | Kind | Name | Purpose |
 | --- | --- | --- |
 | Agent (read-only reviewer) | `architecture-guardian` | review a diff against both architectures and the stack |
-| | `spec-guardian` | map a task/diff to spec IDs and phase; flag out-of-scope work |
+| | `spec-guardian` | map a task/diff to scope IDs and phase; flag out-of-scope work |
 | | `state-architect` | where state/data fetching belongs (web) |
 | | `ui-guardian` | mcoli-ui, tokens, light/dark, accessibility |
 | | `backend-guardian` | layers, repository pattern, exceptions, DTOs, security on the API |

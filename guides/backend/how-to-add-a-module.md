@@ -2,7 +2,7 @@
 
 Reference implementation: `src/modules/event`. Copy its **shape**, not its columns.
 
-1. **Scope check.** Find the spec ID (phase 1: F1-F12, F18). Out of scope or an open decision -> stop and ask.
+1. **Scope check.** Find the scope ID (phase 1: S1-S14 in `guides/general/scope-and-spec.md`). Out of scope or an open decision -> stop and ask.
 2. **Scaffold:** `pnpm --filter @hr-event/api new:module <kebab-name>`. It creates the three modules, table,
    interfaces, repository, domain, util, HTTP service, staff controller, DTOs, status-code block (next free
    hundred), a not-found exception, three specs, and registers the controller in

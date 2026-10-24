@@ -28,7 +28,7 @@ Quality gate (also what CI runs): `pnpm turbo run lint typecheck test build`.
 
 ## Scope
 
-Phase 1 only for now: registration form, responses, review, acceptance email with QR, check-in, member linking and submission intake (spec IDs F1-F12 and F18). The activity ledger (phase 2) and custom workflow, rules and templates (phase 3) are deliberately not built yet.
+Phase 1 only for now (scope IDs S1-S14 in [`guides/general/scope-and-spec.md`](guides/general/scope-and-spec.md)): events with a dynamic timeline, forms and submission intake, staff and participants with dynamic lifecycle stages, review, manual emails with QR, check-in. The activity ledger (phase 2) and rules, triggers, actions and event results are deliberately not built yet.
 
 ## Front-end architecture in one minute
 

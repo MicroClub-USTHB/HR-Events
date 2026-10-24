@@ -21,6 +21,9 @@ Start with [general/scope-and-spec.md](general/scope-and-spec.md) (what we build
 | I am... | Read |
 | --- | --- |
 | learning the layers and folder architecture | [backend/architecture.md](backend/architecture.md) |
+| knowing which modules exist, how they depend on each other, and the flows | [backend/module-map.md](backend/module-map.md) |
+| looking up a table, a column or the class diagram | [backend/data-model.md](backend/data-model.md) |
+| looking up a platform endpoint or an MCID endpoint (existing or missing) | [backend/api-endpoints.md](backend/api-endpoints.md) |
 | adding a module (the only way) | [backend/how-to-add-a-module.md](backend/how-to-add-a-module.md) |
 | wiring Nest modules, DI | [backend/nest-wiring.md](backend/nest-wiring.md) |
 | naming files/classes/identifiers | [backend/naming.md](backend/naming.md) |

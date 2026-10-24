@@ -9,8 +9,8 @@ pnpm + Turborepo monorepo. Remote: https://github.com/MicroClub-USTHB/HR-Events.
 
 ## Non-negotiables
 
-1. **Stay in scope.** The approved spec is `docs/Event Platform Specification v2.pdf` (read-only). Build **phase 1 only (F1-F12, F18)**.
-   Phase 2/3, anything with no spec ID, and the spec's open decisions are not yours to build or settle: ask. ([scope](guides/general/scope-and-spec.md))
+1. **Stay in scope.** The owner-approved scope is [`guides/general/scope-and-spec.md`](guides/general/scope-and-spec.md) (it wins over `docs/Event Platform Specification v2.pdf`,
+   read-only, where the two differ). Build **phase 1 only (S1-S14)**. Phase 2, deferred items, anything with no scope ID, and the open decisions are not yours to build or settle: ask.
 2. **Respect the architecture.** Backend: repository pattern per module, ack-style folders ([guides/backend/architecture.md](guides/backend/architecture.md)).
    Frontend: feature-based, thin routes ([guides/frontend/architecture.md](guides/frontend/architecture.md)). Create code with the generators,
    never by hand: `pnpm --filter @hr-event/web new:feature <name>` and `pnpm --filter @hr-event/api new:module <name>`.
@@ -93,5 +93,5 @@ Details and how to change any of it without contradictions: [guides/general/ai-w
 ## Deployment and next steps
 
 Not configured (web: Intent skill `@tanstack/start-client-core#start-core/deployment`; api builds to `dist/`).
-Next: `cp .env.example .env` in both apps, start PostgreSQL, `pnpm --filter @hr-event/api db:migrate`; then the auth feature (F11), then Events (F1) end to end,
-then F3-F5, F7, F8-F10, F12, F18. Open spec decisions (#11 webhook model blocks the MVP) need the owner.
+Next: `cp .env.example .env` in both apps, start PostgreSQL, `pnpm --filter @hr-event/api db:migrate`; then the backend module structure (being designed with the owner),
+then auth (S1) and events (S2) end to end. Open decisions listed in the scope guide need the owner.

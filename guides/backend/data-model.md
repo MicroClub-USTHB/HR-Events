@@ -1,0 +1,491 @@
+# Data model (phase 1)
+
+The platform's own PostgreSQL database, defined with Drizzle in each module's `tables/` folder
+([database-drizzle.md](database-drizzle.md)). Scope and vocabulary: [../general/scope-and-spec.md](../general/scope-and-spec.md). Module boundaries:
+[module-map.md](module-map.md). The reference `event` table that exists today is adapted to this model by the events issue.
+
+## Conventions
+
+- Primary key `id uuid`, plus `created_at` and `updated_at` (`timestamptz`) on every table unless stated.
+- A member is a **Discord ID stored as `text`**, with no foreign key and no copy of profile, roles or membership status.
+- **References between modules are plain `uuid` columns with no database foreign key** (shown as `ref` below and dashed in the diagram); the owning
+  domain validates them. Foreign keys (`fk`) exist only between tables of the same module.
+- Nothing is hard-deleted across a module boundary: `archived_at` on events, teams, person types and forms.
+- Enumerations are `text` columns with a check constraint, defined once as a TypeScript enum in the module.
+- Queue tables (`registration_outbox`, `email_sends`) share one shape: `status`, `attempts`, `next_attempt_at`, `locked_until`, `idempotency_key`
+  (unique), `last_error` (never a payload).
+- No table for users, sessions, roles, departments, members, or the activity ledger (phase 2).
+
+## Tables
+
+### `event`
+
+| Table | Column | Type | Notes |
+| --- | --- | --- | --- |
+| `events` | name, description, location | text | |
+| | starts_at, ends_at | timestamptz | `ends_at >= starts_at` |
+| | phase_id | uuid fk | current phase, from `event_phases`; nullable |
+| | archived_at | timestamptz | nullable |
+| | created_by | text | Discord ID of the creator |
+| `event_phases` | name | text | unique; club-wide list edited by HR and executives |
+| | position | int | display order |
+
+### `team`
+
+| Table | Column | Type | Notes |
+| --- | --- | --- | --- |
+| `teams` | event_id | uuid ref | `events.id` |
+| | name | text | unique per event |
+| | description | text | what the team is responsible for |
+| | kind | text | `staff` or `participant`; only event persons of that type can join |
+| | archived_at | timestamptz | nullable |
+
+### `person`
+
+| Table | Column | Type | Notes |
+| --- | --- | --- | --- |
+| `person_types` | name | text | unique; an expandable list HR and executives maintain; seeded: staff, participant, jury, mentor, guest, sponsor, partner |
+| | position | int | display order |
+| | is_builtin | boolean | true for `staff` and `participant`: locked (not renamed, not archived) because the type rules key on them |
+| | archived_at | timestamptz | nullable; hidden from new workflows, existing ones keep working |
+| `persons` | name | text | |
+| | email | text | not null, stored lower-case, unique |
+| | discord_id | text | nullable, unique when present |
+| | organization | text | nullable; sponsors and partners send a representative |
+| | phone | text | nullable |
+| `event_persons` | event_id | uuid ref | `events.id`; the many-to-many link between a person and an event |
+| | person_id | uuid fk | `persons.id` |
+| | type_id | uuid fk | `person_types.id`; the person's type in this event |
+| | workflow_id | uuid ref | `workflows.id`; its person type must equal `type_id` |
+| | stage_id | uuid ref | current `workflow_stages.id` |
+| | team_id | uuid ref | nullable; `teams.id` (at most one team per event; the team's kind must match the type) |
+| | source_submission_id | uuid ref | nullable; `submissions.id` |
+| | added_by | text | nullable; Discord ID when HR added the person directly |
+| | | | unique (`event_id`, `person_id`) |
+
+### `workflow`
+
+| Table | Column | Type | Notes |
+| --- | --- | --- | --- |
+| `workflows` | event_id | uuid ref | nullable; null means a **default workflow** other workflows can start from |
+| | name | text | unique per event |
+| | person_type_id | uuid ref | exactly one type; locked once event persons exist |
+| | is_default | boolean | at most one default per person type |
+| `workflow_stages` | workflow_id | uuid fk | `workflows.id` |
+| | name | text | free |
+| | kind | text | `intake`, `review`, `accepted`, `waitlisted`, `rejected`, `checkpoint`, `attended` |
+| | position | int | unique per workflow |
+| `stage_transitions` | event_person_id | uuid ref | `event_persons.id` |
+| | from_stage_id | uuid | nullable |
+| | to_stage_id | uuid | |
+| | actor | text | Discord ID, or `system` for intake |
+| | reason | text | nullable; append-only, no `updated_at` |
+
+### `form`
+
+| Table | Column | Type | Notes |
+| --- | --- | --- | --- |
+| `forms` | event_id | uuid ref | `events.id` |
+| | workflow_id | uuid ref | required for `registration`, optional otherwise |
+| | purpose | text | `registration` or `other` (feedback, survey ...) |
+| | name, description | text | |
+| | slug | text | unique; the public URL segment |
+| | status | text | `draft`, `open`, `closed` |
+| | webhook_id | text | nullable; MCID inbound webhook id |
+| | webhook_secret_enc | text | nullable; AES-256-GCM ciphertext, never logged or returned |
+| | archived_at | timestamptz | nullable |
+| `form_fields` | form_id | uuid fk | `forms.id` |
+| | key | text | unique per form; the Discord ID field has the reserved key `discord_id` |
+| | type | text | `short_text`, `long_text`, `single_choice`, `multiple_choice`, `dropdown`, `email`, `phone`; `file` is disabled |
+| | label, help_text | text | |
+| | required | boolean | |
+| | options | jsonb | choices for the choice types |
+| | position | int | |
+
+### `submission`
+
+| Table | Column | Type | Notes |
+| --- | --- | --- | --- |
+| `submissions` | form_id | uuid ref | `forms.id` |
+| | mcid_submission_id | text | unique; makes the pull idempotent |
+| | client_ref | text | unique; carried in the payload so a lost response cannot duplicate |
+| | received_at, ingested_at | timestamptz | |
+| | submitter_email, submitter_discord_id | text | nullable; used for matching |
+| | event_person_id | uuid ref | nullable; `event_persons.id` |
+| | is_current | boolean | newest per person and form |
+| `answers` | submission_id | uuid fk | `submissions.id` |
+| | field_key | text | |
+| | value | jsonb | event data, readable only with `events.responses.read` |
+| `ingest_cursors` | form_id | uuid ref | unique |
+| | cursor | text | opaque MCID cursor |
+| | last_pulled_at | timestamptz | |
+| | last_error | text | nullable |
+| `registration_outbox` | form_id | uuid ref | |
+| | payload | jsonb | answers plus `client_ref`; signed at send time |
+| | idempotency_key, status, attempts, next_attempt_at, locked_until, last_error | | queue shape |
+| | sent_at | timestamptz | nullable |
+
+### `checkin`
+
+| Table | Column | Type | Notes |
+| --- | --- | --- | --- |
+| `qr_tokens` | event_person_id | uuid ref | unique; `event_persons.id` |
+| | event_id | uuid ref | the token is bound to one event |
+| | token | text | unique; 32 random bytes, base64url, **no personal data** |
+| | issued_at | timestamptz | |
+| | checked_in_at | timestamptz | nullable; set by one conditional update |
+| | checked_in_by | text | nullable; Discord ID of the scanner |
+| | revoked_at | timestamptz | nullable; set when a token is reissued |
+
+### `review`
+
+| Table | Column | Type | Notes |
+| --- | --- | --- | --- |
+| `review_decisions` | event_id | uuid ref | |
+| | event_person_id | uuid ref | |
+| | submission_id | uuid ref | nullable |
+| | outcome | text | `accepted`, `waitlisted`, `rejected` |
+| | reason | text | nullable; append-only, no `updated_at` |
+| | source | text | `review` or `direct_add` |
+| | decided_by | text | Discord ID |
+| | decided_at | timestamptz | |
+
+### `email`
+
+| Table | Column | Type | Notes |
+| --- | --- | --- | --- |
+| `email_templates` | event_id | uuid ref | nullable; null is the shared default |
+| | person_type_id | uuid ref | nullable; null applies to every type |
+| | kind | text | `accepted`, `waitlisted`, `rejected` |
+| | subject, body | text | fixed `{{variables}}` only, no scripting |
+| | updated_by | text | Discord ID |
+| | | | unique (`event_id`, `person_type_id`, `kind`); lookup order: event + type, event, default + type, default |
+| `email_sends` | event_id, event_person_id | uuid ref | |
+| | kind | text | |
+| | template_id | uuid | the template version used |
+| | recipient_email | text | snapshot at queue time |
+| | idempotency_key, status, attempts, next_attempt_at, locked_until, last_error | | queue shape; the key is event person + kind |
+| | sent_at | timestamptz | nullable |
+| | created_by | text | Discord ID of the HR member who confirmed the send |
+
+### `discord`
+
+| Table | Column | Type | Notes |
+| --- | --- | --- | --- |
+| `event_discord` | event_id | uuid ref | unique; **no row means the event has no Discord** |
+| | guild_id | text | a human created the server and invited the bot |
+| | invite_url | text | nullable |
+| | category_id | text | nullable; set by provisioning |
+| | scheduled_event_id | text | nullable |
+| | provisioned_at | timestamptz | nullable |
+| `discord_layout_templates` | name | text | unique |
+| | definition | jsonb | categories, channels and roles to provision |
+| | updated_by | text | Discord ID |
+
+## Class diagram
+
+Solid arrows are foreign keys inside a module; dashed arrows are plain-`uuid` references across modules.
+
+```mermaid
+classDiagram
+    direction LR
+
+    class Event {
+        +uuid id
+        +text name
+        +text description
+        +text location
+        +timestamptz startsAt
+        +timestamptz endsAt
+        +uuid phaseId
+        +timestamptz archivedAt
+        +text createdBy
+    }
+    class EventPhase {
+        +uuid id
+        +text name
+        +int position
+    }
+    class Team {
+        +uuid id
+        +uuid eventId
+        +text name
+        +text description
+        +TeamKind kind
+        +timestamptz archivedAt
+    }
+    class PersonType {
+        +uuid id
+        +text name
+        +int position
+        +bool isBuiltin
+        +timestamptz archivedAt
+    }
+    class Person {
+        +uuid id
+        +text name
+        +text email
+        +text discordId
+        +text organization
+        +text phone
+    }
+    class EventPerson {
+        +uuid id
+        +uuid eventId
+        +uuid personId
+        +uuid typeId
+        +uuid workflowId
+        +uuid stageId
+        +uuid teamId
+        +uuid sourceSubmissionId
+        +text addedBy
+    }
+    class Workflow {
+        +uuid id
+        +uuid eventId
+        +text name
+        +uuid personTypeId
+        +bool isDefault
+    }
+    class WorkflowStage {
+        +uuid id
+        +uuid workflowId
+        +text name
+        +StageKind kind
+        +int position
+    }
+    class StageTransition {
+        +uuid id
+        +uuid eventPersonId
+        +uuid fromStageId
+        +uuid toStageId
+        +text actor
+        +text reason
+    }
+    class Form {
+        +uuid id
+        +uuid eventId
+        +uuid workflowId
+        +FormPurpose purpose
+        +text name
+        +text slug
+        +FormStatus status
+        +text webhookId
+        +text webhookSecretEnc
+        +timestamptz archivedAt
+    }
+    class FormField {
+        +uuid id
+        +uuid formId
+        +text key
+        +FieldType type
+        +text label
+        +bool required
+        +jsonb options
+        +int position
+    }
+    class Submission {
+        +uuid id
+        +uuid formId
+        +text mcidSubmissionId
+        +text clientRef
+        +timestamptz receivedAt
+        +text submitterEmail
+        +text submitterDiscordId
+        +uuid eventPersonId
+        +bool isCurrent
+    }
+    class Answer {
+        +uuid id
+        +uuid submissionId
+        +text fieldKey
+        +jsonb value
+    }
+    class IngestCursor {
+        +uuid id
+        +uuid formId
+        +text cursor
+        +timestamptz lastPulledAt
+        +text lastError
+    }
+    class RegistrationOutbox {
+        +uuid id
+        +uuid formId
+        +jsonb payload
+        +text idempotencyKey
+        +QueueStatus status
+        +int attempts
+        +timestamptz nextAttemptAt
+    }
+    class QrToken {
+        +uuid id
+        +uuid eventPersonId
+        +uuid eventId
+        +text token
+        +timestamptz issuedAt
+        +timestamptz checkedInAt
+        +text checkedInBy
+        +timestamptz revokedAt
+    }
+    class ReviewDecision {
+        +uuid id
+        +uuid eventId
+        +uuid eventPersonId
+        +uuid submissionId
+        +DecisionOutcome outcome
+        +text reason
+        +DecisionSource source
+        +text decidedBy
+        +timestamptz decidedAt
+    }
+    class EmailTemplate {
+        +uuid id
+        +uuid eventId
+        +uuid personTypeId
+        +EmailKind kind
+        +text subject
+        +text body
+        +text updatedBy
+    }
+    class EmailSend {
+        +uuid id
+        +uuid eventId
+        +uuid eventPersonId
+        +EmailKind kind
+        +uuid templateId
+        +text recipientEmail
+        +text idempotencyKey
+        +QueueStatus status
+        +int attempts
+        +timestamptz sentAt
+    }
+    class EventDiscord {
+        +uuid id
+        +uuid eventId
+        +text guildId
+        +text inviteUrl
+        +text categoryId
+        +text scheduledEventId
+        +timestamptz provisionedAt
+    }
+    class DiscordLayoutTemplate {
+        +uuid id
+        +text name
+        +jsonb definition
+        +text updatedBy
+    }
+
+    class TeamKind {
+        <<enumeration>>
+        staff
+        participant
+    }
+    class StageKind {
+        <<enumeration>>
+        intake
+        review
+        accepted
+        waitlisted
+        rejected
+        checkpoint
+        attended
+    }
+    class FormPurpose {
+        <<enumeration>>
+        registration
+        other
+    }
+    class FormStatus {
+        <<enumeration>>
+        draft
+        open
+        closed
+    }
+    class FieldType {
+        <<enumeration>>
+        short_text
+        long_text
+        single_choice
+        multiple_choice
+        dropdown
+        email
+        phone
+    }
+    class DecisionOutcome {
+        <<enumeration>>
+        accepted
+        waitlisted
+        rejected
+    }
+    class DecisionSource {
+        <<enumeration>>
+        review
+        direct_add
+    }
+    class EmailKind {
+        <<enumeration>>
+        accepted
+        waitlisted
+        rejected
+    }
+    class QueueStatus {
+        <<enumeration>>
+        pending
+        processing
+        sent
+        failed
+    }
+
+    EventPhase "1" --> "0..*" Event : phase
+    Person "1" --> "0..*" EventPerson : takes part in
+    PersonType "1" --> "0..*" EventPerson : type
+    Workflow "1" --> "1..*" WorkflowStage : stages
+    Form "1" --> "0..*" FormField : fields
+    Submission "1" --> "0..*" Answer : answers
+
+    EventPerson ..> Event : eventId
+    EventPerson ..> Workflow : workflowId
+    EventPerson ..> WorkflowStage : stageId
+    EventPerson ..> Team : teamId
+    EventPerson ..> Submission : sourceSubmissionId
+    Team ..> Event : eventId
+    Workflow ..> Event : eventId
+    Workflow ..> PersonType : personTypeId
+    StageTransition ..> EventPerson : eventPersonId
+    Form ..> Event : eventId
+    Form ..> Workflow : workflowId
+    Submission ..> Form : formId
+    Submission ..> EventPerson : eventPersonId
+    IngestCursor ..> Form : formId
+    RegistrationOutbox ..> Form : formId
+    QrToken ..> EventPerson : eventPersonId
+    ReviewDecision ..> EventPerson : eventPersonId
+    ReviewDecision ..> Submission : submissionId
+    EmailTemplate ..> Event : eventId
+    EmailTemplate ..> PersonType : personTypeId
+    EmailSend ..> EventPerson : eventPersonId
+    EmailSend ..> EmailTemplate : templateId
+    EventDiscord ..> Event : eventId
+
+    Team ..> TeamKind
+    WorkflowStage ..> StageKind
+    Form ..> FormPurpose
+    Form ..> FormStatus
+    FormField ..> FieldType
+    ReviewDecision ..> DecisionOutcome
+    ReviewDecision ..> DecisionSource
+    EmailTemplate ..> EmailKind
+    EmailSend ..> QueueStatus
+    RegistrationOutbox ..> QueueStatus
+```
+
+## Invariants the tables cannot express (enforced by the domains)
+
+- One `intake` stage per workflow; at least one `review` stage in workflows for `staff` and `participant`; a stage holding event persons is not deleted; a workflow's
+  type is locked once it holds event persons; an event person's workflow must be of the event person's type.
+- A `staff` event person must be a club member (checked through MCID); a team of kind `staff` or `participant` only holds event persons of that type, and no other
+  type is ever in a team; one team per event person.
+- An event person reaches `accepted`, `waitlisted` or `rejected` only through a `review_decisions` row, and every stage change writes `stage_transitions`.
+- Check-in only for an event person at an `accepted` (or later) stage; the QR token is bound to one event.
+- The Discord ID of a person is never verified or confirmed in phase 1; it is stored as typed (confirmation is phase 2, with the ledger).
+- Answers and the matching of a typed Discord ID never reach MCID except through the webhook the form is mirrored to.
