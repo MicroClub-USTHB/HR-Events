@@ -1,0 +1,136 @@
+import type { ConfigService } from '@nestjs/config';
+import type { McidAuthService } from '@common/mcid/services/mcid.auth.service';
+import type { McidMemberService } from '@common/mcid/services/mcid.member.service';
+import type { McidPermissionService } from '@common/mcid/services/mcid.permission.service';
+import type { AuthDomain } from '@modules/auth/domains/auth.domain';
+import { AuthHttpService } from '@modules/auth/services/auth.http.service';
+
+describe('AuthHttpService', () => {
+    let service: AuthHttpService;
+    let authDomain: {
+        createOAuthState: ReturnType<typeof vi.fn>;
+        verifyOAuthState: ReturnType<typeof vi.fn>;
+        validateDashboardAccess: ReturnType<typeof vi.fn>;
+        createSessionToken: ReturnType<typeof vi.fn>;
+    };
+    let mcidAuthService: {
+        getAuthorizeUrl: ReturnType<typeof vi.fn>;
+        exchangeCode: ReturnType<typeof vi.fn>;
+    };
+    let mcidPermissionService: {
+        getMemberPermissions: ReturnType<typeof vi.fn>;
+    };
+    let mcidMemberService: {
+        getMember: ReturnType<typeof vi.fn>;
+    };
+
+    beforeEach(() => {
+        authDomain = {
+            createOAuthState: vi.fn().mockReturnValue('state_123'),
+            verifyOAuthState: vi.fn(),
+            validateDashboardAccess: vi.fn(),
+            createSessionToken: vi.fn().mockReturnValue('session_token_xyz'),
+        };
+
+        mcidAuthService = {
+            getAuthorizeUrl: vi
+                .fn()
+                .mockReturnValue(
+                    'https://mcid.microclub.dz/auth?state=state_123',
+                ),
+            exchangeCode: vi.fn().mockResolvedValue({
+                token: 'jwt_123',
+                member: {
+                    id: '123456789012345678',
+                    username: 'sara_b',
+                    displayName: 'Sara B.',
+                },
+            }),
+        };
+
+        mcidPermissionService = {
+            getMemberPermissions: vi
+                .fn()
+                .mockResolvedValue(['events.create', 'events.checkin']),
+        };
+
+        mcidMemberService = {
+            getMember: vi.fn().mockResolvedValue({
+                discordId: '123456789012345678',
+                displayName: 'Sara B.',
+                username: 'sara_b',
+            }),
+        };
+
+        const configService = {
+            getOrThrow: vi.fn().mockReturnValue({
+                sessionSecret: 'secret_12345678901234567890123456789012',
+                sessionTtlSeconds: 3600,
+                webLoginRedirect: 'http://localhost:3000/dashboard',
+            }),
+            get: vi.fn().mockReturnValue('development'),
+        } as unknown as ConfigService;
+
+        service = new AuthHttpService(
+            authDomain as unknown as AuthDomain,
+            mcidAuthService as unknown as McidAuthService,
+            mcidPermissionService as unknown as McidPermissionService,
+            mcidMemberService as unknown as McidMemberService,
+            configService,
+        );
+    });
+
+    it('prepares login with generated state and authorize URL', () => {
+        const result = service.prepareLogin();
+        expect(result.state).toBe('state_123');
+        expect(result.url).toBe(
+            'https://mcid.microclub.dz/auth?state=state_123',
+        );
+        expect(mcidAuthService.getAuthorizeUrl).toHaveBeenCalledWith(
+            'state_123',
+        );
+    });
+
+    it('handles callback, validates state and creates session token', async () => {
+        const result = await service.handleCallback({
+            code: 'auth_code_abc',
+            state: 'state_123',
+        });
+
+        expect(authDomain.verifyOAuthState).toHaveBeenCalledWith('state_123');
+        expect(mcidAuthService.exchangeCode).toHaveBeenCalledWith(
+            'auth_code_abc',
+        );
+        expect(mcidPermissionService.getMemberPermissions).toHaveBeenCalledWith(
+            '123456789012345678',
+        );
+        expect(authDomain.validateDashboardAccess).toHaveBeenCalledWith([
+            'events.create',
+            'events.checkin',
+        ]);
+        expect(authDomain.createSessionToken).toHaveBeenCalledWith({
+            discordId: '123456789012345678',
+            expiresAt: expect.any(Number),
+            cachedCheckinGrant: true,
+        });
+
+        expect(result).toEqual({
+            redirectUrl: 'http://localhost:3000/dashboard',
+            sessionToken: 'session_token_xyz',
+            maxAgeSeconds: 3600,
+            isProduction: false,
+        });
+    });
+
+    it('returns member profile and permissions for getMe', async () => {
+        const result = await service.getMe('123456789012345678');
+
+        expect(result).toEqual({
+            data: {
+                discordId: '123456789012345678',
+                displayName: 'Sara B.',
+                permissions: ['events.create', 'events.checkin'],
+            },
+        });
+    });
+});

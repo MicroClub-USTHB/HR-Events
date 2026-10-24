@@ -1,0 +1,83 @@
+import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { McidAuthService } from '@common/mcid/services/mcid.auth.service';
+import { McidMemberService } from '@common/mcid/services/mcid.member.service';
+import { McidPermissionService } from '@common/mcid/services/mcid.permission.service';
+import type { IResponseReturn } from '@common/response/interfaces/response.interface';
+import type { IAuthConfig } from '@configs/auth.config';
+import { AuthDomain } from '@modules/auth/domains/auth.domain';
+import type { AuthMeDto } from '@modules/auth/dtos/auth.dto';
+import type { AuthCallbackRequestDto } from '@modules/auth/dtos/request/auth.callback.request.dto';
+
+@Injectable()
+export class AuthHttpService {
+    private readonly config: IAuthConfig;
+
+    constructor(
+        private readonly authDomain: AuthDomain,
+        private readonly mcidAuthService: McidAuthService,
+        private readonly mcidPermissionService: McidPermissionService,
+        private readonly mcidMemberService: McidMemberService,
+        private readonly configService: ConfigService,
+    ) {
+        this.config = this.configService.getOrThrow<IAuthConfig>('auth');
+    }
+
+    prepareLogin(): { url: string; state: string } {
+        const state = this.authDomain.createOAuthState();
+        const url = this.mcidAuthService.getAuthorizeUrl(state);
+        return { url, state };
+    }
+
+    async handleCallback(dto: AuthCallbackRequestDto): Promise<{
+        redirectUrl: string;
+        sessionToken: string;
+        maxAgeSeconds: number;
+        isProduction: boolean;
+    }> {
+        this.authDomain.verifyOAuthState(dto.state);
+
+        const tokenResponse = await this.mcidAuthService.exchangeCode(dto.code);
+        const discordId = tokenResponse.member.id;
+
+        const permissions =
+            await this.mcidPermissionService.getMemberPermissions(discordId);
+
+        this.authDomain.validateDashboardAccess(permissions);
+
+        const cachedCheckinGrant = permissions.includes('events.checkin');
+        const now = Math.floor(Date.now() / 1000);
+        const sessionToken = this.authDomain.createSessionToken({
+            discordId,
+            expiresAt: now + this.config.sessionTtlSeconds,
+            cachedCheckinGrant,
+        });
+
+        const isProduction =
+            this.configService.get<string>('app.env') === 'production';
+
+        return {
+            redirectUrl: this.config.webLoginRedirect,
+            sessionToken,
+            maxAgeSeconds: this.config.sessionTtlSeconds,
+            isProduction,
+        };
+    }
+
+    async getMe(discordId: string): Promise<IResponseReturn<AuthMeDto>> {
+        const permissions =
+            await this.mcidPermissionService.getMemberPermissions(discordId);
+        const member = await this.mcidMemberService.getMember(discordId);
+
+        const displayName =
+            member.displayName ?? member.globalName ?? member.username;
+
+        return {
+            data: {
+                discordId,
+                displayName,
+                permissions,
+            },
+        };
+    }
+}
