@@ -7,6 +7,7 @@ import {
     Post,
     Res,
 } from '@nestjs/common';
+import { AppPublic } from '@app/decorators/app.decorator';
 import type { IResponseReturn } from '@common/response/interfaces/response.interface';
 import {
     AuthSessionCookieName,
@@ -32,8 +33,8 @@ export class AuthStaffController {
     }
 
     @Post('/logout')
+    @AppPublic({ reason: 'Unconditional session cookie clearance' })
     @HttpCode(HttpStatus.NO_CONTENT)
-    @RequireAnyPermission([...DashboardEventPermissions])
     logout(@Res({ passthrough: true }) res: Response): void {
         res.clearCookie(AuthSessionCookieName, { path: '/' });
     }

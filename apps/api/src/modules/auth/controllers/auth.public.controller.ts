@@ -1,5 +1,13 @@
 import type { Response } from 'express';
-import { Controller, Get, Headers, Res } from '@nestjs/common';
+import {
+    Controller,
+    Get,
+    Headers,
+    HttpCode,
+    HttpStatus,
+    Post,
+    Res,
+} from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { AppPublic } from '@app/decorators/app.decorator';
 import { Query } from '@common/request/decorators/request.decorator';
@@ -17,7 +25,7 @@ export class AuthPublicController {
     constructor(private readonly authHttpService: AuthHttpService) {}
 
     @Get('/login')
-    @AppPublic()
+    @AppPublic({ reason: 'OAuth SSO entry point to redirect to MCID' })
     login(@Res({ passthrough: true }) res: Response): void {
         const { url, state } = this.authHttpService.prepareLogin();
         res.cookie(AuthOauthStateCookieName, state, {
@@ -31,7 +39,7 @@ export class AuthPublicController {
     }
 
     @Get('/callback')
-    @AppPublic()
+    @AppPublic({ reason: 'OAuth callback entry point from MCID' })
     async callback(
         @Query({ schema: AuthCallbackRequestSchema })
         query: AuthCallbackRequestDto,
@@ -54,5 +62,12 @@ export class AuthPublicController {
         });
 
         res.redirect(302, result.redirectUrl);
+    }
+
+    @Post('/logout')
+    @AppPublic({ reason: 'Unconditional session cookie clearance' })
+    @HttpCode(HttpStatus.NO_CONTENT)
+    logout(@Res({ passthrough: true }) res: Response): void {
+        res.clearCookie(AuthSessionCookieName, { path: '/' });
     }
 }

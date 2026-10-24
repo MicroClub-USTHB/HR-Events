@@ -96,4 +96,13 @@ describe('AuthPublicController', () => {
             'http://localhost:3000/dashboard',
         );
     });
+
+    it('clears session cookie on logout', () => {
+        const clearCookie = vi.fn();
+        const mockRes = { clearCookie } as unknown as Response;
+
+        controller.logout(mockRes);
+
+        expect(clearCookie).toHaveBeenCalledWith('hr_session', { path: '/' });
+    });
 });
