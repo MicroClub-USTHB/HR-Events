@@ -22,7 +22,7 @@ pnpm + Turborepo monorepo. Remote: https://github.com/MicroClub-USTHB/HR-Events.
    ([guides/backend/security.md](guides/backend/security.md)).
 7. **Never edit** generated or protected files: `routeTree.gen.ts`, `pnpm-lock.yaml`, `docs/`, `.claude/hooks`, `.claude/settings.json`, `.intent/`,
    `.githooks/`, the checker scripts, `.oxlintrc.json`. Never disable a rule or check to get green.
-8. **Finish clean**: `pnpm check` (= `check:ai`, `format:check`, `turbo run lint typecheck test build`). Report failures honestly.
+8. **Finish clean**: `pnpm check` (= `check:ai`, `format:check`, `turbo run lint typecheck test test:int build`). Report failures honestly.
 9. **Commits and PRs: no Co-Authored-By or "generated with" attribution; never commit or push unless asked**
    ([guides/general/git-and-commits.md](guides/general/git-and-commits.md)).
 

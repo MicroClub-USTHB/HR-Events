@@ -10,9 +10,10 @@ Everything that can be checked mechanically is. CI runs the same commands as you
 | `pnpm turbo run lint` | oxlint (strict, type-aware) + architecture checkers (`check:arch` in web and api) |
 | `pnpm turbo run typecheck` | `tsc --noEmit` per package (builds `contracts` first) |
 | `pnpm turbo run test` | Vitest: api (domain/service/util/guard/pipe/filter specs + boot e2e), web (mappers, api client, components) |
+| `pnpm turbo run test:int` | api integration specs against real PostgreSQL (needs `docker compose up -d`) |
 | `pnpm turbo run build` | api (SWC) and web (Vite) production builds |
 | `pnpm format:check` | Prettier, per-app config |
-| **All of it** | `pnpm check:ai && pnpm format:check && pnpm turbo run lint typecheck test build` |
+| **All of it** | `pnpm check:ai && pnpm format:check && pnpm turbo run lint typecheck test test:int build` |
 
 Per package: `pnpm --filter @hr-event/web check:arch`, `pnpm --filter @hr-event/api check:arch`,
 `pnpm --filter @hr-event/api format`, `pnpm --filter @hr-event/web format`.
