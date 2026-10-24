@@ -18,10 +18,11 @@ import { dashboardRedirect } from '@/shared/lib/route-access'
 import { ApiError } from '@/shared/types'
 
 // The guard for everything under /dashboard: no page renders before the API has confirmed the session and its access.
+// fetchQuery, not ensureQueryData: once the cached member is stale the guard waits for fresh permissions.
 export const Route = createFileRoute('/dashboard')({
   beforeLoad: async ({ context, location }) => {
     const user = await context.queryClient
-      .ensureQueryData(meOptions())
+      .fetchQuery(meOptions())
       .catch((error: unknown) => {
         if (error instanceof ApiError && error.status === 401) {
           throw redirect({ to: '/login' })

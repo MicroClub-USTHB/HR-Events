@@ -4,12 +4,12 @@ import { authKeys } from './keys'
 import { toCurrentUser } from './mappers'
 import { authService } from './service'
 
-// Mapped in queryFn, not select: the dashboard guard reads it with ensureQueryData, which skips select.
+// Mapped in queryFn, not select: the route guards read it with fetchQuery, which skips select.
 export const meOptions = () =>
   queryOptions({
     queryKey: authKeys.me(),
     queryFn: () => authService.me().then(toCurrentUser),
-    // Permissions change rarely, and the guard reads this on every dashboard navigation.
+    // Permissions change rarely: the guard reuses this for 5 minutes, then waits for a fresh copy.
     staleTime: 5 * 60 * 1000,
     // 401 and 403 are final answers; only a network or server failure is worth one more try.
     retry: (failureCount, error) =>

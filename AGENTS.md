@@ -86,7 +86,8 @@ Details and how to change any of it without contradictions: [guides/general/ai-w
 - Run `intent` from the repo root; inside `apps/web` a same-named binary from `@tanstack/devtools-vite` shadows it and crashes.
 - Table is **v9** (`useTable`, `tableFeatures`); web tests stub `@tanstack/react-start/server` (no Start request context in unit tests).
 - `@hr-event/contracts` is compiled: rebuild it (`pnpm --filter @hr-event/contracts build`) after changing it; turbo does this before dependents.
-- Nothing under `dashboard/` ships without the auth guard (F11 is not built yet; the API is default-deny until then).
+- Nothing under `dashboard/` ships without the auth guard (`routes/dashboard/route.tsx`; add every new area to `route-access.ts`).
+  The API's auth (#4) is not built yet, so it stays default-deny and `/auth/me` answers 404 until then.
 - No ESLint (oxlint instead), no Playwright yet. No Dockerfile or DB container: you need a local PostgreSQL to run the API.
 - Differences from MCID: Nest 12 (ESM, SWC, Vitest, oxlint) vs Nest 11 (CJS, Jest, ESLint).
 

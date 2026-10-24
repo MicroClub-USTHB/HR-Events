@@ -23,16 +23,21 @@ function EventsPage() { /* read search, render <EventsTable /> from '@/features/
 - Search params are validated with zod (`validateSearch`) and are the owner of list state (page, filters, tab).
 - Detail routes: `<feature>.$id.tsx`; validate the param.
 
-## Planned structure (F11, auth)
+## Auth structure (S1, issue #5)
 
 ```
-routes/_auth/login.tsx, callback.tsx     pathless layout; "Login with Micro Club" -> API -> session cookie
-routes/dashboard/route.tsx               shell (sidebar + topbar) + beforeLoad guard: redirect to /login when no session,
-                                         check shared/lib/route-access.ts (route -> { resource, level }; unlisted = DENIED)
+routes/_auth/route.tsx                   pathless layout of the signed-out pages
+routes/_auth/login.tsx                   LoginPage: a link to the API's /v1/public/auth/login (the API owns the MCID callback)
+routes/_auth/no-access.tsx               NoAccessPage: signed in, but no event permission
+routes/dashboard/route.tsx               shell (sidebar + topbar) + beforeLoad guard: loads /auth/me, 401 -> /login,
+                                         403 -> /no-access, then shared/lib/route-access.ts (area -> MCID permissions,
+                                         any one opens it; unlisted = DENIED)
 ```
 
-- Guards are `beforeLoad` + `redirect(...)`. `useCan(resource, level)` / `<Can>` adapt the UI to permissions; the
-  server still enforces. Levels order: `none < read < write < manage`.
+- Guards are `beforeLoad` + `redirect(...)`. The dashboard route puts the member's permissions in `AccessProvider`;
+  `useCan(...permissions)` and `canOpen(path, usePermissions())` adapt the UI. The server still enforces every action.
+- Permissions are MCID's names (`events.create`, `events.checkin`, ...), not resource levels: the scope and the
+  endpoints guide authorise by permission name.
 - **Nothing under `dashboard/` ships without the guard.** An unprotected staff route is a security defect.
 - Every new dashboard route gets a `route-access.ts` entry (a test fails without it).
 

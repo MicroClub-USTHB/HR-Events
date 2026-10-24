@@ -10,7 +10,7 @@ export function NoAccessPage() {
 
   return (
     <McCard className="animate-rise gap-6 p-6 md:flex-row md:items-stretch">
-      <div className="md:w-5/12">
+      <div className="order-last md:order-none md:w-5/12">
         <TerminalPanel
           title="hr_event — access"
           lines={[

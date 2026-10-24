@@ -46,25 +46,27 @@ export function AppSidebar() {
       </McSidebarHeader>
       <McSidebarSeparator />
       <McSidebarContent className="p-3">
-        <McSidebarGroup className="p-0">
-          <McSidebarGroupLabel>Workspace</McSidebarGroupLabel>
-          <McSidebarGroupContent>
-            <McSidebarMenu>
-              {workspace.map((item) => (
-                <McSidebarMenuItem key={item.to}>
-                  <McSidebarMenuButton
-                    tooltip={item.label}
-                    isActive={pathname.startsWith(item.to)}
-                    render={<Link to={item.to} />}
-                  >
-                    <item.icon aria-hidden="true" />
-                    <span>{item.label}</span>
-                  </McSidebarMenuButton>
-                </McSidebarMenuItem>
-              ))}
-            </McSidebarMenu>
-          </McSidebarGroupContent>
-        </McSidebarGroup>
+        {workspace.length > 0 && (
+          <McSidebarGroup className="p-0">
+            <McSidebarGroupLabel>Workspace</McSidebarGroupLabel>
+            <McSidebarGroupContent>
+              <McSidebarMenu>
+                {workspace.map((item) => (
+                  <McSidebarMenuItem key={item.to}>
+                    <McSidebarMenuButton
+                      tooltip={item.label}
+                      isActive={pathname.startsWith(item.to)}
+                      render={<Link to={item.to} />}
+                    >
+                      <item.icon aria-hidden="true" />
+                      <span>{item.label}</span>
+                    </McSidebarMenuButton>
+                  </McSidebarMenuItem>
+                ))}
+              </McSidebarMenu>
+            </McSidebarGroupContent>
+          </McSidebarGroup>
+        )}
       </McSidebarContent>
       {manage.length > 0 && (
         <>

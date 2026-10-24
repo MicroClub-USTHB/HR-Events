@@ -16,7 +16,8 @@ interface Fault {
   line: TerminalLine
 }
 
-// The spec keeps signed-in staff working through an MCID outage, so these errors never send anyone to the login page.
+// A failure that is not 401 or 403 says nothing about the session, so it offers a retry instead of the login page.
+// During an MCID outage only check-in must keep working (spec); whether /auth/me still answers then is the API's call.
 function diagnose(error: unknown): Fault {
   if (error instanceof ApiError && error.status === 0) {
     return {
@@ -44,11 +45,8 @@ export function DashboardError({ error, onRetry }: DashboardErrorProps) {
   return (
     <main className="relative isolate flex min-h-svh items-center justify-center overflow-hidden bg-background p-4">
       <ScanlineBackdrop tone="warning" />
-      <McCard
-        role="alert"
-        className="max-w-3xl animate-rise gap-6 p-6 md:flex-row md:items-stretch"
-      >
-        <div className="md:w-5/12">
+      <McCard className="max-w-3xl animate-rise gap-6 p-6 md:flex-row md:items-stretch">
+        <div className="order-last md:order-none md:w-5/12">
           <TerminalPanel
             title="hr_event — fault"
             lines={[
@@ -67,7 +65,10 @@ export function DashboardError({ error, onRetry }: DashboardErrorProps) {
             <h1 className="header-xs sm:header-sm text-card-foreground">
               The dashboard could not be opened
             </h1>
-            <p className="paragraph-sm sm:paragraph-md text-muted-foreground">
+            <p
+              role="alert"
+              className="paragraph-sm sm:paragraph-md text-muted-foreground"
+            >
               {fault.message}
             </p>
           </div>

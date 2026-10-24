@@ -46,4 +46,4 @@ npx mcoli-ui@latest add <name>             # run in apps/web
 
 ## Known gaps (do not "fix" silently; ask)
 
-No auth guard / `dashboard` shell yet; no Playwright; `features/events` endpoints (`/v1/staff/event/...`) match the API's reference module.
+Sign-in (issue #5) is built against MSW mocks until the backend auth (#4) lands; no Playwright; `features/events` endpoints (`/v1/staff/event/...`) match the API's reference module.
