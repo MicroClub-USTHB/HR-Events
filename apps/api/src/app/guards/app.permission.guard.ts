@@ -12,11 +12,7 @@ import {
     AuthRequirePermissionMetaKey,
 } from '@modules/auth/constants/auth.constant';
 import type { IAuthSessionPayload } from '@modules/auth/interfaces/auth.interface';
-
-interface IPermissionCacheEntry {
-    permissions: string[];
-    expiresAt: number;
-}
+import { AuthUtil } from '@modules/auth/utils/auth.util';
 
 /**
  * Validates that an authenticated member holds the permission declared on the route.
@@ -24,38 +20,16 @@ interface IPermissionCacheEntry {
  */
 @Injectable()
 export class AppPermissionGuard implements CanActivate {
-    private readonly permissionCache = new Map<string, IPermissionCacheEntry>();
     private readonly cacheTtlMs: number;
 
     constructor(
         private readonly reflector: Reflector,
         private readonly mcidPermissionService: McidPermissionService,
+        private readonly authUtil: AuthUtil,
         private readonly configService: ConfigService,
     ) {
         const authConfig = this.configService.getOrThrow<IAuthConfig>('auth');
         this.cacheTtlMs = authConfig.permissionCacheTtlSeconds * 1000;
-    }
-
-    private getCachedPermissions(discordId: string): string[] | null {
-        const entry = this.permissionCache.get(discordId);
-        if (!entry) {
-            return null;
-        }
-        if (Date.now() > entry.expiresAt) {
-            this.permissionCache.delete(discordId);
-            return null;
-        }
-        return entry.permissions;
-    }
-
-    private setCachedPermissions(
-        discordId: string,
-        permissions: string[],
-    ): void {
-        this.permissionCache.set(discordId, {
-            permissions,
-            expiresAt: Date.now() + this.cacheTtlMs,
-        });
     }
 
     async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -98,7 +72,7 @@ export class AppPermissionGuard implements CanActivate {
             throw new AppForbiddenException('No authenticated Discord ID');
         }
 
-        let permissions = this.getCachedPermissions(discordId);
+        let permissions = this.authUtil.getCachedPermissions(discordId);
 
         if (!permissions) {
             try {
@@ -106,22 +80,25 @@ export class AppPermissionGuard implements CanActivate {
                     await this.mcidPermissionService.getMemberPermissions(
                         discordId,
                     );
-                this.setCachedPermissions(discordId, permissions);
+                this.authUtil.setCachedPermissions(
+                    discordId,
+                    permissions,
+                    this.cacheTtlMs,
+                );
             } catch (error) {
-                const isCheckin =
-                    requiredPermission === 'events.checkin' ||
-                    requiredAnyPermissions?.includes('events.checkin');
-                if (isCheckin && request.session?.cachedCheckinGrant === true) {
-                    return true;
-                }
-
                 if (error instanceof McidUnavailableException) {
+                    const isCheckin =
+                        requiredPermission === 'events.checkin' ||
+                        requiredAnyPermissions?.includes('events.checkin');
+                    if (
+                        isCheckin &&
+                        request.session?.cachedCheckinGrant === true
+                    ) {
+                        return true;
+                    }
                     throw error;
                 }
-                throw new McidUnavailableException(
-                    'MCID is unreachable during permission check',
-                    error,
-                );
+                throw error;
             }
         }
 

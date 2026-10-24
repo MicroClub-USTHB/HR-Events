@@ -57,6 +57,12 @@ export class AuthHttpService {
         const permissions =
             await this.mcidPermissionService.getMemberPermissions(discordId);
 
+        this.authUtil.setCachedPermissions(
+            discordId,
+            permissions,
+            this.config.permissionCacheTtlSeconds * 1000,
+        );
+
         this.authDomain.validateDashboardAccess(permissions);
 
         const cachedCheckinGrant = permissions.includes('events.checkin');
@@ -79,9 +85,22 @@ export class AuthHttpService {
     }
 
     async getMe(discordId: string): Promise<IResponseReturn<AuthMeDto>> {
-        const permissions =
-            await this.mcidPermissionService.getMemberPermissions(discordId);
-        const member = await this.mcidMemberService.getMember(discordId);
+        const cachedPermissions = this.authUtil.getCachedPermissions(discordId);
+        const [member, permissions] = await Promise.all([
+            this.mcidMemberService.getMember(discordId),
+            cachedPermissions !== null
+                ? Promise.resolve(cachedPermissions)
+                : this.mcidPermissionService
+                      .getMemberPermissions(discordId)
+                      .then(perms => {
+                          this.authUtil.setCachedPermissions(
+                              discordId,
+                              perms,
+                              this.config.permissionCacheTtlSeconds * 1000,
+                          );
+                          return perms;
+                      }),
+        ]);
 
         const displayName =
             member.displayName ?? member.globalName ?? member.username;

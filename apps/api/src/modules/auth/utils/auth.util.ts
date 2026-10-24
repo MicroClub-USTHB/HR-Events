@@ -1,7 +1,14 @@
 import { Injectable } from '@nestjs/common';
 
+interface IPermissionCacheEntry {
+    permissions: string[];
+    expiresAt: number;
+}
+
 @Injectable()
 export class AuthUtil {
+    private readonly permissionCache = new Map<string, IPermissionCacheEntry>();
+
     parseCookies(cookieHeader?: string): Record<string, string> {
         if (!cookieHeader) {
             return {};
@@ -26,5 +33,36 @@ export class AuthUtil {
             }
         }
         return cookies;
+    }
+
+    getCachedPermissions(discordId: string): string[] | null {
+        const entry = this.permissionCache.get(discordId);
+        if (!entry) {
+            return null;
+        }
+        if (Date.now() > entry.expiresAt) {
+            this.permissionCache.delete(discordId);
+            return null;
+        }
+        return entry.permissions;
+    }
+
+    setCachedPermissions(
+        discordId: string,
+        permissions: string[],
+        ttlMs: number,
+    ): void {
+        this.permissionCache.set(discordId, {
+            permissions,
+            expiresAt: Date.now() + ttlMs,
+        });
+    }
+
+    clearPermissionCache(discordId?: string): void {
+        if (discordId) {
+            this.permissionCache.delete(discordId);
+        } else {
+            this.permissionCache.clear();
+        }
     }
 }

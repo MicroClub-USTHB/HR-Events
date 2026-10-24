@@ -16,6 +16,8 @@ describe('AuthHttpService', () => {
     };
     let authUtil: {
         parseCookies: ReturnType<typeof vi.fn>;
+        getCachedPermissions: ReturnType<typeof vi.fn>;
+        setCachedPermissions: ReturnType<typeof vi.fn>;
     };
     let mcidAuthService: {
         getAuthorizeUrl: ReturnType<typeof vi.fn>;
@@ -41,6 +43,8 @@ describe('AuthHttpService', () => {
             parseCookies: vi.fn().mockReturnValue({
                 hr_oauth_state: 'state_123',
             }),
+            getCachedPermissions: vi.fn().mockReturnValue(null),
+            setCachedPermissions: vi.fn(),
         };
 
         mcidAuthService = {
@@ -77,6 +81,7 @@ describe('AuthHttpService', () => {
             getOrThrow: vi.fn().mockReturnValue({
                 sessionSecret: 'secret_12345678901234567890123456789012',
                 sessionTtlSeconds: 3600,
+                permissionCacheTtlSeconds: 60,
                 webLoginRedirect: 'http://localhost:3000/dashboard',
             }),
             get: vi.fn().mockReturnValue('development'),
@@ -144,9 +149,17 @@ describe('AuthHttpService', () => {
         });
     });
 
-    it('returns member profile and permissions for getMe', async () => {
+    it('returns member profile and permissions for getMe (cache miss)', async () => {
         const result = await service.getMe('123456789012345678');
 
+        expect(mcidPermissionService.getMemberPermissions).toHaveBeenCalledWith(
+            '123456789012345678',
+        );
+        expect(authUtil.setCachedPermissions).toHaveBeenCalledWith(
+            '123456789012345678',
+            ['events.create', 'events.checkin'],
+            60000,
+        );
         expect(result).toEqual({
             data: {
                 discordId: '123456789012345678',
@@ -154,5 +167,16 @@ describe('AuthHttpService', () => {
                 permissions: ['events.create', 'events.checkin'],
             },
         });
+    });
+
+    it('uses cached permissions for getMe when present (cache hit)', async () => {
+        authUtil.getCachedPermissions.mockReturnValueOnce(['events.create']);
+
+        const result = await service.getMe('123456789012345678');
+
+        expect(
+            mcidPermissionService.getMemberPermissions,
+        ).not.toHaveBeenCalled();
+        expect(result.data.permissions).toEqual(['events.create']);
     });
 });

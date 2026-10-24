@@ -15,4 +15,23 @@ describe('AuthUtil', () => {
         expect(util.parseCookies(undefined)).toEqual({});
         expect(util.parseCookies('')).toEqual({});
     });
+
+    describe('permission cache', () => {
+        it('stores, retrieves and expires cached permissions', () => {
+            util.setCachedPermissions('user_1', ['events.create'], 1000);
+            expect(util.getCachedPermissions('user_1')).toEqual([
+                'events.create',
+            ]);
+
+            util.clearPermissionCache('user_1');
+            expect(util.getCachedPermissions('user_1')).toBeNull();
+        });
+
+        it('returns null for non-existent or expired cache entry', () => {
+            expect(util.getCachedPermissions('non_existent')).toBeNull();
+
+            util.setCachedPermissions('expired_user', ['events.checkin'], -10);
+            expect(util.getCachedPermissions('expired_user')).toBeNull();
+        });
+    });
 });

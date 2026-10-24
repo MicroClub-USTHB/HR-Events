@@ -3,6 +3,7 @@ import type { ConfigService } from '@nestjs/config';
 import type { Reflector } from '@nestjs/core';
 import { AppForbiddenException } from '@app/exceptions/app.forbidden.exception';
 import { AppPermissionGuard } from '@app/guards/app.permission.guard';
+import { McidResponseException } from '@common/mcid/exceptions/mcid.response.exception';
 import { McidUnavailableException } from '@common/mcid/exceptions/mcid.unavailable.exception';
 import type { McidPermissionService } from '@common/mcid/services/mcid.permission.service';
 import {
@@ -10,12 +11,14 @@ import {
     AuthRequirePermissionMetaKey,
 } from '@modules/auth/constants/auth.constant';
 import type { IAuthSessionPayload } from '@modules/auth/interfaces/auth.interface';
+import { AuthUtil } from '@modules/auth/utils/auth.util';
 
 describe('AppPermissionGuard', () => {
     let reflector: { getAllAndOverride: ReturnType<typeof vi.fn> };
     let mcidPermissionService: {
         getMemberPermissions: ReturnType<typeof vi.fn>;
     };
+    let authUtil: AuthUtil;
     let guard: AppPermissionGuard;
 
     const createContext = (
@@ -38,6 +41,7 @@ describe('AppPermissionGuard', () => {
         mcidPermissionService = {
             getMemberPermissions: vi.fn(),
         };
+        authUtil = new AuthUtil();
 
         const configService = {
             getOrThrow: vi.fn().mockReturnValue({
@@ -48,6 +52,7 @@ describe('AppPermissionGuard', () => {
         guard = new AppPermissionGuard(
             reflector as unknown as Reflector,
             mcidPermissionService as unknown as McidPermissionService,
+            authUtil,
             configService,
         );
     });
@@ -164,6 +169,29 @@ describe('AppPermissionGuard', () => {
 
         await expect(guard.canActivate(ctx)).rejects.toThrow(
             McidUnavailableException,
+        );
+    });
+
+    it('does NOT fall back to checkin grant on 403/404 McidResponseException (revoked member)', async () => {
+        reflector.getAllAndOverride.mockImplementation((key: string) => {
+            if (key === AuthRequirePermissionMetaKey) {
+                return 'events.checkin';
+            }
+            return undefined;
+        });
+
+        mcidPermissionService.getMemberPermissions.mockRejectedValue(
+            new McidResponseException(403, 'Forbidden'),
+        );
+
+        const ctx = createContext('revoked_user', {
+            discordId: 'revoked_user',
+            expiresAt: 2000000000,
+            cachedCheckinGrant: true,
+        });
+
+        await expect(guard.canActivate(ctx)).rejects.toThrow(
+            McidResponseException,
         );
     });
 
