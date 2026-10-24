@@ -24,9 +24,10 @@ describe('events mappers', () => {
       endsAt: new Date('2026-11-02T18:00:00.000Z'),
       location: 'USTHB',
       description: '',
-      isTeamBased: false,
+      phaseId: '1a043186-fdd7-4d02-9bb7-9ac2f5b030db',
     })
 
     expect(dto.startsAt).toBe('2026-11-02T09:00:00.000Z')
+    expect(dto.phaseId).toBe('1a043186-fdd7-4d02-9bb7-9ac2f5b030db')
   })
 })

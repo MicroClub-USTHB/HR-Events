@@ -1,4 +1,4 @@
-import type { CreateEventDto, RegistrationStatus } from '@hr-event/contracts'
+import type { CreateEventDto } from '@hr-event/contracts'
 
 // UI shape: camelCase, real Dates. The wire shape (EventDto) lives in @hr-event/contracts.
 export interface HrEvent {
@@ -8,9 +8,8 @@ export interface HrEvent {
   endsAt: Date
   location: string
   description: string
-  isTeamBased: boolean
-  discordInviteUrl: string | null
-  registrationStatus: RegistrationStatus
+  phaseId: string | null
+  createdBy: string | null
   archivedAt: string | null
   archived: boolean
 }
@@ -21,7 +20,7 @@ export interface CreateEventInput {
   endsAt: Date
   location: string
   description: string
-  isTeamBased: boolean
+  phaseId: string
 }
 
 export interface EventFilters {

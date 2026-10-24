@@ -5,11 +5,11 @@ import { toHrEvent } from '@/features/events/api/mappers'
 import { eventDto } from '../../../mocks/handlers'
 
 describe('EventsTable', () => {
-  it('renders one row per event with its name and registration status', () => {
+  it('renders one row per event with its name and location', () => {
     render(<EventsTable events={[toHrEvent(eventDto)]} />)
 
     expect(screen.getByText('Hackathon')).toBeInTheDocument()
-    expect(screen.getByText('open')).toBeInTheDocument()
+    expect(screen.getByText('USTHB')).toBeInTheDocument()
     expect(screen.getAllByRole('row')).toHaveLength(2)
   })
 })
