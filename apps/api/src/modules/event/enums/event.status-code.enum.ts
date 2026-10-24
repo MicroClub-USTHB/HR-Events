@@ -1,0 +1,8 @@
+/**
+ * Status codes raised by the `event` module.
+ * @public
+ */
+export enum EnumEventStatusCodeError {
+    notFound = 51000,
+    invalidDates = 51001,
+}

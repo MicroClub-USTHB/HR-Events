@@ -1,0 +1,51 @@
+import { Module } from '@nestjs/common';
+import { DiscordStaffController } from '@modules/discord/controllers/discord.staff.controller';
+import { DiscordHttpModule } from '@modules/discord/discord.http.module';
+import { EmailStaffController } from '@modules/email/controllers/email.staff.controller';
+import { EmailHttpModule } from '@modules/email/email.http.module';
+import { ReviewStaffController } from '@modules/review/controllers/review.staff.controller';
+import { ReviewHttpModule } from '@modules/review/review.http.module';
+import { CheckinStaffController } from '@modules/checkin/controllers/checkin.staff.controller';
+import { CheckinHttpModule } from '@modules/checkin/checkin.http.module';
+import { SubmissionStaffController } from '@modules/submission/controllers/submission.staff.controller';
+import { SubmissionHttpModule } from '@modules/submission/submission.http.module';
+import { FormStaffController } from '@modules/form/controllers/form.staff.controller';
+import { FormHttpModule } from '@modules/form/form.http.module';
+import { WorkflowStaffController } from '@modules/workflow/controllers/workflow.staff.controller';
+import { WorkflowHttpModule } from '@modules/workflow/workflow.http.module';
+import { PersonStaffController } from '@modules/person/controllers/person.staff.controller';
+import { PersonHttpModule } from '@modules/person/person.http.module';
+import { TeamStaffController } from '@modules/team/controllers/team.staff.controller';
+import { TeamHttpModule } from '@modules/team/team.http.module';
+import { EventStaffController } from '@modules/event/controllers/event.staff.controller';
+import { EventHttpModule } from '@modules/event/event.http.module';
+
+@Module({
+    controllers: [
+        EventStaffController,
+        TeamStaffController,
+        PersonStaffController,
+        WorkflowStaffController,
+        FormStaffController,
+        SubmissionStaffController,
+        CheckinStaffController,
+        ReviewStaffController,
+        EmailStaffController,
+        DiscordStaffController,
+    ],
+    imports: [
+        EventHttpModule,
+        TeamHttpModule,
+        PersonHttpModule,
+        WorkflowHttpModule,
+        FormHttpModule,
+        SubmissionHttpModule,
+        CheckinHttpModule,
+        ReviewHttpModule,
+        EmailHttpModule,
+        DiscordHttpModule,
+    ],
+    providers: [],
+    exports: [],
+})
+export class RouterHttpStaffModule {}

@@ -1,0 +1,428 @@
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { createServer } from 'node:http';
+import {
+    SIGNATURE_HEADER,
+    verifySignature,
+} from '@common/mcid/utils/mcid.signature.util';
+
+export interface IFakeMcidOptions {
+    webhookSecret?: string;
+}
+
+export class FakeMcidServer {
+    private server = createServer((req, res) => {
+        void this.handleRequest(req, res);
+    });
+    private port = 0;
+    private baseUrl = '';
+    private overrideStatus: number | null = null;
+    private overrideBody: unknown = null;
+    private overrideQueue: Array<{ status: number; body?: unknown }> = [];
+    private requestCount = 0;
+    private webhookSecret =
+        'whsec_0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+
+    constructor(options?: IFakeMcidOptions) {
+        if (options?.webhookSecret) {
+            this.webhookSecret = options.webhookSecret;
+        }
+    }
+
+    private async handleRequest(req: IncomingMessage, res: ServerResponse) {
+        const url = req.url ?? '';
+        const method = req.method ?? 'GET';
+
+        // Read raw body
+        const chunks: Buffer[] = [];
+        for await (const chunk of req) {
+            chunks.push(typeof chunk === 'string' ? Buffer.from(chunk) : chunk);
+        }
+        const rawBody = Buffer.concat(chunks).toString('utf8');
+        let body: Record<string, unknown> = {};
+        try {
+            if (rawBody) {
+                body = JSON.parse(rawBody) as Record<string, unknown>;
+            }
+        } catch {
+            // non-json or empty
+        }
+
+        this.requestCount++;
+
+        const queued = this.overrideQueue.shift();
+        if (queued) {
+            res.writeHead(queued.status, {
+                'Content-Type': 'application/json',
+            });
+            res.end(
+                queued.body !== undefined ? JSON.stringify(queued.body) : '',
+            );
+            return;
+        }
+
+        if (this.overrideStatus !== null) {
+            res.writeHead(this.overrideStatus, {
+                'Content-Type': 'application/json',
+            });
+            res.end(
+                this.overrideBody !== null
+                    ? JSON.stringify(this.overrideBody)
+                    : '',
+            );
+            return;
+        }
+
+        // Validate API Key header (except for health)
+        const apiKey = req.headers['x-api-key'];
+        if (!apiKey && url !== '/health') {
+            res.writeHead(401, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ error: 'Missing API key' }));
+            return;
+        }
+
+        // Route: Token exchange POST /api/auth/token
+        if (method === 'POST' && url === '/api/auth/token') {
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(
+                JSON.stringify({
+                    token: 'fake_jwt_token',
+                    expiresAt: new Date(Date.now() + 3600000).toISOString(),
+                    refreshToken: 'fake_refresh_token',
+                    member: {
+                        id: '123456789012345678',
+                        username: 'fake_user',
+                        globalName: 'Fake User',
+                        displayName: 'Fake',
+                        avatar: null,
+                    },
+                    roles: [
+                        {
+                            roleId: 'role_admin',
+                            roleName: 'Admin',
+                            roleColor: null,
+                            rolePosition: 1,
+                        },
+                    ],
+                }),
+            );
+            return;
+        }
+
+        // Route: POST /api/permissions/check-batch
+        if (method === 'POST' && url === '/api/permissions/check-batch') {
+            const mode = body.mode ?? 'ANY';
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            if (mode === 'ALL') {
+                res.end(JSON.stringify({ allowed: true, missing: [] }));
+            } else {
+                res.end(
+                    JSON.stringify({
+                        allowed: true,
+                        matched: body.permissions ?? [],
+                    }),
+                );
+            }
+            return;
+        }
+
+        // Route: POST /api/permissions/check
+        if (method === 'POST' && url === '/api/permissions/check') {
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ allowed: true, source: 'fake' }));
+            return;
+        }
+
+        // Route: GET /api/permissions/:serverId/:discordId
+        if (
+            method === 'GET' &&
+            /^\/api\/permissions\/[^/]+\/[^/]+$/.test(url)
+        ) {
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(
+                JSON.stringify({
+                    permissions: [
+                        'events.create',
+                        'events.review',
+                        'events.checkin',
+                        'events.responses.read',
+                    ],
+                }),
+            );
+            return;
+        }
+
+        // Route: GET /api/servers/:serverId/members/:discordId
+        if (
+            method === 'GET' &&
+            /^\/api\/servers\/[^/]+\/members\/[^/]+$/.test(url)
+        ) {
+            const parts = url.split('/');
+            const discordId = parts[parts.length - 1];
+
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(
+                JSON.stringify({
+                    discordId,
+                    username: 'club_member_jane',
+                    globalName: 'Jane Doe',
+                    displayName: 'Jane',
+                    avatar: null,
+                    isClubMember: true,
+                    joinedAt: '2025-01-15T10:00:00.000Z',
+                    roles: [
+                        {
+                            id: 'role_staff',
+                            name: 'Staff',
+                            color: 16711680,
+                            position: 2,
+                        },
+                    ],
+                }),
+            );
+            return;
+        }
+
+        // Route: POST /api/inbound-webhooks/:id/submit
+        if (
+            method === 'POST' &&
+            /^\/api\/inbound-webhooks\/[^/]+\/submit$/.test(url)
+        ) {
+            const sigHeader = req.headers[SIGNATURE_HEADER] as
+                string | undefined;
+            const sigResult = verifySignature({
+                header: sigHeader,
+                secret: this.webhookSecret,
+                rawBody,
+            });
+
+            if (!sigResult.ok) {
+                res.writeHead(401, { 'Content-Type': 'application/json' });
+                res.end(
+                    JSON.stringify({
+                        error: 'InvalidSignature',
+                        reason: sigResult.reason,
+                    }),
+                );
+                return;
+            }
+
+            res.writeHead(201, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ id: 'sub_123', accepted: true }));
+            return;
+        }
+
+        // Route: GET /api/project/inbound-webhooks
+        if (method === 'GET' && url === '/api/project/inbound-webhooks') {
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(
+                JSON.stringify([
+                    {
+                        id: 'wh_fake_1',
+                        name: 'Registration Form',
+                        slug: 'reg-form',
+                        schema: {},
+                    },
+                ]),
+            );
+            return;
+        }
+
+        // Route: GET /api/project/inbound-webhooks/:id/submissions/:submissionId
+        if (
+            method === 'GET' &&
+            /^\/api\/project\/inbound-webhooks\/[^/]+\/submissions\/[^/]+$/.test(
+                url,
+            )
+        ) {
+            const parts = url.split('/');
+            const subId = parts[parts.length - 1];
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(
+                JSON.stringify({
+                    id: subId,
+                    receivedAt: '2026-10-24T00:00:00.000Z',
+                    payload: { email: 'staff@microclub.dz' },
+                }),
+            );
+            return;
+        }
+
+        // Route: GET /api/project/inbound-webhooks/:id/submissions
+        if (
+            method === 'GET' &&
+            /^\/api\/project\/inbound-webhooks\/[^/]+\/submissions(\?.*)?$/.test(
+                url,
+            )
+        ) {
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(
+                JSON.stringify({
+                    submissions: [
+                        {
+                            id: 'sub_fake_1',
+                            receivedAt: '2026-10-24T00:00:00.000Z',
+                            payload: { email: 'staff@microclub.dz' },
+                        },
+                    ],
+                    nextCursor: null,
+                }),
+            );
+            return;
+        }
+
+        // Route: POST /api/project/inbound-webhooks
+        if (method === 'POST' && url === '/api/project/inbound-webhooks') {
+            res.writeHead(201, { 'Content-Type': 'application/json' });
+            res.end(
+                JSON.stringify({
+                    id: 'wh_new_1',
+                    name: body.name ?? 'New Webhook',
+                    slug: body.slug ?? 'new-slug',
+                    signingSecret: 'whsec_new_secret',
+                }),
+            );
+            return;
+        }
+
+        // Route: POST /api/project/inbound-webhooks/:id/rotate-secret
+        if (
+            method === 'POST' &&
+            /^\/api\/project\/inbound-webhooks\/[^/]+\/rotate-secret$/.test(url)
+        ) {
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(
+                JSON.stringify({
+                    signingSecret: 'whsec_rotated_secret',
+                }),
+            );
+            return;
+        }
+
+        // Route: POST /api/servers/:serverId/categories
+        if (
+            method === 'POST' &&
+            /^\/api\/servers\/[^/]+\/categories$/.test(url)
+        ) {
+            res.writeHead(201, { 'Content-Type': 'application/json' });
+            res.end(
+                JSON.stringify({
+                    id: 'cat_fake_1',
+                    name: body.name ?? 'Category',
+                }),
+            );
+            return;
+        }
+
+        // Route: POST /api/servers/:serverId/channels
+        if (
+            method === 'POST' &&
+            /^\/api\/servers\/[^/]+\/channels$/.test(url)
+        ) {
+            res.writeHead(201, { 'Content-Type': 'application/json' });
+            res.end(
+                JSON.stringify({
+                    id: 'chan_fake_1',
+                    name: body.name ?? 'channel',
+                }),
+            );
+            return;
+        }
+
+        // Route: POST /api/servers/:serverId/roles
+        if (method === 'POST' && /^\/api\/servers\/[^/]+\/roles$/.test(url)) {
+            res.writeHead(201, { 'Content-Type': 'application/json' });
+            res.end(
+                JSON.stringify({
+                    id: 'role_fake_1',
+                    name: body.name ?? 'role',
+                }),
+            );
+            return;
+        }
+
+        // Route: POST /api/servers/:serverId/scheduled-events
+        if (
+            method === 'POST' &&
+            /^\/api\/servers\/[^/]+\/scheduled-events$/.test(url)
+        ) {
+            res.writeHead(201, { 'Content-Type': 'application/json' });
+            res.end(
+                JSON.stringify({
+                    id: 'event_fake_1',
+                    name: body.name ?? 'event',
+                }),
+            );
+            return;
+        }
+
+        // Route: PUT /api/servers/:serverId/members/:discordId/roles/:roleId
+        if (
+            method === 'PUT' &&
+            /^\/api\/servers\/[^/]+\/members\/[^/]+\/roles\/[^/]+$/.test(url)
+        ) {
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ success: true }));
+            return;
+        }
+
+        // Route: DELETE /api/servers/:serverId/members/:discordId/roles/:roleId
+        if (
+            method === 'DELETE' &&
+            /^\/api\/servers\/[^/]+\/members\/[^/]+\/roles\/[^/]+$/.test(url)
+        ) {
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ success: true }));
+            return;
+        }
+
+        res.writeHead(404, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: `Not found: ${method} ${url}` }));
+    }
+
+    setOverride(status: number, body: unknown = null) {
+        this.overrideStatus = status;
+        this.overrideBody = body;
+    }
+
+    setOverrideQueue(queue: Array<{ status: number; body?: unknown }>) {
+        this.overrideQueue = [...queue];
+    }
+
+    getRequestCount(): number {
+        return this.requestCount;
+    }
+
+    resetRequestCount() {
+        this.requestCount = 0;
+    }
+
+    clearOverride() {
+        this.overrideStatus = null;
+        this.overrideBody = null;
+        this.overrideQueue = [];
+        this.requestCount = 0;
+    }
+
+    async start(): Promise<string> {
+        return new Promise(resolve => {
+            this.server.listen(0, '127.0.0.1', () => {
+                const addr = this.server.address();
+                if (typeof addr === 'object' && addr !== null) {
+                    this.port = addr.port;
+                    this.baseUrl = `http://127.0.0.1:${this.port}`;
+                    resolve(this.baseUrl);
+                }
+            });
+        });
+    }
+
+    async stop(): Promise<void> {
+        return new Promise((resolve, reject) => {
+            this.server.close(err => (err ? reject(err) : resolve()));
+        });
+    }
+
+    getBaseUrl(): string {
+        return this.baseUrl;
+    }
+}

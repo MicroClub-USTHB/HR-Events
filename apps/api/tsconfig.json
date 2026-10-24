@@ -1,9 +1,24 @@
 {
   "extends": "@hr-event/typescript-config/nestjs.json",
   "compilerOptions": {
-    "isolatedModules": true,
+    "useDefineForClassFields": false,
+    "target": "ESNext",
     "outDir": "./dist",
-    "rootDir": ".",
-    "types": ["vitest/globals", "node"]
-  }
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "verbatimModuleSyntax": true,
+    "types": ["node", "vitest/globals"],
+    "paths": {
+      "@app/*": ["./src/app/*.ts"],
+      "@common/*": ["./src/common/*.ts"],
+      "@configs/*": ["./src/configs/*.ts"],
+      "@modules/*": ["./src/modules/*.ts"],
+      "@router/*": ["./src/router/*.ts"],
+      "@test/*": ["./test/*.ts"]
+    }
+  },
+  "include": ["src/**/*", "test/**/*", "vitest.config.ts", "drizzle.config.ts"],
+  "exclude": ["node_modules", "dist", "coverage"]
 }

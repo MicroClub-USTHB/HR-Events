@@ -12,19 +12,17 @@
     "test": "turbo run test",
     "typecheck": "turbo run typecheck",
     "test:e2e": "turbo run test:e2e",
-    "format": "prettier --write \"**/*.{ts,tsx,mjs,cjs,json,md,yml}\" --ignore-path .gitignore",
-    "clean": "turbo run clean && rm -rf .turbo node_modules"
+    "clean": "turbo run clean && rm -rf .turbo node_modules",
+    "prepare": "git config core.hooksPath .githooks || true",
+    "check:ai": "node scripts/check-ai-environment.mjs",
+    "check:arch": "pnpm --filter @hr-event/web check:arch && pnpm --filter @hr-event/api check:arch",
+    "format:check": "pnpm --filter @hr-event/web format:check && pnpm --filter @hr-event/api format:check",
+    "check": "pnpm check:ai && pnpm format:check && turbo run lint typecheck test build",
+    "format": "pnpm --filter @hr-event/web format && pnpm --filter @hr-event/api format"
   },
   "devDependencies": {
+    "@tanstack/intent": "^0.5.6",
     "prettier": "^3.8.2",
     "turbo": "^2.5.0"
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "esbuild",
-      "lightningcss",
-      "@nestjs/core",
-      "@swc/core"
-    ]
   }
 }
