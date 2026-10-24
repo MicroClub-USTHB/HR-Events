@@ -1,13 +1,16 @@
 # UI: mcoli-ui, tokens, theme, accessibility
 
 [mcoli-ui](https://mcoli-ui.microclub.info/) is the Micro Club design system (shadcn registry on Base UI).
-Theme `primary` is installed.
+Theme `primary` is installed (blue-led, purple accents); the palette is the theme's tokens, never invented colours.
 
 ## Rules
 
 1. **Build from `Mc*` components** in `src/shared/components/ui/mc-*.tsx` (e.g. `McButton`, `McCard`, `McInput`).
    Need another: `cd apps/web && npx mcoli-ui@latest list` then `npx mcoli-ui@latest add <name>` (the `/add-ui`
-   command does this). **Never hand-write an `mc-*` component, never edit one to restyle it, never add another UI kit.**
+   command does this). **Never hand-write an `mc-*` component and never add another UI kit.**
+   A component added from mcoli may be **customised by editing its copied source** (variants, spacing, token classes) when
+   the design needs it (owner decision, 24 Oct 2026): keep its props and API, use token classes only, and keep it the
+   mcoli component (do not swap its Base UI primitive or rebuild it). Pages and layouts are composed from `Mc*` components.
    `components.json` is configured for Vite (`rsc: false`); do not re-run `shadcn init`.
 2. **Token classes only**: `bg-background text-foreground`, `bg-card`, `text-muted-foreground`, `border-border`,
    `bg-primary text-primary-foreground`, `bg-destructive`, state tokens `success/warning/error/info`,
@@ -47,3 +50,8 @@ dialogs trap focus and restore it (Base UI handles this: use the primitives). `j
 `shared/lib/theme.ts` (`THEME_INIT_SCRIPT`, `setThemeMode`, `applyThemeMode`, `subscribeToThemeMode`) is the only
 place that touches `document.documentElement` theme and the stored choice. `ThemeToggle` uses
 `useSyncExternalStore`. Modes: light, dark, auto (system).
+
+**After `npx mcoli-ui init <theme>`** re-check `shared/styles/globals.css`: the dark tokens must be declared as `:root.dark { ... }`.
+mcoli emits `.dark` before the light `:root` block, so with equal specificity the light tokens win and dark mode silently never applies
+(`tests/shared/styles/dark-tokens.test.ts` fails when that happens). Also keep the `--animate-rise` block at the end of the file.
+The theme menu (`ThemeToggle`) offers Light, Dark and System; the sidebar is docked and full height (an owner-approved edit of `mc-sidebar.tsx`).

@@ -22,7 +22,7 @@ Need something outside this list (a form library, a date library)?
 ```
 src/
 ├── routes/                    thin file-based routes: loader + component only
-│   ├── __root.tsx             <html>, theme init script, header/footer, devtools
+│   ├── __root.tsx             <html>, theme init script, devtools (header/footer belong to the landing page)
 │   ├── index.tsx              landing
 │   ├── _auth/                 (planned) pathless layout: login.tsx, callback.tsx
 │   └── dashboard/             (planned) route.tsx = shell + beforeLoad auth/access guard; <feature>.tsx, <feature>.$id.tsx
@@ -34,7 +34,7 @@ src/
 │   └── index.ts               public barrel
 ├── shared/
 │   ├── components/ui/         mcoli-ui primitives (mc-*), added only by the mcoli CLI
-│   ├── components/common/     DataTable, ThemeToggle, Header, Footer, ErrorBoundary, EmptyState, ConfirmDialog, ...
+│   ├── components/common/     DataTable, ThemeToggle, Header, Footer, LandingHero, AppSidebar, DashboardTopBar, MobileNav, UserMenu, ErrorBoundary, EmptyState, ConfirmDialog, ...
 │   ├── hooks/  stores/        cross-feature only
 │   ├── lib/                   api-client.ts, env.ts, theme.ts, utils.ts (cn), planned route-access/access/use-access/cookies
 │   ├── styles/globals.css     Tailwind v4 + mcoli-ui light/dark tokens

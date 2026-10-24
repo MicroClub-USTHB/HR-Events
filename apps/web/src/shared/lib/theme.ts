@@ -1,5 +1,9 @@
 export type ThemeMode = 'light' | 'dark' | 'auto'
 
+export function isThemeMode(value: unknown): value is ThemeMode {
+  return value === 'light' || value === 'dark' || value === 'auto'
+}
+
 const STORAGE_KEY = 'theme'
 const listeners = new Set<() => void>()
 

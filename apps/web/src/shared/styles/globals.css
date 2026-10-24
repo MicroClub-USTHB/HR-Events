@@ -177,9 +177,13 @@
   --font-dm-sans: DM Sans;
   --font-plus-jakarta-sans: Plus Jakarta Sans;
   --it-gradient: var(--it-gradient);
+  --spacing-drawer: 26.6875rem;
+  --spacing-drawer-nav: 4.5rem;
+  --spacing-drawer-item: 4.125rem;
 }
 
-.dark {
+/* :root.dark outranks the :root light block that mcoli's CSS declares after it (equal specificity lost to source order, so dark never applied). */
+:root.dark {
   --background: #0a0a0a;
   --foreground: #fafafa;
   --primary: #d9ddff;
@@ -303,4 +307,174 @@
 :root {
   --font-dm-sans: 'DM Sans Variable';
   --font-plus-jakarta-sans: 'Plus Jakarta Sans Variable';
+  --accent-blue-50: #0066ff;
+  --accent-flash-50: #ffff00;
+  --accent-green-50: #00cc00;
+  --accent-magenta-50: #cc00cc;
+  --accent-red-50: #ff3333;
+  --baby-blue-100: #91c5ff;
+  --baby-blue-1000: #000350;
+  --baby-blue-200: #3a81f6;
+  --baby-blue-300: #007aff;
+  --baby-blue-400: #2563ef;
+  --baby-blue-50: #f0f0f3;
+  --baby-blue-500: #1a4eda;
+  --baby-blue-600: #1f3fad;
+  --baby-blue-700: #001eff;
+  --baby-blue-800: #0006b1;
+  --baby-blue-900: #000585;
+  --baby-blue-950: #00046a;
+  --blue-primary-100: #f9faff;
+  --blue-primary-200: #e6e9ff;
+  --blue-primary-300: #d9ddff;
+  --blue-primary-400: #54588b;
+  --blue-primary-50: #fafafa;
+  --blue-primary-500: #1e1b4b;
+  --blue-primary-600: #171447;
+  --blue-primary-700: #0b0e24;
+  --blue-primary-800: #0f172a;
+  --blue-primary-900: #121824;
+  --blue-primary-950: #0e0e0f;
+  --cyan-100: #b2e1eb;
+  --cyan-200: #8acfd1;
+  --cyan-300: #84d2e2;
+  --cyan-400: #50afb6;
+  --cyan-50: #ecfeff;
+  --cyan-500: #00d3ff;
+  --cyan-600: #00b8cc;
+  --cyan-700: #0092b8;
+  --cyan-800: #175c6c;
+  --cyan-900: #324859;
+  --cyan-950: #20333d;
+  --flashy-green-100: #e6e9ff;
+  --flashy-green-200: #beffd4;
+  --flashy-green-300: #34d399;
+  --flashy-green-50: #f9faff;
+  --it-gradient: linear-gradient(to right, #34D399, #78DEBF);
+  --gray-100: #cccccc;
+  --gray-1000: #1a1a1a;
+  --gray-200: #a1a1a1;
+  --gray-300: #676767;
+  --gray-400: #5d5e61;
+  --gray-50: #d1d5db;
+  --gray-500: #454749;
+  --gray-600: #333333;
+  --gray-700: #343434;
+  --gray-800: #2e3133;
+  --gray-900: #262626;
+  --gray-950: #171717;
+  --gray-blue-100: #6b7280;
+  --gray-blue-1000: #0a0a0a;
+  --gray-blue-200: #4b5563;
+  --gray-blue-300: #374151;
+  --gray-blue-400: #2d3748;
+  --gray-blue-50: #f0f0f0;
+  --gray-blue-500: #272e37;
+  --gray-blue-600: #24272b;
+  --gray-blue-700: #19212e;
+  --gray-blue-800: #1e293b;
+  --gray-blue-900: #141c27;
+  --gray-blue-950: #191c1e;
+  --green-300: #22c55e;
+  --green-400: #25c059;
+  --green-50: #e6f9ee;
+  --neutral-black: #000000;
+  --neutral-white: #ffffff;
+  --orange-100: #ffe9d9;
+  --orange-200: #ffd1b0;
+  --orange-300: #e65f00;
+  --orange-400: #ff6900;
+  --orange-50: #fff7ed;
+  --orange-500: #cc5400;
+  --orange-600: #bd5104;
+  --pink-100: #f3e3ea;
+  --pink-200: #eab5ed;
+  --pink-300: #f9a8d4;
+  --pink-400: #f3a0ca;
+  --pink-50: #e4e4e4;
+  --pink-500: #e4a2b1;
+  --pink-600: #c67b96;
+  --pink-700: #b4728f;
+  --pink-800: #e670ab;
+  --pink-900: #d04f99;
+  --pink-950: #d7488e;
+  --purple-secondary-100: #fdecfe;
+  --purple-secondary-200: #fdddff;
+  --purple-secondary-300: #c4b5fd;
+  --purple-secondary-400: #8b5cf6;
+  --purple-secondary-50: #fef7ff;
+  --purple-secondary-500: #4916a1;
+  --purple-secondary-600: #6a0dad;
+  --purple-secondary-700: #4c0b7c;
+  --purple-secondary-800: #440b6d;
+  --purple-secondary-900: #370958;
+  --purple-secondary-950: #2e1065;
+  --red-100: #f96f70;
+  --red-200: #e7000b;
+  --red-50: #ffedee;
+  --yellow-100: #fbe2a7;
+  --yellow-200: #facc15;
+  --yellow-50: #fdf6e3;
+  --background: #ffffff;
+  --foreground: #000350;
+  --primary: #0006b1;
+  --primary-foreground: #ffffff;
+  --secondary: #e6e9ff;
+  --secondary-foreground: #000585;
+  --accent: #ecfeff;
+  --accent-foreground: #0092b8;
+  --card: #ffffff;
+  --card-foreground: #1e1b4b;
+  --popover: #ffffff;
+  --popover-foreground: #1e1b4b;
+  --muted: #f9faff;
+  --muted-foreground: #54588b;
+  --surface: #f9faff;
+  --surface-foreground: #000350;
+  --success: #22c55e;
+  --success-foreground: #e6f9ee;
+  --warning: #ff6900;
+  --warning-foreground: #fff7ed;
+  --destructive: #e7000b;
+  --destructive-foreground: #ffedee;
+  --error: #e7000b;
+  --error-foreground: #ffedee;
+  --info: #007aff;
+  --info-foreground: #ffffff;
+  --border: #e6e9ff;
+  --input: #f9faff;
+  --ring: #d9ddff;
+  --chart-1: #91c5ff;
+  --chart-2: #3a81f6;
+  --chart-3: #2563ef;
+  --chart-4: #1a4eda;
+  --chart-5: #1f3fad;
+  --sidebar: #f9faff;
+  --sidebar-foreground: #1e1b4b;
+  --sidebar-primary: #0006b1;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e6e9ff;
+  --sidebar-accent-foreground: #1e1b4b;
+  --sidebar-border: #e6e9ff;
+  --sidebar-ring: #d9ddff;
+}
+@theme {
+  --animate-rise: rise 600ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-rise {
+    animation: none;
+  }
 }
