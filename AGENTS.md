@@ -73,6 +73,10 @@ pnpm exec intent list   # TanStack skills (run from the repo root)
 | api | `QUEUE_INTERVAL_SECONDS` | `10` |
 | api | `PULL_INTERVAL_SECONDS` | `60` |
 | api | `EMAIL_PROVIDER` | `log` (`log` / `gmail`) |
+| api | `SESSION_SECRET` | `dev_session_secret_0123456789...` (64 hex characters / min 32 chars) |
+| api | `SESSION_TTL_SECONDS` | `604800` (7 days) |
+| api | `PERMISSION_CACHE_TTL_SECONDS` | `60` |
+| api | `WEB_LOGIN_REDIRECT` | `http://localhost:3000/dashboard` |
 
 Copy each `.env.example` to `.env` (gitignored). Adding a variable: [guides/backend/config-env.md](guides/backend/config-env.md). Server secrets never use the `VITE_` prefix.
 MCID credentials (project API key, inbound-webhook signing secret) are not wired yet; they belong to the API only, one set per environment.
