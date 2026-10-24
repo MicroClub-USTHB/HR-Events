@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { z } from 'zod';
 import { McidBadResponseException } from '@common/mcid/exceptions/mcid.bad-response.exception';
+import { McidResponseException } from '@common/mcid/exceptions/mcid.response.exception';
 import { McidUnauthorizedException } from '@common/mcid/exceptions/mcid.unauthorized.exception';
 import { McidUnavailableException } from '@common/mcid/exceptions/mcid.unavailable.exception';
 import type { IMcidConfig } from '@configs/mcid.config';
@@ -15,46 +16,127 @@ export class McidHttpService {
         this.config = this.configService.getOrThrow<IMcidConfig>('mcid');
     }
 
+    private isIdempotent(
+        method: string,
+        headers?: Record<string, string>,
+    ): boolean {
+        const m = method.toUpperCase();
+        if (m === 'GET' || m === 'PUT' || m === 'DELETE' || m === 'HEAD') {
+            return true;
+        }
+
+        if (headers) {
+            const hasIdempotencyKey = Object.keys(headers).some(
+                k => k.toLowerCase() === 'idempotency-key',
+            );
+            if (hasIdempotencyKey) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private async sleep(ms: number): Promise<void> {
+        return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
     private async executeFetch(
         url: string,
         init: RequestInit,
     ): Promise<Response> {
-        try {
-            const signal = AbortSignal.timeout(this.config.timeoutMs);
-            const response = await fetch(url, { ...init, signal });
+        const method = (init.method ?? 'GET').toUpperCase();
+        const headers = init.headers as Record<string, string> | undefined;
+        const idempotent = this.isIdempotent(method, headers);
+        const maxAttempts = idempotent ? 3 : 1;
 
-            if (response.status === 401 || response.status === 403) {
-                throw new McidUnauthorizedException();
-            }
+        let lastError: unknown = null;
 
-            if (response.status >= 500) {
+        for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+            try {
+                const signal = AbortSignal.timeout(this.config.timeoutMs);
+                const response = await fetch(url, { ...init, signal });
+
+                if (response.status === 401 || response.status === 403) {
+                    throw new McidUnauthorizedException();
+                }
+
+                if (response.status >= 400 && response.status < 500) {
+                    let errorMessage = `MCID responded with status ${response.status}`;
+                    try {
+                        const errJson = (await response.json()) as Record<
+                            string,
+                            unknown
+                        >;
+                        if (typeof errJson?.message === 'string') {
+                            errorMessage = errJson.message;
+                        } else if (typeof errJson?.error === 'string') {
+                            errorMessage = errJson.error;
+                        }
+                    } catch {
+                        // ignore non-json error body
+                    }
+                    throw new McidResponseException(
+                        response.status,
+                        errorMessage,
+                    );
+                }
+
+                if (response.status >= 500) {
+                    if (idempotent && attempt < maxAttempts) {
+                        this.logger.warn(
+                            `MCID server error (${response.status}) on ${method} ${url}, retrying attempt ${attempt + 1}/${maxAttempts}...`,
+                        );
+                        await this.sleep(attempt * 50);
+                        continue;
+                    }
+                    throw new McidUnavailableException(
+                        `MCID server error (${response.status})`,
+                    );
+                }
+
+                return response;
+            } catch (error) {
+                if (
+                    error instanceof McidUnauthorizedException ||
+                    error instanceof McidResponseException
+                ) {
+                    throw error;
+                }
+
+                if (error instanceof McidUnavailableException) {
+                    lastError = error;
+                    if (idempotent && attempt < maxAttempts) {
+                        this.logger.warn(
+                            `MCID unavailable on ${method} ${url}, retrying attempt ${attempt + 1}/${maxAttempts}...`,
+                        );
+                        await this.sleep(attempt * 50);
+                        continue;
+                    }
+                    throw error;
+                }
+
+                lastError = error;
+                if (idempotent && attempt < maxAttempts) {
+                    this.logger.warn(
+                        `MCID request error for ${url}, retrying attempt ${attempt + 1}/${maxAttempts}...`,
+                    );
+                    await this.sleep(attempt * 50);
+                    continue;
+                }
+
+                this.logger.warn(`MCID request error for ${url}`);
                 throw new McidUnavailableException(
-                    `MCID server error (${response.status})`,
+                    'MCID is unreachable or timed out',
+                    lastError,
                 );
             }
-
-            if (!response.ok) {
-                throw new McidUnavailableException(
-                    `MCID request failed with status ${response.status}`,
-                );
-            }
-
-            return response;
-        } catch (error) {
-            if (
-                error instanceof McidUnauthorizedException ||
-                error instanceof McidUnavailableException
-            ) {
-                throw error;
-            }
-
-            // Timeout or network drop
-            this.logger.warn(`MCID request error for ${url}`);
-            throw new McidUnavailableException(
-                'MCID is unreachable or timed out',
-                error,
-            );
         }
+
+        throw new McidUnavailableException(
+            'MCID is unreachable or timed out',
+            lastError,
+        );
     }
 
     private async parseResponse<T>(

@@ -7,4 +7,5 @@ export enum EnumMcidStatusCodeError {
     badResponse = 50201,
     unauthorized = 50202,
     secretTampered = 50203,
+    responseError = 50204,
 }
