@@ -41,9 +41,12 @@ export function listDeliveries(params: EmailListParams) {
 
 /** POST /v1/staff/email/resend/:id */
 export function resendOne(deliveryId: string) {
-  return apiClient<ApiResponse<ResendResult>>(`${BASE}/resend/${deliveryId}`, {
-    method: 'POST',
-  })
+  return apiClient<ApiResponse<ResendResult>>(
+    `${BASE}/resend/${encodeURIComponent(deliveryId)}`,
+    {
+      method: 'POST',
+    },
+  )
 }
 
 /** POST /v1/staff/email/resend-failed */

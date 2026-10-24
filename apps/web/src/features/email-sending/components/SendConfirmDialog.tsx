@@ -27,10 +27,10 @@ export default function SendConfirmDialog({
       el.showModal()
       // Focus the confirm button after opening
       requestAnimationFrame(() => confirmRef.current?.focus())
-    } else if (!open && el.open) {
-      el.close()
     }
   }, [open])
+
+  if (!open) return null
 
   // Handle Escape key via native dialog behavior (fires a cancel event)
   function handleCancel(e: React.SyntheticEvent) {

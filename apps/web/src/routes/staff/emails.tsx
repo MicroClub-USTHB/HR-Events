@@ -1,14 +1,42 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { EmailComposer } from '@/features/email-sending'
+import { useAuthMe } from '@/features/email-sending/api/email-queries'
+import { useCan } from '@/shared/hooks/use-can'
+import { AccessProvider } from '@/shared/components/common/AccessProvider'
 
 export const Route = createFileRoute('/staff/emails')({
-  component: StaffEmailsPage,
+  component: StaffEmailsRoute,
 })
 
-function StaffEmailsPage() {
-  // In future iterations with real auth/permissions, this will read from a usePermissions() or useCan() hook.
-  // Default to true for development until auth lands.
-  const canSend = true
+function StaffEmailsRoute() {
+  const meQuery = useAuthMe()
+  const permissions = meQuery.data?.permissions ?? []
+
+  return (
+    <AccessProvider
+      permissions={permissions}
+      isLoading={meQuery.isLoading}
+      error={meQuery.error ? (meQuery.error as Error) : null}
+    >
+      <StaffEmailsContent
+        isLoading={meQuery.isLoading}
+        isError={meQuery.isError}
+        error={meQuery.error}
+      />
+    </AccessProvider>
+  )
+}
+
+function StaffEmailsContent({
+  isLoading,
+  isError,
+  error,
+}: {
+  isLoading: boolean
+  isError: boolean
+  error: unknown
+}) {
+  const canSend = useCan('events.email.send')
 
   return (
     <main className="page-wrap px-4 py-8 sm:py-12">
@@ -22,7 +50,22 @@ function StaffEmailsPage() {
         </p>
       </div>
 
-      <EmailComposer canSend={canSend} />
+      {isLoading ? (
+        <div className="demo-panel animate-pulse" role="status" aria-label="Loading permissions">
+          <div className="mb-2 h-4 w-48 rounded bg-[var(--line)]" />
+          <div className="h-3 w-64 rounded bg-[var(--line)]" />
+          <span className="sr-only">Checking permissions…</span>
+        </div>
+      ) : isError ? (
+        <div className="demo-alert demo-alert-danger" role="alert">
+          <p className="m-0 text-sm font-semibold">Failed to verify permissions</p>
+          <p className="m-0 mt-1 text-sm text-[var(--sea-ink-soft)]">
+            {(error as any)?.message ?? 'Could not reach authentication service. Please log in again.'}
+          </p>
+        </div>
+      ) : (
+        <EmailComposer canSend={canSend} />
+      )}
     </main>
   )
 }

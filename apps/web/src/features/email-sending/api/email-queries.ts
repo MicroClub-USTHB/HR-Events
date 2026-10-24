@@ -7,6 +7,8 @@ import {
   resendFailed,
   getEmailCapabilities,
 } from './email-api'
+import { eventWorkflowApi } from './event-workflow-api'
+import { authApi } from './auth-api'
 
 import type {
   EmailPreviewRequest,
@@ -16,6 +18,8 @@ import type {
   DeliveryStatus,
   DeliveryRecord,
 } from '../types'
+import type { EventDto, WorkflowDto, MeDto } from '@hr-event/contracts'
+import { ApiError } from '@/shared/types'
 
 // ─── Query keys ──────────────────────────────────────────────────────
 
@@ -25,6 +29,55 @@ export const emailKeys = {
   deliveries: (eventId: string, status?: DeliveryStatus, kind?: string) =>
     [...emailKeys.all, 'deliveries', { eventId, status, kind }] as const,
   capabilities: () => [...emailKeys.all, 'capabilities'] as const,
+  events: () => ['events', 'list'] as const,
+  workflows: (eventId: string) => ['workflows', 'list', eventId] as const,
+  me: () => ['auth', 'me'] as const,
+}
+
+// ─── Events & Workflows Queries ──────────────────────────────────────
+
+export function useEmailEvents() {
+  return useQuery({
+    queryKey: emailKeys.events(),
+    queryFn: async () => {
+      const res = await eventWorkflowApi.listEvents()
+      // Supports either PaginatedResponse { data: EventDto[] } or ApiResponse { data: EventDto[] }
+      if (Array.isArray(res.data)) {
+        return res.data as EventDto[]
+      }
+      return ((res as any).data?.data ?? []) as EventDto[]
+    },
+    staleTime: 60 * 1000,
+  })
+}
+
+export function useEmailWorkflows(eventId: string) {
+  return useQuery({
+    queryKey: emailKeys.workflows(eventId),
+    queryFn: async () => {
+      const res = await eventWorkflowApi.listWorkflows(eventId)
+      return res.data as WorkflowDto[]
+    },
+    enabled: Boolean(eventId),
+    staleTime: 60 * 1000,
+  })
+}
+
+// ─── Session & Permission Query ──────────────────────────────────────
+
+export function useAuthMe() {
+  return useQuery({
+    queryKey: emailKeys.me(),
+    queryFn: async () => {
+      const res = await authApi.me()
+      return res.data as MeDto
+    },
+    staleTime: 5 * 60 * 1000,
+    retry: (failureCount, error) =>
+      error instanceof ApiError &&
+      (error.status === 0 || error.status >= 500) &&
+      failureCount < 2,
+  })
 }
 
 // ─── Preview ─────────────────────────────────────────────────────────
@@ -33,7 +86,7 @@ export function useEmailPreview(req: EmailPreviewRequest | null) {
   return useQuery({
     queryKey: emailKeys.preview(req!),
     queryFn: () => previewEmail(req!),
-    enabled: !!req?.eventId && !!req?.workflowId && !!req?.kind,
+    enabled: Boolean(req?.eventId && req?.workflowId && req?.kind),
     staleTime: 0,
   })
 }
@@ -66,7 +119,7 @@ export function useDeliveries(
   return useQuery({
     queryKey: emailKeys.deliveries(params?.eventId ?? '', params?.status, params?.kind),
     queryFn: () => listDeliveries(params!),
-    enabled: !!params?.eventId,
+    enabled: Boolean(params?.eventId),
     refetchInterval: opts?.refetchInterval as any,
   })
 }

@@ -185,7 +185,7 @@ export default function DeliveryTable({ eventId, kind, canSend }: Props) {
           <p className="m-0 text-sm text-[var(--sea-ink-soft)]">
             {statusFilter
               ? `No deliveries with status "${statusFilter}".`
-              : 'No delivery records yet. Send emails to see delivery progress here.'}
+              : 'Nobody is waiting for this email'}
           </p>
         </div>
       )}

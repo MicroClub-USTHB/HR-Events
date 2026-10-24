@@ -1,5 +1,11 @@
-import { useState, useCallback, useMemo } from 'react'
-import { useEmailPreview, useSendEmail, useEmailCapabilities } from '../api/email-queries'
+import { useState, useCallback, useMemo, useEffect } from 'react'
+import {
+  useEmailPreview,
+  useSendEmail,
+  useEmailCapabilities,
+  useEmailEvents,
+  useEmailWorkflows,
+} from '../api/email-queries'
 import { EmailKind } from '../types'
 import type { EmailPreviewRequest, EmailSendResult } from '../types'
 import { ApiError } from '@/shared/types'
@@ -15,21 +21,6 @@ const EMAIL_KINDS = [
   { value: EmailKind.accepted, label: 'Accepted' },
   { value: EmailKind.waitlisted, label: 'Waitlisted' },
   { value: EmailKind.rejected, label: 'Rejected' },
-] as const
-
-// ─── Stub data for event/workflow selection ──────────────────────────
-// In a real implementation these come from TanStack Query hooks that hit
-// the events and workflows endpoints. Since those features aren't part
-// of Issue #31, we use representative stubs that will be replaced.
-
-const STUB_EVENTS = [
-  { id: 'event-1', name: 'DevFest 2026' },
-  { id: 'event-2', name: 'Hack Day Q4' },
-] as const
-
-const STUB_WORKFLOWS = [
-  { id: 'workflow-1', name: 'Main Application Flow' },
-  { id: 'workflow-2', name: 'Speaker Review Flow' },
 ] as const
 
 // ─── Helpers ─────────────────────────────────────────────────────────
@@ -65,6 +56,50 @@ export default function EmailComposer({ canSend }: Props) {
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [sendResult, setSendResult] = useState<EmailSendResult | null>(null)
 
+  // ── Queries & mutations ──────────────────────────────────────────
+  const eventsQuery = useEmailEvents()
+  const workflowsQuery = useEmailWorkflows(eventId)
+
+  const events = eventsQuery.data ?? []
+  const workflows = workflowsQuery.data ?? []
+
+  // If the selected event changes, reset workflowId and dependent state
+  const handleEventChange = useCallback(
+    (e: React.ChangeEvent<HTMLSelectElement>) => {
+      const newEventId = e.target.value
+      setEventId(newEventId)
+      setWorkflowId('')
+      setSendResult(null)
+    },
+    [],
+  )
+
+  const handleWorkflowChange = useCallback(
+    (e: React.ChangeEvent<HTMLSelectElement>) => {
+      setWorkflowId(e.target.value)
+      setSendResult(null)
+    },
+    [],
+  )
+
+  const handleKindChange = useCallback(
+    (e: React.ChangeEvent<HTMLSelectElement>) => {
+      setKind(e.target.value as EmailKind | '')
+      setSendResult(null)
+    },
+    [],
+  )
+
+  // Verify workflowId belongs to current workflows list; if not, reset it
+  useEffect(() => {
+    if (workflowId && workflows.length > 0) {
+      const exists = workflows.some((w) => w.id === workflowId)
+      if (!exists) {
+        setWorkflowId('')
+      }
+    }
+  }, [workflowId, workflows])
+
   // ── Derived preview request (null = disabled) ────────────────────
   const previewReq = useMemo<EmailPreviewRequest | null>(() => {
     if (!eventId || !workflowId || !kind) return null
@@ -75,7 +110,6 @@ export default function EmailComposer({ canSend }: Props) {
     }
   }, [eventId, workflowId, kind])
 
-  // ── Queries & mutations ──────────────────────────────────────────
   const previewQuery = useEmailPreview(previewReq)
   const sendMutation = useSendEmail()
   const capabilitiesQuery = useEmailCapabilities()
@@ -83,18 +117,6 @@ export default function EmailComposer({ canSend }: Props) {
   const isLogSender = capabilitiesQuery.data?.data?.realProvider === false
 
   // ── Handlers ─────────────────────────────────────────────────────
-
-  const handleSelectionChange = useCallback(
-    <T extends string>(setter: React.Dispatch<React.SetStateAction<T>>) => (
-      e: React.ChangeEvent<HTMLSelectElement>,
-    ) => {
-      setter(e.target.value as T)
-      // Clear previous send result when selection changes
-      setSendResult(null)
-      sendMutation.reset()
-    },
-    [sendMutation],
-  )
 
   const handleSendClick = useCallback(() => {
     if (!previewReq || !previewQuery.data?.data || previewQuery.data.data.eligibleCount === 0) return
@@ -178,16 +200,28 @@ export default function EmailComposer({ canSend }: Props) {
             <select
               id="email-event-select"
               value={eventId}
-              onChange={handleSelectionChange(setEventId)}
+              onChange={handleEventChange}
+              disabled={eventsQuery.isLoading}
               className="demo-select w-full text-sm"
             >
-              <option value="">Select an event…</option>
-              {STUB_EVENTS.map((ev) => (
-                <option key={ev.id} value={ev.id}>
-                  {ev.name}
-                </option>
-              ))}
+              {eventsQuery.isLoading ? (
+                <option value="">Loading events…</option>
+              ) : events.length === 0 ? (
+                <option value="">No events available</option>
+              ) : (
+                <>
+                  <option value="">Select an event…</option>
+                  {events.map((ev) => (
+                    <option key={ev.id} value={ev.id}>
+                      {ev.name}
+                    </option>
+                  ))}
+                </>
+              )}
             </select>
+            {eventsQuery.isError && (
+              <p className="mt-1 text-xs text-red-500">Failed to load events.</p>
+            )}
           </div>
 
           {/* Workflow selector */}
@@ -198,16 +232,30 @@ export default function EmailComposer({ canSend }: Props) {
             <select
               id="email-workflow-select"
               value={workflowId}
-              onChange={handleSelectionChange(setWorkflowId)}
+              onChange={handleWorkflowChange}
+              disabled={!eventId || workflowsQuery.isLoading}
               className="demo-select w-full text-sm"
             >
-              <option value="">Select a workflow…</option>
-              {STUB_WORKFLOWS.map((wf) => (
-                <option key={wf.id} value={wf.id}>
-                  {wf.name}
-                </option>
-              ))}
+              {!eventId ? (
+                <option value="">Select an event first…</option>
+              ) : workflowsQuery.isLoading ? (
+                <option value="">Loading workflows…</option>
+              ) : workflows.length === 0 ? (
+                <option value="">No workflows found for event</option>
+              ) : (
+                <>
+                  <option value="">Select a workflow…</option>
+                  {workflows.map((wf) => (
+                    <option key={wf.id} value={wf.id}>
+                      {wf.name}
+                    </option>
+                  ))}
+                </>
+              )}
             </select>
+            {workflowsQuery.isError && (
+              <p className="mt-1 text-xs text-red-500">Failed to load workflows.</p>
+            )}
           </div>
 
           {/* Email kind selector */}
@@ -218,7 +266,8 @@ export default function EmailComposer({ canSend }: Props) {
             <select
               id="email-kind-select"
               value={kind}
-              onChange={handleSelectionChange(setKind)}
+              onChange={handleKindChange}
+              disabled={!workflowId}
               className="demo-select w-full text-sm"
             >
               <option value="">Select kind…</option>
