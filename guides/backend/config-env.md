@@ -25,6 +25,9 @@ process.env ──▶ AppEnvSchema (zod, app/dtos/app.env.dto.ts) ──▶ conf
 
 ## Rules
 
+- **Test-only variables** (`DATABASE_URL_TEST`) are read by test tooling (the integration global setup), never by
+  `src/`, so they skip `AppEnvSchema` and `configs/` — production must not depend on them. They still get a row in
+  `.env.example` and the `AGENTS.md` table (`check:ai` keeps the two in sync).
 - Secrets (MCID project API key, inbound-webhook signing secret, email credentials) live only in the API's
   environment, one set **per environment**, never in the web app, never logged, never in responses.
 - Names are `UPPER_SNAKE_CASE` in the environment, camelCase inside configs.
