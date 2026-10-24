@@ -8,6 +8,27 @@
       "when": 1792701519049,
       "tag": "0000_init-events",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1792873865228,
+      "tag": "0001_events-phases-and-creator",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1792873925912,
+      "tag": "0002_events-drop-legacy-columns",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1792873944100,
+      "tag": "0003_events-phase-fk",
+      "breakpoints": true
     }
   ]
 }
