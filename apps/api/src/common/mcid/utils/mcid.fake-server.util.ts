@@ -1,6 +1,9 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createServer } from 'node:http';
-import { verifySignature } from '@common/mcid/utils/mcid.signature.util';
+import {
+    SIGNATURE_HEADER,
+    verifySignature,
+} from '@common/mcid/utils/mcid.signature.util';
 
 export interface IFakeMcidOptions {
     webhookSecret?: string;
@@ -14,6 +17,8 @@ export class FakeMcidServer {
     private baseUrl = '';
     private overrideStatus: number | null = null;
     private overrideBody: unknown = null;
+    private overrideQueue: Array<{ status: number; body?: unknown }> = [];
+    private requestCount = 0;
     private webhookSecret =
         'whsec_0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
 
@@ -40,6 +45,19 @@ export class FakeMcidServer {
             }
         } catch {
             // non-json or empty
+        }
+
+        this.requestCount++;
+
+        const queued = this.overrideQueue.shift();
+        if (queued) {
+            res.writeHead(queued.status, {
+                'Content-Type': 'application/json',
+            });
+            res.end(
+                queued.body !== undefined ? JSON.stringify(queued.body) : '',
+            );
+            return;
         }
 
         if (this.overrideStatus !== null) {
@@ -169,7 +187,7 @@ export class FakeMcidServer {
             method === 'POST' &&
             /^\/api\/inbound-webhooks\/[^/]+\/submit$/.test(url)
         ) {
-            const sigHeader = req.headers['x-mcdi-signature'] as
+            const sigHeader = req.headers[SIGNATURE_HEADER] as
                 string | undefined;
             const sigResult = verifySignature({
                 header: sigHeader,
@@ -366,9 +384,23 @@ export class FakeMcidServer {
         this.overrideBody = body;
     }
 
+    setOverrideQueue(queue: Array<{ status: number; body?: unknown }>) {
+        this.overrideQueue = [...queue];
+    }
+
+    getRequestCount(): number {
+        return this.requestCount;
+    }
+
+    resetRequestCount() {
+        this.requestCount = 0;
+    }
+
     clearOverride() {
         this.overrideStatus = null;
         this.overrideBody = null;
+        this.overrideQueue = [];
+        this.requestCount = 0;
     }
 
     async start(): Promise<string> {

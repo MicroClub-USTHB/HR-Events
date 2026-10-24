@@ -1,4 +1,5 @@
 import {
+    SIGNATURE_HEADER,
     parseSignatureHeader,
     signPayload,
     verifySignature,
@@ -8,6 +9,10 @@ describe('mcid.signature.util', () => {
     const secret =
         'whsec_0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
     const payload = JSON.stringify({ name: 'test', eventId: '123' });
+
+    it('exports the correct signature header name', () => {
+        expect(SIGNATURE_HEADER).toBe('x-mcid-signature');
+    });
 
     it('signs payload with timestamp and hex hmac', () => {
         const header = signPayload(secret, payload, 1700000000);

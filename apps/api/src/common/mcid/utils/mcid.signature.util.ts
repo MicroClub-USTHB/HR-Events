@@ -1,6 +1,10 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
-export const SIGNATURE_HEADER = 'x-mcdi-signature';
+/**
+ * Header name for MCID webhook signature.
+ * @public
+ */
+export const SIGNATURE_HEADER = 'x-mcid-signature';
 export const DEFAULT_TOLERANCE_SECONDS = 300;
 
 export interface IParsedSignature {
