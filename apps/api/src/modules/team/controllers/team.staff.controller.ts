@@ -8,6 +8,11 @@ import type {
     IResponsePaginationReturn,
     IResponseReturn,
 } from '@common/response/interfaces/response.interface';
+import { DashboardEventPermissions } from '@modules/auth/constants/auth.constant';
+import {
+    RequireAnyPermission,
+    RequirePermission,
+} from '@modules/auth/decorators/auth.permission.decorator';
 import type { TeamDto } from '@modules/team/dtos/team.dto';
 import { TeamCreateRequestSchema } from '@modules/team/dtos/request/team.create.request.dto';
 import type { TeamCreateRequestDto } from '@modules/team/dtos/request/team.create.request.dto';
@@ -22,6 +27,7 @@ export class TeamStaffController {
     constructor(private readonly teamHttpService: TeamHttpService) {}
 
     @Get('/list')
+    @RequireAnyPermission([...DashboardEventPermissions])
     async list(
         @Query({ schema: TeamStaffListRequestSchema })
         query: TeamStaffListRequestDto,
@@ -30,6 +36,7 @@ export class TeamStaffController {
     }
 
     @Get('/get/:id')
+    @RequireAnyPermission([...DashboardEventPermissions])
     async get(
         @Param({ schema: TeamGetRequestSchema }) params: TeamGetRequestDto,
     ): Promise<IResponseReturn<TeamDto>> {
@@ -37,6 +44,7 @@ export class TeamStaffController {
     }
 
     @Post('/create')
+    @RequirePermission('events.create')
     async create(
         @Body({ schema: TeamCreateRequestSchema }) body: TeamCreateRequestDto,
     ): Promise<IResponseReturn<TeamDto>> {

@@ -8,6 +8,10 @@ import type {
     IResponsePaginationReturn,
     IResponseReturn,
 } from '@common/response/interfaces/response.interface';
+import {
+    RequireAnyPermission,
+    RequirePermission,
+} from '@modules/auth/decorators/auth.permission.decorator';
 import type { EmailDto } from '@modules/email/dtos/email.dto';
 import { EmailCreateRequestSchema } from '@modules/email/dtos/request/email.create.request.dto';
 import type { EmailCreateRequestDto } from '@modules/email/dtos/request/email.create.request.dto';
@@ -22,6 +26,7 @@ export class EmailStaffController {
     constructor(private readonly emailHttpService: EmailHttpService) {}
 
     @Get('/list')
+    @RequirePermission('events.email.send')
     async list(
         @Query({ schema: EmailStaffListRequestSchema })
         query: EmailStaffListRequestDto,
@@ -30,6 +35,7 @@ export class EmailStaffController {
     }
 
     @Get('/get/:id')
+    @RequireAnyPermission(['events.email.send', 'events.create'])
     async get(
         @Param({ schema: EmailGetRequestSchema }) params: EmailGetRequestDto,
     ): Promise<IResponseReturn<EmailDto>> {
@@ -37,6 +43,7 @@ export class EmailStaffController {
     }
 
     @Post('/create')
+    @RequirePermission('events.email.send')
     async create(
         @Body({ schema: EmailCreateRequestSchema }) body: EmailCreateRequestDto,
     ): Promise<IResponseReturn<EmailDto>> {

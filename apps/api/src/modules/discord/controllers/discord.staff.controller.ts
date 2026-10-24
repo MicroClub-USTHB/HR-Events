@@ -8,6 +8,11 @@ import type {
     IResponsePaginationReturn,
     IResponseReturn,
 } from '@common/response/interfaces/response.interface';
+import { DashboardEventPermissions } from '@modules/auth/constants/auth.constant';
+import {
+    RequireAnyPermission,
+    RequirePermission,
+} from '@modules/auth/decorators/auth.permission.decorator';
 import type { DiscordDto } from '@modules/discord/dtos/discord.dto';
 import { DiscordCreateRequestSchema } from '@modules/discord/dtos/request/discord.create.request.dto';
 import type { DiscordCreateRequestDto } from '@modules/discord/dtos/request/discord.create.request.dto';
@@ -22,6 +27,7 @@ export class DiscordStaffController {
     constructor(private readonly discordHttpService: DiscordHttpService) {}
 
     @Get('/list')
+    @RequireAnyPermission([...DashboardEventPermissions])
     async list(
         @Query({ schema: DiscordStaffListRequestSchema })
         query: DiscordStaffListRequestDto,
@@ -30,6 +36,7 @@ export class DiscordStaffController {
     }
 
     @Get('/get/:id')
+    @RequireAnyPermission([...DashboardEventPermissions])
     async get(
         @Param({ schema: DiscordGetRequestSchema })
         params: DiscordGetRequestDto,
@@ -38,6 +45,7 @@ export class DiscordStaffController {
     }
 
     @Post('/create')
+    @RequirePermission('events.create')
     async create(
         @Body({ schema: DiscordCreateRequestSchema })
         body: DiscordCreateRequestDto,
