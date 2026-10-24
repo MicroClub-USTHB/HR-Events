@@ -54,4 +54,6 @@ place that touches `document.documentElement` theme and the stored choice. `Them
 **After `npx mcoli-ui init <theme>`** re-check `shared/styles/globals.css`: the dark tokens must be declared as `:root.dark { ... }`.
 mcoli emits `.dark` before the light `:root` block, so with equal specificity the light tokens win and dark mode silently never applies
 (`tests/shared/styles/dark-tokens.test.ts` fails when that happens). Also keep the `--animate-rise` block at the end of the file.
-The theme menu (`ThemeToggle`) offers Light, Dark and System; the sidebar is docked and full height (an owner-approved edit of `mc-sidebar.tsx`).
+`ThemeToggle` is one icon button that cycles Light → Dark → System; its icon shows the current mode and its accessible name states
+the current and the next one (replaces the three-item menu; proposed with issue #5, pending owner approval). The sidebar is docked and
+full height (an owner-approved edit of `mc-sidebar.tsx`).

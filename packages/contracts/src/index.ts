@@ -11,3 +11,4 @@ export interface PaginatedResponse<T> {
 }
 
 export * from './events.js'
+export * from './auth.js'

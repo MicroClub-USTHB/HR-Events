@@ -10,16 +10,16 @@ export function LandingHero() {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(50%_45%_at_50%_40%,color-mix(in_srgb,var(--primary)_16%,transparent),transparent_70%)]"
       />
-      <h1 className="header-lg animate-rise text-balance font-extrabold text-foreground sm:header-xl">
+      <h1 className="header-md animate-rise text-balance font-extrabold text-foreground sm:header-lg lg:header-xl">
         Run every Micro Club event, from first idea to last check-in.
       </h1>
-      <p className="paragraph-lg max-w-[56ch] animate-rise text-foreground/75 [animation-delay:90ms]">
+      <p className="paragraph-md sm:paragraph-lg max-w-[56ch] animate-rise text-foreground/75 [animation-delay:90ms]">
         Open registrations, review applications, email the people you accept and
         scan them in on the day. One place for HR, reviewers and volunteers.
       </p>
       <div className="flex animate-rise flex-col items-center gap-3 [animation-delay:180ms]">
         <Link
-          to="/dashboard"
+          to="/login"
           className={cn(
             buttonVariants({ variant: 'primary', size: 'lg' }),
             'gap-2',

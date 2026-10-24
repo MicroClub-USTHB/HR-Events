@@ -1,6 +1,8 @@
 import { Link, useLocation } from '@tanstack/react-router'
 import { CalendarCheck } from 'lucide-react'
+import { usePermissions } from '@/shared/hooks/use-can'
 import { DASHBOARD_NAV } from '@/shared/lib/dashboard-nav'
+import { canOpen } from '@/shared/lib/route-access'
 import {
   McSidebar,
   McSidebarContent,
@@ -16,17 +18,19 @@ import {
   McSidebarSeparator,
 } from '@/shared/components/ui/mc-sidebar'
 
-const WORKSPACE = DASHBOARD_NAV.filter((item) => item.group === 'workspace')
-const MANAGE = DASHBOARD_NAV.filter((item) => item.group === 'manage')
-
 export function AppSidebar() {
   const { pathname } = useLocation()
+  const permissions = usePermissions()
+  // Links to areas the member cannot open are not rendered; the guard and the API refuse them anyway.
+  const visible = DASHBOARD_NAV.filter((item) => canOpen(item.to, permissions))
+  const workspace = visible.filter((item) => item.group === 'workspace')
+  const manage = visible.filter((item) => item.group === 'manage')
 
   return (
     <McSidebar collapsible="icon">
       <McSidebarHeader className="p-3">
         <Link
-          to="/dashboard/events"
+          to="/dashboard"
           className="flex min-h-11 items-center gap-3 rounded-lg px-1 text-sidebar-foreground outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
         >
           <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
@@ -46,7 +50,7 @@ export function AppSidebar() {
           <McSidebarGroupLabel>Workspace</McSidebarGroupLabel>
           <McSidebarGroupContent>
             <McSidebarMenu>
-              {WORKSPACE.map((item) => (
+              {workspace.map((item) => (
                 <McSidebarMenuItem key={item.to}>
                   <McSidebarMenuButton
                     tooltip={item.label}
@@ -62,23 +66,27 @@ export function AppSidebar() {
           </McSidebarGroupContent>
         </McSidebarGroup>
       </McSidebarContent>
-      <McSidebarSeparator />
-      <McSidebarFooter className="p-3">
-        <McSidebarMenu>
-          {MANAGE.map((item) => (
-            <McSidebarMenuItem key={item.to}>
-              <McSidebarMenuButton
-                tooltip={item.label}
-                isActive={pathname.startsWith(item.to)}
-                render={<Link to={item.to} />}
-              >
-                <item.icon aria-hidden="true" />
-                <span>{item.label}</span>
-              </McSidebarMenuButton>
-            </McSidebarMenuItem>
-          ))}
-        </McSidebarMenu>
-      </McSidebarFooter>
+      {manage.length > 0 && (
+        <>
+          <McSidebarSeparator />
+          <McSidebarFooter className="p-3">
+            <McSidebarMenu>
+              {manage.map((item) => (
+                <McSidebarMenuItem key={item.to}>
+                  <McSidebarMenuButton
+                    tooltip={item.label}
+                    isActive={pathname.startsWith(item.to)}
+                    render={<Link to={item.to} />}
+                  >
+                    <item.icon aria-hidden="true" />
+                    <span>{item.label}</span>
+                  </McSidebarMenuButton>
+                </McSidebarMenuItem>
+              ))}
+            </McSidebarMenu>
+          </McSidebarFooter>
+        </>
+      )}
       <McSidebarRail />
     </McSidebar>
   )
