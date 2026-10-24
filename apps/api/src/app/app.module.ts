@@ -20,11 +20,6 @@ import { RouterModule } from '@router/router.module';
                 ttl: 60000,
                 limit: 100,
             },
-            {
-                name: 'public',
-                ttl: 60000,
-                limit: 30,
-            },
         ]),
         CommonModule,
         RouterModule,
