@@ -15,7 +15,7 @@ export default registerAs('mcid', (): IMcidConfig => {
 
     return {
         baseUrl: env.MCID_BASE_URL,
-        apiKey: env.MCID_API_KEY,
+        apiKey: env.MCID_API_KEY ?? 'dev_mcid_api_key',
         projectId: env.MCID_PROJECT_ID,
         serverId: env.MCID_SERVER_ID,
         redirectUri: env.MCID_REDIRECT_URI,

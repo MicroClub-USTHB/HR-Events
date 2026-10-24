@@ -9,6 +9,8 @@ export default registerAs('secret', (): ISecretConfig => {
     const env = AppEnvSchema.parse(process.env);
 
     return {
-        encryptionKey: env.SECRETS_ENCRYPTION_KEY,
+        encryptionKey:
+            env.SECRETS_ENCRYPTION_KEY ??
+            '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
     };
 });
