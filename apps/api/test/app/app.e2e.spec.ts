@@ -2,6 +2,10 @@ import type { INestApplication } from '@nestjs/common';
 import { VersioningType } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
+import { EMAIL_SENDER_TOKEN } from '@common/email/interfaces/email.interface';
+import { McidPermissionService } from '@common/mcid/services/mcid.permission.service';
+import { SecretService } from '@common/secret/services/secret.service';
+import { WorkerService } from '@common/worker/services/worker.service';
 
 describe('App (boot, no database connection)', () => {
     let app: INestApplication;
@@ -39,5 +43,18 @@ describe('App (boot, no database connection)', () => {
 
         expect(response.status).toBe(404);
         expect(response.body.statusCodeKey).toBe('http');
+    });
+
+    it('wires the platform kit into the running app', () => {
+        const kit = [
+            McidPermissionService,
+            SecretService,
+            WorkerService,
+            EMAIL_SENDER_TOKEN,
+        ];
+
+        for (const token of kit) {
+            expect(app.get(token, { strict: false })).toBeDefined();
+        }
     });
 });

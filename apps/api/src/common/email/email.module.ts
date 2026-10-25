@@ -10,23 +10,28 @@ import type { IEmailConfig } from '@configs/email.config';
         EmailLogService,
         {
             provide: EMAIL_SENDER_TOKEN,
-            useFactory: (configService: ConfigService) => {
+            useFactory: (
+                configService: ConfigService,
+                logSender: EmailLogService,
+            ) => {
                 const appConfig = configService.getOrThrow<IAppConfig>('app');
                 const emailConfig =
                     configService.getOrThrow<IEmailConfig>('email');
 
-                if (
-                    appConfig.env === 'production' &&
-                    emailConfig.provider === 'log'
-                ) {
+                if (emailConfig.provider !== 'log') {
+                    throw new Error(
+                        `EMAIL_PROVIDER=${emailConfig.provider} is not implemented yet. Use "log" outside production.`,
+                    );
+                }
+                if (appConfig.env === 'production') {
                     throw new Error(
                         'Refusing to start in production with EMAIL_PROVIDER=log. Configure a real email provider.',
                     );
                 }
 
-                return new EmailLogService();
+                return logSender;
             },
-            inject: [ConfigService],
+            inject: [ConfigService, EmailLogService],
         },
     ],
     exports: [EMAIL_SENDER_TOKEN, EmailLogService],
