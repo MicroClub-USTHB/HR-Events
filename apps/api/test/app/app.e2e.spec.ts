@@ -1,15 +1,40 @@
+import { createHmac } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import { VersioningType } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
+import { FakeMcidServer } from '@common/mcid/utils/mcid.fake-server.util';
+import { CheckinHttpService } from '@modules/checkin/services/checkin.http.service';
 
 describe('App (boot, no database connection)', () => {
     let app: INestApplication;
+    let fakeMcid: FakeMcidServer;
+    const sessionSecret =
+        'test_session_secret_0123456789abcdef0123456789abcdef';
+
+    const makeSessionCookie = (payload: {
+        discordId: string;
+        expiresAt: number;
+        cachedCheckinGrant?: boolean;
+    }) => {
+        const json = JSON.stringify(payload);
+        const encoded = Buffer.from(json, 'utf8').toString('base64url');
+        const sig = createHmac('sha256', sessionSecret)
+            .update(encoded)
+            .digest('hex');
+        return `hr_session=${encoded}.${sig}`;
+    };
 
     beforeAll(async () => {
+        fakeMcid = new FakeMcidServer();
+        const fakeMcidUrl = await fakeMcid.start();
+
+        process.env.NODE_ENV = 'test';
         process.env.DATABASE_URL = 'postgres://test:test@127.0.0.1:5999/test';
-        process.env.SESSION_SECRET =
-            'test_session_secret_0123456789abcdef0123456789abcdef';
+        process.env.SESSION_SECRET = sessionSecret;
+        process.env.MCID_BASE_URL = fakeMcidUrl;
+        process.env.MCID_API_KEY = 'test_mcid_api_key';
+
         const { AppModule } = await import('@app/app.module');
         const moduleRef = await Test.createTestingModule({
             imports: [AppModule],
@@ -21,6 +46,7 @@ describe('App (boot, no database connection)', () => {
 
     afterAll(async () => {
         await app.close();
+        await fakeMcid.stop();
     });
 
     it('refuses a staff route without a session in the error envelope', async () => {
@@ -77,5 +103,116 @@ describe('App (boot, no database connection)', () => {
                 expect.stringContaining('hr_oauth_state='),
             ]),
         );
+    });
+
+    it('allows a staff route when member holds required permission (200)', async () => {
+        const cookie = makeSessionCookie({
+            discordId: 'allowed_user_1',
+            expiresAt: Math.floor(Date.now() / 1000) + 3600,
+        });
+
+        const response = await request(app.getHttpServer())
+            .get('/v1/staff/auth/me')
+            .set('Cookie', cookie);
+
+        expect(response.status).toBe(200);
+        expect(response.body.data).toMatchObject({
+            discordId: 'allowed_user_1',
+            displayName: 'Jane',
+            permissions: expect.arrayContaining(['events.create']),
+        });
+    });
+
+    it('refuses a staff route when member lacks required permission (403)', async () => {
+        fakeMcid.setOverride(200, { permissions: [] });
+        const cookie = makeSessionCookie({
+            discordId: 'unauthorized_user_1',
+            expiresAt: Math.floor(Date.now() / 1000) + 3600,
+        });
+
+        const response = await request(app.getHttpServer())
+            .get('/v1/staff/auth/me')
+            .set('Cookie', cookie);
+
+        fakeMcid.clearOverride();
+
+        expect(response.status).toBe(403);
+        expect(response.body).toMatchObject({
+            statusCode: 50003,
+            statusCodeKey: 'forbidden',
+            module: 'app',
+        });
+    });
+
+    it('fails closed when MCID is down for non-checkin route (503)', async () => {
+        fakeMcid.setOverride(503);
+        const cookie = makeSessionCookie({
+            discordId: 'mcid_down_user_1',
+            expiresAt: Math.floor(Date.now() / 1000) + 3600,
+        });
+
+        const response = await request(app.getHttpServer())
+            .get('/v1/staff/auth/me')
+            .set('Cookie', cookie);
+
+        fakeMcid.clearOverride();
+
+        expect(response.status).toBe(503);
+        expect(response.body).toMatchObject({
+            statusCode: 50200,
+            statusCodeKey: 'unavailable',
+            module: 'mcid',
+        });
+    });
+
+    it('allows check-in with cached grant when MCID is down (200)', async () => {
+        fakeMcid.setOverride(503);
+        const cookie = makeSessionCookie({
+            discordId: 'checkin_grant_user_1',
+            expiresAt: Math.floor(Date.now() / 1000) + 3600,
+            cachedCheckinGrant: true,
+        });
+
+        const spy = vi
+            .spyOn(CheckinHttpService.prototype, 'getOneById')
+            .mockResolvedValueOnce({
+                data: {
+                    id: '00000000-0000-0000-0000-000000000000',
+                } as any,
+            });
+
+        const response = await request(app.getHttpServer())
+            .get('/v1/staff/checkin/get/00000000-0000-0000-0000-000000000000')
+            .set('Cookie', cookie);
+
+        fakeMcid.clearOverride();
+        spy.mockRestore();
+
+        expect(response.status).toBe(200);
+        expect(response.body.data.id).toBe(
+            '00000000-0000-0000-0000-000000000000',
+        );
+    });
+
+    it('refuses check-in when MCID is down without cached grant (503)', async () => {
+        fakeMcid.setOverride(503);
+        const cookie = makeSessionCookie({
+            discordId: 'no_grant_user_1',
+            expiresAt: Math.floor(Date.now() / 1000) + 3600,
+            cachedCheckinGrant: false,
+        });
+
+        const response = await request(app.getHttpServer())
+            .get('/v1/staff/checkin/get/00000000-0000-0000-0000-000000000000')
+            .set('Cookie', cookie);
+
+        fakeMcid.clearOverride();
+
+        expect(response.status).toBe(503);
+        expect(response.body).toMatchObject({
+            statusCode: 50200,
+            statusCodeKey: 'unavailable',
+            module: 'mcid',
+        });
     });
 });
