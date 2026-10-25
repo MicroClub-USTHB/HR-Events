@@ -39,7 +39,7 @@ A genuine contradiction between two documents is never resolved silently: stop, 
 | Intent hooks | before edits | nudge to load TanStack skills |
 | OpenCode | session | reads `AGENTS.md` and `.opencode/` agents/commands/skills (no hooks: checkers and CI backstop) |
 | Git `pre-commit` / `commit-msg` | every commit (human or AI) | `check:ai` + architecture checks; commit format, no attribution trailers |
-| CI | every push/PR | `check:ai`, `format:check`, `lint typecheck test build` |
+| CI | every push/PR | `check:ai`, `format:check`, `lint typecheck test build`, then `test:int` (PostgreSQL service) |
 
 ## Agents, commands, skills
 

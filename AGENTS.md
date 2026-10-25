@@ -22,7 +22,7 @@ pnpm + Turborepo monorepo. Remote: https://github.com/MicroClub-USTHB/HR-Events.
    ([guides/backend/security.md](guides/backend/security.md)).
 7. **Never edit** generated or protected files: `routeTree.gen.ts`, `pnpm-lock.yaml`, `docs/`, `.claude/hooks`, `.claude/settings.json`, `.intent/`,
    `.githooks/`, the checker scripts, `.oxlintrc.json`. Never disable a rule or check to get green.
-8. **Finish clean**: `pnpm check` (= `check:ai`, `format:check`, `turbo run lint typecheck test build`). Report failures honestly.
+8. **Finish clean**: `pnpm check` (= `check:ai`, `format:check`, `turbo run lint typecheck test test:int build`). Report failures honestly.
 9. **Commits and PRs: no Co-Authored-By or "generated with" attribution; never commit or push unless asked**
    ([guides/general/git-and-commits.md](guides/general/git-and-commits.md)).
 
@@ -62,6 +62,7 @@ pnpm exec intent list   # TanStack skills (run from the repo root)
 | api | `NODE_ENV` | `development` (`development` / `test` / `production`) |
 | api | `PORT` | `4000` |
 | api | `DATABASE_URL` | `postgres://postgres:postgres@localhost:5432/hr_events` (required) |
+| api | `DATABASE_URL_TEST` | `postgres://postgres:postgres@localhost:5432/hr_events_test` (integration tests only; must end in `_test`) |
 | api | `WEB_ORIGIN` | `http://localhost:3000` (CORS) |
 | api | `MCID_BASE_URL` | `http://localhost:3001` |
 | api | `MCID_API_KEY` | `dev_mcid_api_key` |
@@ -101,7 +102,7 @@ Details and how to change any of it without contradictions: [guides/general/ai-w
 - Table is **v9** (`useTable`, `tableFeatures`); web tests stub `@tanstack/react-start/server` (no Start request context in unit tests).
 - `@hr-event/contracts` is compiled: rebuild it (`pnpm --filter @hr-event/contracts build`) after changing it; turbo does this before dependents.
 - Nothing under `dashboard/` ships without the auth guard (F11 is not built yet; the API is default-deny until then).
-- No ESLint (oxlint instead), no Playwright yet. No Dockerfile or DB container: you need a local PostgreSQL to run the API.
+- No ESLint (oxlint instead), no Playwright yet. PostgreSQL runs via `docker compose up -d` (or bring your own).
 - Differences from MCID: Nest 12 (ESM, SWC, Vitest, oxlint) vs Nest 11 (CJS, Jest, ESLint).
 
 ## Deployment and next steps
