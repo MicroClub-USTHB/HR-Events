@@ -4,6 +4,9 @@ import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
 import { AppPublicMetaKey } from '@app/constants/app.constant';
 import { AppForbiddenException } from '@app/exceptions/app.forbidden.exception';
+import { AppUnknownException } from '@app/exceptions/app.unknown.exception';
+import { McidResponseException } from '@common/mcid/exceptions/mcid.response.exception';
+import { McidUnauthorizedException } from '@common/mcid/exceptions/mcid.unauthorized.exception';
 import { McidUnavailableException } from '@common/mcid/exceptions/mcid.unavailable.exception';
 import { McidPermissionService } from '@common/mcid/services/mcid.permission.service';
 import type { IAuthConfig } from '@configs/auth.config';
@@ -97,6 +100,15 @@ export class AppPermissionGuard implements CanActivate {
                         return true;
                     }
                     throw error;
+                }
+                if (
+                    error instanceof McidResponseException &&
+                    error.responseStatus === 404
+                ) {
+                    throw new AppForbiddenException('Member not found in MCID');
+                }
+                if (error instanceof McidUnauthorizedException) {
+                    throw new AppUnknownException(error);
                 }
                 throw error;
             }

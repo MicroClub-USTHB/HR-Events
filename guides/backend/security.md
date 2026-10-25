@@ -4,7 +4,7 @@ The platform handles personal data of participants (non-members included) and ga
 
 ## Non-negotiables
 
-1. **Default deny.** Every route needs a session unless `@AppPublic({ reason: '...' })`. The reason option is mandatory and documents why the route is open. The list of public routes is pinned and enforced by `app.public-routes.spec.ts`.
+1. **Default deny.** Every route needs a session unless `@AppPublic({ reason: '...' })`. The reason option is mandatory and documents why the route is open. Never `@AppPublic()` on staff routes (with `POST /v1/staff/auth/logout` as the sole named exception, allowing cookie clearance when unauthenticated or during outages). The list of public routes is pinned and enforced by `app.auth.guard.spec.ts`.
 2. **Authorise on the server, per action.** The UI hiding a button is not security. Permissions come from MCID (`events.create`, `events.responses.read`, `events.email.send`, `events.review`, `events.checkin`, `events.templates.manage`). `AppPermissionGuard` enforces permissions on every staff route (checked by `check:arch`). When MCID is unreachable, operations fail closed unless it is check-in with a verified `cachedCheckinGrant` during `McidUnavailableException`.
 3. **Form answers need `events.responses.read`.** Check-in staff must never receive answers.
 4. **Validate everything at the boundary** (zod), bound lengths, never trust ids or query strings.

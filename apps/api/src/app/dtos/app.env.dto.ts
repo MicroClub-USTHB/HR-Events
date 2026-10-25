@@ -6,9 +6,7 @@ import { z } from 'zod';
  */
 export const AppEnvSchema = z
     .object({
-        NODE_ENV: z
-            .enum(['development', 'test', 'production'])
-            .default('development'),
+        NODE_ENV: z.enum(['development', 'test', 'production']),
         PORT: z.coerce.number().int().positive().default(4000),
         DATABASE_URL: z.string().min(1),
         WEB_ORIGIN: z.string().url().default('http://localhost:3000'),

@@ -2,8 +2,18 @@ import { AppEnvSchema } from '@app/dtos/app.env.dto';
 
 describe('AppEnvSchema', () => {
     const validBase = {
+        NODE_ENV: 'development' as const,
         DATABASE_URL: 'postgres://postgres:postgres@localhost:5432/hr_events',
     };
+
+    it('rejects missing NODE_ENV', () => {
+        expect(() =>
+            AppEnvSchema.parse({
+                DATABASE_URL:
+                    'postgres://postgres:postgres@localhost:5432/hr_events',
+            }),
+        ).toThrow();
+    });
 
     it('parses valid development environment', () => {
         const parsed = AppEnvSchema.parse(validBase);

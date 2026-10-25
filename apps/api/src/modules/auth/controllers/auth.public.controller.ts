@@ -1,13 +1,5 @@
 import type { Response } from 'express';
-import {
-    Controller,
-    Get,
-    Headers,
-    HttpCode,
-    HttpStatus,
-    Post,
-    Res,
-} from '@nestjs/common';
+import { Controller, Get, Headers, Res } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { AppPublic } from '@app/decorators/app.decorator';
 import { Query } from '@common/request/decorators/request.decorator';
@@ -62,12 +54,5 @@ export class AuthPublicController {
         });
 
         res.redirect(302, result.redirectUrl);
-    }
-
-    @Post('/logout')
-    @AppPublic({ reason: 'Unconditional session cookie clearance' })
-    @HttpCode(HttpStatus.NO_CONTENT)
-    logout(@Res({ passthrough: true }) res: Response): void {
-        res.clearCookie(AuthSessionCookieName, { path: '/' });
     }
 }

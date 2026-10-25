@@ -52,7 +52,7 @@ flowchart LR
 
 The graph is acyclic and every arrow is a dependency on the other module's **domain module** only. Skeletons of the nine table-backed feature modules were generated in this order, which fixed their status-code blocks (`team` first, `discord` last;
 see [exceptions-status-codes.md](exceptions-status-codes.md)): `team`, `person`, `workflow`, `form`, `submission`, `checkin`, `review`, `email`, `discord`.
-`event` already existed. `auth` (S1) is implemented with its status-code block (50200-50299), session token signing, timing-safe validation, and MCID SSO integration.
+`event` already existed. `auth` (S1) is implemented with its status-code block (52000-52099), session token signing, timing-safe validation, and MCID SSO integration.
 
 ## Rules that follow from the structure
 

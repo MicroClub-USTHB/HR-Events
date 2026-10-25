@@ -2,8 +2,10 @@ import type { ExecutionContext } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import type { Reflector } from '@nestjs/core';
 import { AppForbiddenException } from '@app/exceptions/app.forbidden.exception';
+import { AppUnknownException } from '@app/exceptions/app.unknown.exception';
 import { AppPermissionGuard } from '@app/guards/app.permission.guard';
 import { McidResponseException } from '@common/mcid/exceptions/mcid.response.exception';
+import { McidUnauthorizedException } from '@common/mcid/exceptions/mcid.unauthorized.exception';
 import { McidUnavailableException } from '@common/mcid/exceptions/mcid.unavailable.exception';
 import type { McidPermissionService } from '@common/mcid/services/mcid.permission.service';
 import {
@@ -192,6 +194,44 @@ describe('AppPermissionGuard', () => {
 
         await expect(guard.canActivate(ctx)).rejects.toThrow(
             McidResponseException,
+        );
+    });
+
+    it('maps MCID 404 response to AppForbiddenException for non-member', async () => {
+        reflector.getAllAndOverride.mockImplementation((key: string) => {
+            if (key === AuthRequirePermissionMetaKey) {
+                return 'events.create';
+            }
+            return undefined;
+        });
+
+        mcidPermissionService.getMemberPermissions.mockRejectedValue(
+            new McidResponseException(404, 'Member not found'),
+        );
+
+        const ctx = createContext('unknown_user');
+
+        await expect(guard.canActivate(ctx)).rejects.toThrow(
+            AppForbiddenException,
+        );
+    });
+
+    it('maps McidUnauthorizedException to AppUnknownException so 401 does not reach client', async () => {
+        reflector.getAllAndOverride.mockImplementation((key: string) => {
+            if (key === AuthRequirePermissionMetaKey) {
+                return 'events.create';
+            }
+            return undefined;
+        });
+
+        mcidPermissionService.getMemberPermissions.mockRejectedValue(
+            new McidUnauthorizedException('MCID rejected API credentials'),
+        );
+
+        const ctx = createContext('user_123');
+
+        await expect(guard.canActivate(ctx)).rejects.toThrow(
+            AppUnknownException,
         );
     });
 

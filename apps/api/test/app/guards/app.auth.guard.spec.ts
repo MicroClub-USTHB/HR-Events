@@ -129,11 +129,6 @@ describe('AppAuthGuard', () => {
                 reason: 'OAuth callback entry point from MCID',
             },
             {
-                controller: 'AuthPublicController',
-                method: 'logout',
-                reason: 'Unconditional session cookie clearance',
-            },
-            {
                 controller: 'AuthStaffController',
                 method: 'logout',
                 reason: 'Unconditional session cookie clearance',
@@ -191,6 +186,7 @@ describe('AppAuthGuard', () => {
 
         it('ensures no other staff controller routes are exposed publicly', () => {
             const staffControllers = [
+                AuthStaffController,
                 EventStaffController,
                 TeamStaffController,
                 PersonStaffController,
@@ -210,6 +206,13 @@ describe('AppAuthGuard', () => {
                 );
 
                 for (const methodName of methodNames) {
+                    if (
+                        ControllerClass === AuthStaffController &&
+                        methodName === 'logout'
+                    ) {
+                        continue;
+                    }
+
                     const handler = proto[methodName];
                     const isPublic = realReflector.get<boolean | undefined>(
                         AppPublicMetaKey,
