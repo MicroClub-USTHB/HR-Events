@@ -1,0 +1,25 @@
+import { Test } from '@nestjs/testing';
+
+describe('AppModule in production', () => {
+    const saved = { ...process.env };
+
+    afterAll(() => {
+        process.env = saved;
+    });
+
+    it('exits with a clear error when EMAIL_PROVIDER=log', async () => {
+        Object.assign(process.env, {
+            NODE_ENV: 'production',
+            DATABASE_URL: 'postgres://test:test@127.0.0.1:5999/test',
+            MCID_API_KEY: 'a_real_production_key',
+            SECRETS_ENCRYPTION_KEY:
+                'abcdefabcdefabcdefabcdefabcdefabcdefabcdefabcdefabcdefabcdefabcd',
+            EMAIL_PROVIDER: 'log',
+        });
+        const { AppModule } = await import('@app/app.module');
+
+        await expect(
+            Test.createTestingModule({ imports: [AppModule] }).compile(),
+        ).rejects.toThrow('Refusing to start in production');
+    });
+});

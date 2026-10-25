@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { AppThrottlers } from '@app/constants/app.throttler.constant';
 import { AppBaseExceptionFilter } from '@app/filters/app.base-exception.filter';
 import { AppGeneralFilter } from '@app/filters/app.general.filter';
 import { AppHttpFilter } from '@app/filters/app.http.filter';
@@ -14,13 +15,7 @@ import { RouterModule } from '@router/router.module';
 @Module({
     imports: [
         ConfigModule.forRoot({ isGlobal: true, cache: true, load: Configs }),
-        ThrottlerModule.forRoot([
-            {
-                name: 'default',
-                ttl: 60000,
-                limit: 100,
-            },
-        ]),
+        ThrottlerModule.forRoot(AppThrottlers),
         CommonModule,
         RouterModule,
     ],
