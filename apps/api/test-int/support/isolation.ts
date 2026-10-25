@@ -9,34 +9,55 @@ export type ITestDatabaseService = Pick<
     'client' | 'withTransaction'
 >;
 
+let pool: Pool | null = null;
+
+function getPool(): Pool {
+    if (!pool) {
+        pool = new Pool({
+            connectionString: readDatabaseUrl(),
+            connectionTimeoutMillis: 5000,
+        });
+    }
+    return pool;
+}
+
+export async function endIsolationPool(): Promise<void> {
+    if (pool) {
+        const current = pool;
+        pool = null;
+        await current.end();
+    }
+}
+
 export async function withIsolatedDatabase<T>(
     callback: (database: ITestDatabaseService) => Promise<T>,
 ): Promise<T> {
-    const pool = new Pool({
-        connectionString: readDatabaseUrl(),
-        connectionTimeoutMillis: 5000,
-    });
+    const client = await getPool().connect();
     try {
-        const client = await pool.connect();
-        try {
-            await client.query('BEGIN');
-            const database = drizzle(client);
-            return await callback({
-                client: database,
-                withTransaction: txCallback =>
-                    txCallback(
+        await client.query('BEGIN');
+        const database = drizzle(client);
+        return await callback({
+            client: database,
+            withTransaction: async txCallback => {
+                await client.query('SAVEPOINT test_tx');
+                try {
+                    return await txCallback(
                         database as unknown as IDatabaseTransactionClient,
-                    ),
-            });
-        } finally {
-            try {
-                await client.query('ROLLBACK');
-                client.release();
-            } catch {
-                client.release(true);
-            }
-        }
+                    );
+                } catch (error) {
+                    await client.query('ROLLBACK TO SAVEPOINT test_tx');
+                    throw error;
+                } finally {
+                    await client.query('RELEASE SAVEPOINT test_tx');
+                }
+            },
+        });
     } finally {
-        await pool.end();
+        try {
+            await client.query('ROLLBACK');
+            client.release();
+        } catch {
+            client.release(true);
+        }
     }
 }

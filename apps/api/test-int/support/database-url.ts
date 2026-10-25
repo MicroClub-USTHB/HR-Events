@@ -28,3 +28,11 @@ export function databaseNameOf(url: string): string | null {
         return null;
     }
 }
+
+export function databaseHostOf(url: string): string | null {
+    try {
+        return new URL(url).hostname;
+    } catch {
+        return null;
+    }
+}

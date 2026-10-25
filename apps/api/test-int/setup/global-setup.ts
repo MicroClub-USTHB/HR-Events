@@ -4,10 +4,15 @@ import { fileURLToPath } from 'node:url';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Pool } from 'pg';
-import { databaseNameOf, readDatabaseUrl } from '@testint/support/database-url';
+import {
+    databaseHostOf,
+    databaseNameOf,
+    readDatabaseUrl,
+} from '@testint/support/database-url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const appRoot = resolve(here, '..', '..');
+const localHosts = ['localhost', '127.0.0.1', '::1'];
 
 function fail(message: string): never {
     writeSync(2, `\n[integration] ${message}\n\n`);
@@ -23,15 +28,36 @@ export default async function setup(): Promise<void> {
         );
     }
 
+    const host = databaseHostOf(url);
+    if (!host || !localHosts.includes(host)) {
+        fail(
+            `Refusing to drop schemas on host "${host ?? url}": DATABASE_URL_TEST must point at a local database.`,
+        );
+    }
+
     const pool = new Pool({
         connectionString: url,
         connectionTimeoutMillis: 5000,
     });
     try {
         await pool.query('SELECT 1');
-    } catch {
+    } catch (error) {
+        const code = (error as { code?: string }).code;
+        if (code === '3D000') {
+            fail(
+                `Database "${name}" does not exist on the server. If the volume predates docker/postgres/init.sql, recreate it: docker compose down -v && docker compose up -d`,
+            );
+        }
+        if (code === '28P01') {
+            fail(
+                `Authentication failed for "${name}": the credentials in DATABASE_URL_TEST are wrong.`,
+            );
+        }
+        const detail = [code, (error as Error).message]
+            .filter(Boolean)
+            .join(': ');
         fail(
-            `PostgreSQL is not reachable for "${name}". Start it with: docker compose up -d`,
+            `PostgreSQL is not reachable for "${name}". Start it with: docker compose up -d (${detail})`,
         );
     }
 

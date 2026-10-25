@@ -9,6 +9,7 @@ export default defineConfig({
     environment: 'node',
     include: ['test-int/**/*.int.spec.ts'],
     globalSetup: ['./test-int/setup/global-setup.ts'],
+    setupFiles: ['./test-int/setup/teardown-file.ts'],
     passWithNoTests: true,
   },
 });

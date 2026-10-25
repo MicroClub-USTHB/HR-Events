@@ -10,11 +10,14 @@ const smokeEvent = {
     location: 'test room',
 };
 
-async function countSmokeEvents(client: IDatabaseClient): Promise<number> {
+async function countEventsByName(
+    client: IDatabaseClient,
+    name: string,
+): Promise<number> {
     const rows = await client
         .select({ total: count() })
         .from(eventTable)
-        .where(eq(eventTable.name, smokeEvent.name));
+        .where(eq(eventTable.name, name));
     return rows[0]?.total ?? 0;
 }
 
@@ -22,7 +25,9 @@ describe('isolation helper', () => {
     it('sees its own writes inside the callback and discards them afterwards', async () => {
         await withIsolatedDatabase(async database => {
             await database.client.insert(eventTable).values(smokeEvent);
-            expect(await countSmokeEvents(database.client)).toBe(1);
+            expect(
+                await countEventsByName(database.client, smokeEvent.name),
+            ).toBe(1);
 
             const total = await database.withTransaction(async tx => {
                 const rows = await tx
@@ -35,7 +40,9 @@ describe('isolation helper', () => {
         });
 
         await withIsolatedDatabase(async database => {
-            expect(await countSmokeEvents(database.client)).toBe(0);
+            expect(
+                await countEventsByName(database.client, smokeEvent.name),
+            ).toBe(0);
         });
     });
 
@@ -48,7 +55,46 @@ describe('isolation helper', () => {
         ).rejects.toThrow('callback failed on purpose');
 
         await withIsolatedDatabase(async database => {
-            expect(await countSmokeEvents(database.client)).toBe(0);
+            expect(
+                await countEventsByName(database.client, smokeEvent.name),
+            ).toBe(0);
+        });
+    });
+
+    it('discards only the failed withTransaction writes and keeps the outer ones', async () => {
+        const innerEvent = { ...smokeEvent, name: 'isolation-helper-inner' };
+
+        await withIsolatedDatabase(async database => {
+            await database.client.insert(eventTable).values(smokeEvent);
+
+            await expect(
+                database.withTransaction(async tx => {
+                    await tx.insert(eventTable).values(innerEvent);
+                    throw new Error('inner failed on purpose');
+                }),
+            ).rejects.toThrow('inner failed on purpose');
+
+            expect(
+                await countEventsByName(database.client, smokeEvent.name),
+            ).toBe(1);
+            expect(
+                await countEventsByName(database.client, innerEvent.name),
+            ).toBe(0);
+
+            const total = await database.withTransaction(async tx => {
+                const rows = await tx
+                    .select({ total: count() })
+                    .from(eventTable)
+                    .where(eq(eventTable.name, smokeEvent.name));
+                return rows[0]?.total ?? 0;
+            });
+            expect(total).toBe(1);
+        });
+
+        await withIsolatedDatabase(async database => {
+            expect(
+                await countEventsByName(database.client, smokeEvent.name),
+            ).toBe(0);
         });
     });
 });

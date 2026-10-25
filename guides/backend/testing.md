@@ -35,6 +35,8 @@ against a real PostgreSQL. Start it once per machine: `docker compose up -d`.
   `pnpm test` (unit runs must pass with no database) and are part of `pnpm check` and CI (after the unit tests).
 - Isolation: every `it` wraps its body in `withIsolatedDatabase` (`@testint/support/isolation`) — one
   transaction per test, rolled back afterwards, so specs leave no data behind and files can run in parallel.
+  Its `withTransaction` mirrors the real service (savepoint, rolled back on error). Concurrency behaviour
+  (`FOR UPDATE SKIP LOCKED`, two racing transactions) needs a second connection — open another pool in the spec.
 - What they prove: what fakes cannot — constraints, transactions, locking and the real query behaviour of
   repositories. Pattern: `test-int/modules/event/repositories/event.repository.int.spec.ts`.
 
