@@ -1,6 +1,6 @@
 import { existsSync, writeSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 
@@ -20,9 +20,10 @@ if (!url) {
 
 const pool = new Pool({ connectionString: url });
 try {
-    const { seedPersonTypes } = await import(
-        resolve(appRoot, 'dist/migration/person-types.util.js')
-    );
+    const seedModule = pathToFileURL(
+        resolve(appRoot, 'dist/migration/person-types.util.js'),
+    ).href;
+    const { seedPersonTypes } = await import(seedModule);
     await seedPersonTypes(drizzle(pool));
     writeSync(1, '[seed] person types ensured\n');
 } finally {
