@@ -1,0 +1,59 @@
+import { seedPersonTypes } from '@migration/person-types.util';
+import { personTypeTable } from '@modules/person/tables/person.type.table';
+import { withIsolatedDatabase } from '@testint/support/isolation';
+
+const expectedNames = [
+    'staff',
+    'participant',
+    'jury',
+    'mentor',
+    'guest',
+    'sponsor',
+    'partner',
+];
+
+describe('person-types seed', () => {
+    it('seeds the seven person types with the two built-ins', async () => {
+        await withIsolatedDatabase(async database => {
+            await seedPersonTypes(database.client);
+
+            const rows = await database.client
+                .select()
+                .from(personTypeTable)
+                .orderBy(personTypeTable.position);
+
+            expect(rows.map(row => row.name)).toEqual(expectedNames);
+            expect(rows.map(row => row.position)).toEqual([
+                1, 2, 3, 4, 5, 6, 7,
+            ]);
+            expect(rows.map(row => row.isBuiltin)).toEqual([
+                true,
+                true,
+                false,
+                false,
+                false,
+                false,
+                false,
+            ]);
+        });
+    });
+
+    it('running the seed twice keeps seven rows with the same ids', async () => {
+        await withIsolatedDatabase(async database => {
+            await seedPersonTypes(database.client);
+            const first = await database.client
+                .select()
+                .from(personTypeTable)
+                .orderBy(personTypeTable.position);
+
+            await seedPersonTypes(database.client);
+            const second = await database.client
+                .select()
+                .from(personTypeTable)
+                .orderBy(personTypeTable.position);
+
+            expect(second).toEqual(first);
+            expect(second).toHaveLength(7);
+        });
+    });
+});

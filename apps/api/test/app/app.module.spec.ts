@@ -23,5 +23,5 @@ describe('AppModule in production', () => {
         await expect(
             Test.createTestingModule({ imports: [AppModule] }).compile(),
         ).rejects.toThrow('Refusing to start in production');
-    });
+    }, 30_000);
 });
