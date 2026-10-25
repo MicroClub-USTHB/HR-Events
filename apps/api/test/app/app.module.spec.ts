@@ -14,6 +14,8 @@ describe('AppModule in production', () => {
             MCID_API_KEY: 'a_real_production_key',
             SECRETS_ENCRYPTION_KEY:
                 'abcdefabcdefabcdefabcdefabcdefabcdefabcdefabcdefabcdefabcdefabcd',
+            SESSION_SECRET:
+                'a_production_session_secret_0123456789abcdef0123456789',
             EMAIL_PROVIDER: 'log',
         });
         const { AppModule } = await import('@app/app.module');

@@ -10,4 +10,6 @@ export interface PaginatedResponse<T> {
   pageSize: number
 }
 
-export * from './events.js'
+export * from './auth.js';
+export * from './events.js';
+

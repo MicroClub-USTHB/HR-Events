@@ -8,6 +8,11 @@ import type {
     IResponsePaginationReturn,
     IResponseReturn,
 } from '@common/response/interfaces/response.interface';
+import { DashboardEventPermissions } from '@modules/auth/constants/auth.constant';
+import {
+    RequireAnyPermission,
+    RequirePermission,
+} from '@modules/auth/decorators/auth.permission.decorator';
 import type { FormDto } from '@modules/form/dtos/form.dto';
 import { FormCreateRequestSchema } from '@modules/form/dtos/request/form.create.request.dto';
 import type { FormCreateRequestDto } from '@modules/form/dtos/request/form.create.request.dto';
@@ -22,6 +27,7 @@ export class FormStaffController {
     constructor(private readonly formHttpService: FormHttpService) {}
 
     @Get('/list')
+    @RequireAnyPermission([...DashboardEventPermissions])
     async list(
         @Query({ schema: FormStaffListRequestSchema })
         query: FormStaffListRequestDto,
@@ -30,6 +36,7 @@ export class FormStaffController {
     }
 
     @Get('/get/:id')
+    @RequireAnyPermission([...DashboardEventPermissions])
     async get(
         @Param({ schema: FormGetRequestSchema }) params: FormGetRequestDto,
     ): Promise<IResponseReturn<FormDto>> {
@@ -37,6 +44,7 @@ export class FormStaffController {
     }
 
     @Post('/create')
+    @RequirePermission('events.create')
     async create(
         @Body({ schema: FormCreateRequestSchema }) body: FormCreateRequestDto,
     ): Promise<IResponseReturn<FormDto>> {

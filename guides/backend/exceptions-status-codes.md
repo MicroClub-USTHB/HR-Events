@@ -49,7 +49,7 @@ each enum owns one **hundred block**; members run contiguously from the block ba
 
 | Range | Owner |
 | --- | --- |
-| `50000`-`50002` | `src/app` (`unknown`, `unauthorized`, `http`) |
+| `50000`-`50003` | `src/app` (`unknown`, `unauthorized`, `http`, `forbidden`) |
 | `50100` | `src/common/request` (`validation`) |
 | `50200`-`50204` | `src/common/mcid` (`unavailable`, `badResponse`, `unauthorized`, `secretTampered`, `responseError`) |
 | `51000`-`51001` | `modules/event` (`notFound`, `invalidDates`) |
@@ -62,7 +62,8 @@ each enum owns one **hundred block**; members run contiguously from the block ba
 | `51700` | `modules/review` (`notFound`) |
 | `51800` | `modules/email` (`notFound`) |
 | `51900` | `modules/discord` (`notFound`) |
-| `52000` onward | next feature (take the next free hundred) |
+| `52000`-`52002` | `modules/auth` (`invalidState`, `noDashboardAccess`, `sessionExpired`) |
+| `52100` onward | next feature (take the next free hundred) |
 
 Procedure:
 

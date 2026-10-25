@@ -8,6 +8,10 @@ import type {
     IResponsePaginationReturn,
     IResponseReturn,
 } from '@common/response/interfaces/response.interface';
+import {
+    RequireAnyPermission,
+    RequirePermission,
+} from '@modules/auth/decorators/auth.permission.decorator';
 import type { PersonDto } from '@modules/person/dtos/person.dto';
 import { PersonCreateRequestSchema } from '@modules/person/dtos/request/person.create.request.dto';
 import type { PersonCreateRequestDto } from '@modules/person/dtos/request/person.create.request.dto';
@@ -22,6 +26,11 @@ export class PersonStaffController {
     constructor(private readonly personHttpService: PersonHttpService) {}
 
     @Get('/list')
+    @RequireAnyPermission([
+        'events.create',
+        'events.review',
+        'events.responses.read',
+    ])
     async list(
         @Query({ schema: PersonStaffListRequestSchema })
         query: PersonStaffListRequestDto,
@@ -30,6 +39,11 @@ export class PersonStaffController {
     }
 
     @Get('/get/:id')
+    @RequireAnyPermission([
+        'events.create',
+        'events.review',
+        'events.responses.read',
+    ])
     async get(
         @Param({ schema: PersonGetRequestSchema }) params: PersonGetRequestDto,
     ): Promise<IResponseReturn<PersonDto>> {
@@ -37,6 +51,7 @@ export class PersonStaffController {
     }
 
     @Post('/create')
+    @RequirePermission('events.create')
     async create(
         @Body({ schema: PersonCreateRequestSchema })
         body: PersonCreateRequestDto,

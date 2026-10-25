@@ -15,5 +15,6 @@ import { WorkerModule } from '@common/worker/worker.module';
         WorkerModule,
         EmailModule,
     ],
+    exports: [McidModule],
 })
 export class CommonModule {}

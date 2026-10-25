@@ -8,6 +8,10 @@ import type {
     IResponsePaginationReturn,
     IResponseReturn,
 } from '@common/response/interfaces/response.interface';
+import {
+    RequireAnyPermission,
+    RequirePermission,
+} from '@modules/auth/decorators/auth.permission.decorator';
 import type { ReviewDto } from '@modules/review/dtos/review.dto';
 import { ReviewCreateRequestSchema } from '@modules/review/dtos/request/review.create.request.dto';
 import type { ReviewCreateRequestDto } from '@modules/review/dtos/request/review.create.request.dto';
@@ -22,6 +26,7 @@ export class ReviewStaffController {
     constructor(private readonly reviewHttpService: ReviewHttpService) {}
 
     @Get('/list')
+    @RequireAnyPermission(['events.review', 'events.responses.read'])
     async list(
         @Query({ schema: ReviewStaffListRequestSchema })
         query: ReviewStaffListRequestDto,
@@ -30,6 +35,7 @@ export class ReviewStaffController {
     }
 
     @Get('/get/:id')
+    @RequireAnyPermission(['events.review', 'events.responses.read'])
     async get(
         @Param({ schema: ReviewGetRequestSchema }) params: ReviewGetRequestDto,
     ): Promise<IResponseReturn<ReviewDto>> {
@@ -37,6 +43,7 @@ export class ReviewStaffController {
     }
 
     @Post('/create')
+    @RequirePermission('events.review')
     async create(
         @Body({ schema: ReviewCreateRequestSchema })
         body: ReviewCreateRequestDto,
