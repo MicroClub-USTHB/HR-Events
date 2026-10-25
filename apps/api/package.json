@@ -22,6 +22,7 @@
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
     "dev": "nest start --watch",
+    "dev:mcid": "node scripts/fake-mcid.mjs",
     "check:arch": "node scripts/check-architecture.mjs",
     "format:check": "prettier --check \"src/**/*.ts\" \"test/**/*.ts\"",
     "new:module": "node scripts/new-module.mjs"
