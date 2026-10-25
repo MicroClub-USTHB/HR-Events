@@ -7,6 +7,8 @@ import {
 
 export interface IFakeMcidOptions {
     webhookSecret?: string;
+    /** Fixed port for local development; 0 (default) picks a free one. */
+    port?: number;
 }
 
 export class FakeMcidServer {
@@ -14,6 +16,7 @@ export class FakeMcidServer {
         void this.handleRequest(req, res);
     });
     private port = 0;
+    private readonly listenPort: number;
     private baseUrl = '';
     private overrideStatus: number | null = null;
     private overrideBody: unknown = null;
@@ -23,6 +26,7 @@ export class FakeMcidServer {
         'whsec_0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
 
     constructor(options?: IFakeMcidOptions) {
+        this.listenPort = options?.port ?? 0;
         if (options?.webhookSecret) {
             this.webhookSecret = options.webhookSecret;
         }
@@ -405,7 +409,7 @@ export class FakeMcidServer {
 
     async start(): Promise<string> {
         return new Promise(resolve => {
-            this.server.listen(0, '127.0.0.1', () => {
+            this.server.listen(this.listenPort, '127.0.0.1', () => {
                 const addr = this.server.address();
                 if (typeof addr === 'object' && addr !== null) {
                     this.port = addr.port;

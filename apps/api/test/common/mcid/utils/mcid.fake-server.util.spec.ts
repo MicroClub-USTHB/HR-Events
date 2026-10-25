@@ -1,3 +1,5 @@
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { FakeMcidServer } from '@common/mcid/utils/mcid.fake-server.util';
 
 describe('FakeMcidServer', () => {
@@ -37,5 +39,23 @@ describe('FakeMcidServer', () => {
         expect(res.status).toBe(503);
         const data = await res.json();
         expect(data).toEqual({ error: 'Temporarily down' });
+    });
+
+    it('listens on a fixed port when one is given', async () => {
+        const probe = createServer();
+        const port = await new Promise<number>(resolve => {
+            probe.listen(0, '127.0.0.1', () => {
+                resolve((probe.address() as AddressInfo).port);
+            });
+        });
+        await new Promise(resolve => probe.close(resolve));
+
+        const fixed = new FakeMcidServer({ port });
+        const url = await fixed.start();
+        try {
+            expect(url).toBe(`http://127.0.0.1:${port}`);
+        } finally {
+            await fixed.stop();
+        }
     });
 });

@@ -8,6 +8,10 @@ import type {
     IResponsePaginationReturn,
     IResponseReturn,
 } from '@common/response/interfaces/response.interface';
+import {
+    RequireAnyPermission,
+    RequirePermission,
+} from '@modules/auth/decorators/auth.permission.decorator';
 import type { CheckinDto } from '@modules/checkin/dtos/checkin.dto';
 import { CheckinCreateRequestSchema } from '@modules/checkin/dtos/request/checkin.create.request.dto';
 import type { CheckinCreateRequestDto } from '@modules/checkin/dtos/request/checkin.create.request.dto';
@@ -22,6 +26,7 @@ export class CheckinStaffController {
     constructor(private readonly checkinHttpService: CheckinHttpService) {}
 
     @Get('/list')
+    @RequireAnyPermission(['events.checkin', 'events.create'])
     async list(
         @Query({ schema: CheckinStaffListRequestSchema })
         query: CheckinStaffListRequestDto,
@@ -30,6 +35,7 @@ export class CheckinStaffController {
     }
 
     @Get('/get/:id')
+    @RequireAnyPermission(['events.checkin', 'events.create'])
     async get(
         @Param({ schema: CheckinGetRequestSchema })
         params: CheckinGetRequestDto,
@@ -38,6 +44,7 @@ export class CheckinStaffController {
     }
 
     @Post('/create')
+    @RequirePermission('events.checkin')
     async create(
         @Body({ schema: CheckinCreateRequestSchema })
         body: CheckinCreateRequestDto,

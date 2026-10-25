@@ -2,8 +2,18 @@ import { AppEnvSchema } from '@app/dtos/app.env.dto';
 
 describe('AppEnvSchema', () => {
     const validBase = {
+        NODE_ENV: 'development' as const,
         DATABASE_URL: 'postgres://postgres:postgres@localhost:5432/hr_events',
     };
+
+    it('rejects missing NODE_ENV', () => {
+        expect(() =>
+            AppEnvSchema.parse({
+                DATABASE_URL:
+                    'postgres://postgres:postgres@localhost:5432/hr_events',
+            }),
+        ).toThrow();
+    });
 
     it('parses valid development environment', () => {
         const parsed = AppEnvSchema.parse(validBase);
@@ -39,6 +49,26 @@ describe('AppEnvSchema', () => {
         ).toThrow(
             'SECRETS_ENCRYPTION_KEY is required and cannot use dev default in production',
         );
+
+        expect(() =>
+            AppEnvSchema.parse({
+                ...validBase,
+                NODE_ENV: 'production',
+                MCID_API_KEY: 'real_mcid_api_key',
+                SECRETS_ENCRYPTION_KEY: 'a'.repeat(64),
+            }),
+        ).toThrow(
+            'SESSION_SECRET is required and cannot use dev default in non-development environments',
+        );
+
+        expect(() =>
+            AppEnvSchema.parse({
+                ...validBase,
+                NODE_ENV: 'test',
+            }),
+        ).toThrow(
+            'SESSION_SECRET is required and cannot use dev default in non-development environments',
+        );
     });
 
     it('accepts valid production environment with custom keys', () => {
@@ -48,10 +78,19 @@ describe('AppEnvSchema', () => {
             NODE_ENV: 'production',
             MCID_API_KEY: 'prod_api_key_xyz',
             SECRETS_ENCRYPTION_KEY: prodKey,
+            SESSION_SECRET: 'prod_session_secret_32_characters_long!',
         });
 
         expect(parsed.NODE_ENV).toBe('production');
         expect(parsed.MCID_API_KEY).toBe('prod_api_key_xyz');
         expect(parsed.SECRETS_ENCRYPTION_KEY).toBe(prodKey);
+        expect(parsed.SESSION_SECRET).toBe(
+            'prod_session_secret_32_characters_long!',
+        );
+        expect(parsed.SESSION_TTL_SECONDS).toBe(604800);
+        expect(parsed.PERMISSION_CACHE_TTL_SECONDS).toBe(60);
+        expect(parsed.WEB_LOGIN_REDIRECT).toBe(
+            'http://localhost:3000/dashboard',
+        );
     });
 });

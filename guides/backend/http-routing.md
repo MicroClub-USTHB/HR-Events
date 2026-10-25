@@ -14,14 +14,10 @@ Examples: `GET /v1/staff/event/list`, `GET /v1/staff/event/get/:id`, `POST /v1/s
 Action-in-path (`/list`, `/get/:id`, `/create`) mirrors ack. One controller file per scope per module
 (`event.staff.controller.ts`), however many endpoints it has.
 
-## Auth: default deny
+## Auth: default deny and permissions
 
-`AppAuthGuard` is a global `APP_GUARD`. **Every route is refused (401, status 50001) unless it carries
-`@AppPublic()`.** The MCID session check replaces the refusal when feature F11 is built. Permissions
-(`events.create`, `events.responses.read`, `events.email.send`, `events.review`, `events.checkin`,
-`events.templates.manage`) are checked per endpoint by the guard layer, never in domains or controllers' bodies.
-A new endpoint is safe by default; adding `@AppPublic()` needs a reason a reviewer can read in the spec
-(participant form, QR scan by staff still needs a session).
+`AppAuthGuard` is a global `APP_GUARD`. **Every route is refused (401, status 50001) unless it carries `@AppPublic({ reason: '...' })`.**
+`AppPermissionGuard` is a global `APP_GUARD`. Every staff route must declare its permission requirements via `@RequirePermission(...)` or `@RequireAnyPermission(...)` (or `@AppPublic({ reason: '...' })` for logout). **This is enforced statically by `check:arch`.** Permissions (`events.create`, `events.responses.read`, `events.email.send`, `events.review`, `events.checkin`, `events.templates.manage`) are checked per endpoint by the guard layer and cached in memory across the request lifecycle, never in domains or controllers' bodies. A new endpoint is safe by default; adding `@AppPublic({ reason: '...' })` needs an explicit reason option verified by tests.
 
 ## Controller rules
 

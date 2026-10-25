@@ -6,9 +6,7 @@ import { z } from 'zod';
  */
 export const AppEnvSchema = z
     .object({
-        NODE_ENV: z
-            .enum(['development', 'test', 'production'])
-            .default('development'),
+        NODE_ENV: z.enum(['development', 'test', 'production']),
         PORT: z.coerce.number().int().positive().default(4000),
         DATABASE_URL: z.string().min(1),
         WEB_ORIGIN: z.string().url().default('http://localhost:3000'),
@@ -44,6 +42,19 @@ export const AppEnvSchema = z
 
         // Email
         EMAIL_PROVIDER: z.enum(['log', 'gmail']).default('log'),
+
+        // Auth & Sessions
+        SESSION_SECRET: z.string().min(32).optional(),
+        SESSION_TTL_SECONDS: z.coerce.number().int().positive().default(604800),
+        PERMISSION_CACHE_TTL_SECONDS: z.coerce
+            .number()
+            .int()
+            .positive()
+            .default(60),
+        WEB_LOGIN_REDIRECT: z
+            .string()
+            .url()
+            .default('http://localhost:3000/dashboard'),
     })
     .superRefine((data, ctx) => {
         if (data.NODE_ENV === 'production') {
@@ -68,6 +79,21 @@ export const AppEnvSchema = z
                     path: ['SECRETS_ENCRYPTION_KEY'],
                     message:
                         'SECRETS_ENCRYPTION_KEY is required and cannot use dev default in production',
+                });
+            }
+        }
+
+        if (data.NODE_ENV !== 'development') {
+            if (
+                !data.SESSION_SECRET ||
+                data.SESSION_SECRET ===
+                    'dev_session_secret_0123456789abcdef0123456789abcdef'
+            ) {
+                ctx.addIssue({
+                    code: z.ZodIssueCode.custom,
+                    path: ['SESSION_SECRET'],
+                    message:
+                        'SESSION_SECRET is required and cannot use dev default in non-development environments',
                 });
             }
         }

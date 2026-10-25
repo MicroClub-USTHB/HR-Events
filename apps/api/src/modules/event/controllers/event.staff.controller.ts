@@ -8,6 +8,11 @@ import type {
     IResponsePaginationReturn,
     IResponseReturn,
 } from '@common/response/interfaces/response.interface';
+import { DashboardEventPermissions } from '@modules/auth/constants/auth.constant';
+import {
+    RequireAnyPermission,
+    RequirePermission,
+} from '@modules/auth/decorators/auth.permission.decorator';
 import type { EventDto } from '@modules/event/dtos/event.dto';
 import type { EventPhaseDto } from '@modules/event/dtos/event.phase.dto';
 import { EventCreateRequestSchema } from '@modules/event/dtos/request/event.create.request.dto';
@@ -32,6 +37,7 @@ export class EventStaffController {
     constructor(private readonly eventHttpService: EventHttpService) {}
 
     @Get('/list')
+    @RequireAnyPermission([...DashboardEventPermissions])
     async list(
         @Query({ schema: EventStaffListRequestSchema })
         query: EventStaffListRequestDto,
@@ -40,6 +46,7 @@ export class EventStaffController {
     }
 
     @Get('/get/:id')
+    @RequireAnyPermission([...DashboardEventPermissions])
     async get(
         @Param({ schema: EventGetRequestSchema }) params: EventGetRequestDto,
     ): Promise<IResponseReturn<EventDto>> {
@@ -47,6 +54,7 @@ export class EventStaffController {
     }
 
     @Post('/create')
+    @RequirePermission('events.create')
     async create(
         @Body({ schema: EventCreateRequestSchema }) body: EventCreateRequestDto,
     ): Promise<IResponseReturn<EventDto>> {

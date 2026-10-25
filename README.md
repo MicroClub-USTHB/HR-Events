@@ -18,13 +18,15 @@ pnpm workspaces + Turborepo. Node 22+.
 
 ```bash
 pnpm install
+docker compose up -d                           # PostgreSQL: hr_events (dev) and hr_events_test (tests)
 cp apps/web/.env.example apps/web/.env
-cp apps/api/.env.example apps/api/.env      # needs a local PostgreSQL
+cp apps/api/.env.example apps/api/.env
 pnpm --filter @hr-event/api db:push
 pnpm dev                                     # web :3000, api :4000
+pnpm --filter @hr-event/api dev:mcid         # optional: fake MCID on :3001 (build the api once first)
 ```
 
-Quality gate (also what CI runs): `pnpm turbo run lint typecheck test build`.
+Quality gate (also what CI runs): `pnpm check`.
 
 ## Scope
 

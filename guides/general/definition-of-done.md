@@ -6,7 +6,7 @@ A change is done only when **all** apply. The agent or developer ticks them hone
 
 - [ ] In scope: maps to a phase-1 spec ID (or is infrastructure/tooling the owner asked for); no phase 2/3 work.
 - [ ] Follows the relevant guides ([README](../README.md) index); no new library outside the stack.
-- [ ] `pnpm check:ai && pnpm format:check && pnpm turbo run lint typecheck test build` passes (output read, not assumed).
+- [ ] `pnpm check:ai && pnpm format:check && pnpm turbo run lint typecheck test test:int build` passes (output read, not assumed).
 - [ ] New behaviour has tests written first; a bug fix has a regression test; no test weakened or deleted to pass.
 - [ ] No secrets, personal data, `console.*`, commented-out code, `TODO` without a reason.
 - [ ] Docs updated where behaviour/tables changed (guides, `AGENTS.md` env table, status-code table, `.env.example`).
