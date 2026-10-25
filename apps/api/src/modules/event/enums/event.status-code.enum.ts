@@ -10,4 +10,5 @@ export enum EnumEventStatusCodeError {
     phaseNameTaken = 51004,
     phaseInUse = 51005,
     phaseReorderInvalid = 51006,
+    phaseListFull = 51007,
 }

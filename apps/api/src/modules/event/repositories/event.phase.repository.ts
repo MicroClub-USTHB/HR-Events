@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { asc, eq, max } from 'drizzle-orm';
+import { asc, count, eq, max, sql } from 'drizzle-orm';
 import { DatabaseService } from '@common/database/services/database.service';
 import type {
     IEventPhase,
@@ -24,14 +24,6 @@ export class EventPhaseRepository implements IEventPhaseRepository {
         return rows;
     }
 
-    async findNextPosition(): Promise<number> {
-        const rows = await this.databaseService.client
-            .select({ max: max(eventPhaseTable.position) })
-            .from(eventPhaseTable);
-
-        return (rows[0]?.max ?? 0) + 1;
-    }
-
     async findOneById(id: string): Promise<IEventPhase | null> {
         const rows = await this.databaseService.client
             .select()
@@ -42,13 +34,30 @@ export class EventPhaseRepository implements IEventPhaseRepository {
         return rows[0] ?? null;
     }
 
-    async create(name: string, position: number): Promise<IEventPhase> {
-        const rows = await this.databaseService.client
-            .insert(eventPhaseTable)
-            .values({ name, position })
-            .returning();
+    async create(name: string, maxCount: number): Promise<IEventPhase | null> {
+        return this.databaseService.withTransaction(async tx => {
+            await tx.execute(
+                sql`LOCK TABLE ${eventPhaseTable} IN EXCLUSIVE MODE`,
+            );
 
-        return rows[0] as IEventPhase;
+            const rows = await tx
+                .select({
+                    count: count(),
+                    max: max(eventPhaseTable.position),
+                })
+                .from(eventPhaseTable);
+            if ((rows[0]?.count ?? 0) >= maxCount) {
+                return null;
+            }
+
+            const position = (rows[0]?.max ?? 0) + 1;
+            const inserted = await tx
+                .insert(eventPhaseTable)
+                .values({ name, position })
+                .returning();
+
+            return inserted[0] as IEventPhase;
+        });
     }
 
     async updateNameById(
@@ -66,6 +75,10 @@ export class EventPhaseRepository implements IEventPhaseRepository {
 
     async reorder(items: IEventPhaseReorderItem[]): Promise<void> {
         await this.databaseService.withTransaction(async tx => {
+            await tx.execute(
+                sql`LOCK TABLE ${eventPhaseTable} IN EXCLUSIVE MODE`,
+            );
+
             for (const { id, position } of items) {
                 await tx
                     .update(eventPhaseTable)

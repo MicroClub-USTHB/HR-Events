@@ -24,6 +24,25 @@ pnpm --filter @hr-event/api db:studio       # inspect (local only)
 - Applying migrations connects to a database: it is the owner's/operator's step, never run against shared
   environments by an AI agent.
 - Name migrations: `pnpm exec drizzle-kit generate --name <what-changed>` (kebab-case).
+- **Scope the glob when generating.** The config's schema glob matches *every* module, so `db:generate`
+  builds its diff against every table file. When a change belongs to one module only, point `schema` at that
+  module's `tables/*.table.ts` for the generation and restore the glob afterwards, so the migration carries
+  only that module's changes and no later migration has to drop what it created.
+
+## Cross-file foreign keys
+
+A column that references another table file of the same module (e.g. `events.phase_id -> event_phases.id`,
+both in `event`) is **not** declared with `.references()`: drizzle-kit loads each table file alone, a
+hand-written migration is the way the FK reaches the database, as in `drizzle/0003_events-phase-fk.sql`.
+References to another **module** stay plain `uuid` columns with no database FK (data-model.md). The FK
+never appears in the schema or in a snapshot, so:
+
+1. Write it with `drizzle-kit generate --custom` and keep deletions safe: `ON DELETE RESTRICT`,
+   `ON UPDATE NO ACTION` (`events.phase_id -> event_phases.id`); the owning domain maps the resulting
+   `23503` to its 409 exception.
+2. The custom migration's snapshot equals the previous one; keep it that way.
+3. Never run `db:push` against a migrated database: push derives its diff from the files, so it would
+   silently drop the FK and its index. Migrations own the database state.
 
 ## Table conventions
 
@@ -43,8 +62,8 @@ pnpm --filter @hr-event/api db:studio       # inspect (local only)
 ## Querying
 
 - SQL-like builder only (`select/insert/update/delete`), never the relational `db.query` API.
-- Always bound lists: `limit`/`offset` from `PaginationService`. Order by an indexed column and add a
-  deterministic tiebreaker when the sort key can repeat.
+- Always bound lists: `limit`/`offset` from `PaginationService`, or a module's own hard cap (see
+  http-routing.md). Order by an indexed column and add a deterministic tiebreaker when the sort key can repeat.
 - Parameters are bound by the builder; never concatenate user input into `sql` templates.
 - `count()` and the page query run in `Promise.all`.
 - `returning()` after `insert/update` instead of a second read.

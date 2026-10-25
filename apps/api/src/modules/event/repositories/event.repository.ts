@@ -13,6 +13,7 @@ import type {
     IEventListOptions,
     IEventRepository,
 } from '@modules/event/interfaces/event.repository.interface';
+import { EventSearchUtil } from '@modules/event/utils/event.search.util';
 import { eventTable } from '@modules/event/tables/event.table';
 
 @Injectable()
@@ -20,6 +21,7 @@ export class EventRepository implements IEventRepository {
     constructor(
         private readonly databaseService: DatabaseService,
         private readonly paginationService: PaginationService,
+        private readonly eventSearchUtil: EventSearchUtil,
     ) {}
 
     async findWithPaginationOffsetByStaff(
@@ -34,7 +36,8 @@ export class EventRepository implements IEventRepository {
             filters.push(eq(eventTable.phaseId, phaseId));
         }
         if (search) {
-            filters.push(ilike(eventTable.name, `%${search}%`));
+            const pattern = this.eventSearchUtil.containsPattern(search);
+            filters.push(ilike(eventTable.name, pattern));
         }
         const where = filters.length ? and(...filters) : undefined;
         const client = this.databaseService.client;

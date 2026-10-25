@@ -48,7 +48,7 @@ export class EventDomain {
         dto: EventCreateRequestDto,
         createdBy: string | null,
     ): Promise<IEvent> {
-        if (dto.endsAt <= dto.startsAt) {
+        if (dto.endsAt < dto.startsAt) {
             throw new EventInvalidDatesException();
         }
         const phase = await this.eventPhaseRepository.findOneById(dto.phaseId);
@@ -76,7 +76,7 @@ export class EventDomain {
         }
         const startsAt = dto.startsAt ?? current.startsAt;
         const endsAt = dto.endsAt ?? current.endsAt;
-        if (endsAt <= startsAt) {
+        if (endsAt < startsAt) {
             throw new EventInvalidDatesException();
         }
         if (dto.phaseId !== undefined) {

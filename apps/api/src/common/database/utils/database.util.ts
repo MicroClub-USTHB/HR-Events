@@ -5,12 +5,18 @@ const ForeignKeyViolationCode = '23503';
 
 @Injectable()
 export class DatabaseUtil {
-    private byPgCode(error: unknown, code: string): boolean {
-        return (
-            typeof error === 'object' &&
-            error !== null &&
-            'code' in error &&
-            error.code === code
+    private byPgCode(error: unknown, code: string, depth = 2): boolean {
+        if (typeof error !== 'object' || error === null || depth === 0) {
+            return false;
+        }
+        if ('code' in error && error.code === code) {
+            return true;
+        }
+
+        return this.byPgCode(
+            (error as { cause?: unknown }).cause,
+            code,
+            depth - 1,
         );
     }
 

@@ -3,9 +3,11 @@ import { AppUnknownException } from '@app/exceptions/app.unknown.exception';
 import type { EventPhaseRepository } from '@modules/event/repositories/event.phase.repository';
 import { DatabaseUtil } from '@common/database/utils/database.util';
 import { EventPhaseInUseException } from '@modules/event/exceptions/event.phase.in-use.exception';
+import { EventPhaseListFullException } from '@modules/event/exceptions/event.phase.list-full.exception';
 import { EventPhaseNameTakenException } from '@modules/event/exceptions/event.phase.name-taken.exception';
 import { EventPhaseNotFoundException } from '@modules/event/exceptions/event.phase.not-found.exception';
 import { EventPhaseReorderInvalidException } from '@modules/event/exceptions/event.phase.reorder-invalid.exception';
+import { EventPhaseListMaxLength } from '@modules/event/constants/event.phase.constant';
 import type { IEventPhase } from '@modules/event/interfaces/event.phase.interface';
 import type { EventPhaseCreateRequestDto } from '@modules/event/dtos/request/event.phase.create.request.dto';
 import type { EventPhaseReorderRequestDto } from '@modules/event/dtos/request/event.phase.reorder.request.dto';
@@ -29,7 +31,6 @@ const secondPhase: IEventPhase = {
 describe('EventPhaseDomain', () => {
     const eventPhaseRepository = {
         findOrderedByStaff: vi.fn(),
-        findNextPosition: vi.fn(),
         findOneById: vi.fn(),
         create: vi.fn(),
         updateNameById: vi.fn(),
@@ -59,26 +60,22 @@ describe('EventPhaseDomain', () => {
     });
 
     describe('create', () => {
-        it('appends the phase after the current last position', async () => {
-            eventPhaseRepository.findNextPosition.mockResolvedValue(3);
+        it('creates the phase through the repository', async () => {
             eventPhaseRepository.create.mockResolvedValue({
                 ...phase,
                 name: 'Departures',
-                position: 3,
             });
 
-            const dto = { name: 'Departures' };
-            const result = await domain.create(dto);
+            const result = await domain.create({ name: 'Departures' });
 
-            expect(result.position).toBe(3);
+            expect(result.name).toBe('Departures');
             expect(eventPhaseRepository.create).toHaveBeenCalledWith(
                 'Departures',
-                3,
+                EventPhaseListMaxLength,
             );
         });
 
         it('maps a unique violation to EventPhaseNameTakenException', async () => {
-            eventPhaseRepository.findNextPosition.mockResolvedValue(1);
             eventPhaseRepository.create.mockRejectedValue({ code: '23505' });
 
             await expect(
@@ -86,8 +83,26 @@ describe('EventPhaseDomain', () => {
             ).rejects.toBeInstanceOf(EventPhaseNameTakenException);
         });
 
+        it('maps a wrapped unique violation to EventPhaseNameTakenException', async () => {
+            eventPhaseRepository.create.mockRejectedValue({
+                code: 'ERR',
+                cause: { code: '23505' },
+            });
+
+            await expect(
+                domain.create({ name: 'Applications' }),
+            ).rejects.toBeInstanceOf(EventPhaseNameTakenException);
+        });
+
+        it('throws EventPhaseListFullException when the repository reports the list is full', async () => {
+            eventPhaseRepository.create.mockResolvedValue(null);
+
+            await expect(
+                domain.create({ name: 'Applications' }),
+            ).rejects.toBeInstanceOf(EventPhaseListFullException);
+        });
+
         it('wraps every other repository error in AppUnknownException', async () => {
-            eventPhaseRepository.findNextPosition.mockResolvedValue(1);
             eventPhaseRepository.create.mockRejectedValue(new Error('boom'));
 
             await expect(
@@ -210,6 +225,17 @@ describe('EventPhaseDomain', () => {
         it('maps a foreign key violation to EventPhaseInUseException', async () => {
             eventPhaseRepository.deleteOneById.mockRejectedValue({
                 code: '23503',
+            });
+
+            await expect(domain.deleteOneById(phase.id)).rejects.toBeInstanceOf(
+                EventPhaseInUseException,
+            );
+        });
+
+        it('maps a wrapped foreign key violation to EventPhaseInUseException', async () => {
+            eventPhaseRepository.deleteOneById.mockRejectedValue({
+                code: 'ERR',
+                cause: { code: '23503' },
             });
 
             await expect(domain.deleteOneById(phase.id)).rejects.toBeInstanceOf(

@@ -121,12 +121,13 @@ describe('EventDomain', () => {
             expect(eventRepository.create).not.toHaveBeenCalled();
         });
 
-        it('rejects an event that ends exactly when it starts', async () => {
+        it('accepts an event that ends exactly when it starts', async () => {
             const dto = { ...createDto, endsAt: createDto.startsAt };
+            eventPhaseRepository.findOneById.mockResolvedValue({ id: phaseId });
+            eventRepository.create.mockResolvedValue(event);
 
-            await expect(domain.create(dto, null)).rejects.toBeInstanceOf(
-                EventInvalidDatesException,
-            );
+            await expect(domain.create(dto, null)).resolves.toBe(event);
+            expect(eventRepository.create).toHaveBeenCalledWith(dto, null);
         });
 
         it('rejects a create for a phase that does not exist', async () => {
@@ -212,6 +213,26 @@ describe('EventDomain', () => {
                 }),
             ).rejects.toBeInstanceOf(EventInvalidDatesException);
             expect(eventRepository.updateById).not.toHaveBeenCalled();
+        });
+
+        it('accepts a partial update that sets the end at the current start', async () => {
+            const updated = { ...event, endsAt: event.startsAt };
+            eventRepository.findOneById.mockResolvedValue(event);
+            eventRepository.updateById.mockResolvedValue(updated);
+
+            await expect(
+                domain.update(event.id, { endsAt: event.startsAt }),
+            ).resolves.toBe(updated);
+        });
+
+        it('accepts a partial update that sets the start at the current end', async () => {
+            const updated = { ...event, startsAt: event.endsAt };
+            eventRepository.findOneById.mockResolvedValue(event);
+            eventRepository.updateById.mockResolvedValue(updated);
+
+            await expect(
+                domain.update(event.id, { startsAt: event.endsAt }),
+            ).resolves.toBe(updated);
         });
 
         it('accepts a phase change only when the phase exists', async () => {

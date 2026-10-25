@@ -1,9 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { DatabaseUtil } from '@common/database/utils/database.util';
 import { AppUnknownException } from '@app/exceptions/app.unknown.exception';
+import { EventPhaseListMaxLength } from '@modules/event/constants/event.phase.constant';
 import type { EventPhaseCreateRequestDto } from '@modules/event/dtos/request/event.phase.create.request.dto';
 import type { EventPhaseReorderRequestDto } from '@modules/event/dtos/request/event.phase.reorder.request.dto';
 import { EventPhaseInUseException } from '@modules/event/exceptions/event.phase.in-use.exception';
+import { EventPhaseListFullException } from '@modules/event/exceptions/event.phase.list-full.exception';
 import { EventPhaseNameTakenException } from '@modules/event/exceptions/event.phase.name-taken.exception';
 import { EventPhaseNotFoundException } from '@modules/event/exceptions/event.phase.not-found.exception';
 import { EventPhaseReorderInvalidException } from '@modules/event/exceptions/event.phase.reorder-invalid.exception';
@@ -53,16 +55,23 @@ export class EventPhaseDomain {
     }
 
     async create(dto: EventPhaseCreateRequestDto): Promise<IEventPhase> {
-        const position = await this.eventPhaseRepository.findNextPosition();
-
+        let created: IEventPhase | null = null;
         try {
-            return await this.eventPhaseRepository.create(dto.name, position);
+            created = await this.eventPhaseRepository.create(
+                dto.name,
+                EventPhaseListMaxLength,
+            );
         } catch (error) {
             if (this.databaseUtil.isUniqueViolation(error)) {
                 throw new EventPhaseNameTakenException();
             }
             throw new AppUnknownException(error);
         }
+        if (!created) {
+            throw new EventPhaseListFullException();
+        }
+
+        return created;
     }
 
     async rename(
