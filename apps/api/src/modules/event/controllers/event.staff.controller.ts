@@ -10,6 +10,7 @@ import type {
 } from '@common/response/interfaces/response.interface';
 import { DashboardEventPermissions } from '@modules/auth/constants/auth.constant';
 import {
+    CurrentDiscordId,
     RequireAnyPermission,
     RequirePermission,
 } from '@modules/auth/decorators/auth.permission.decorator';
@@ -57,12 +58,13 @@ export class EventStaffController {
     @RequirePermission('events.create')
     async create(
         @Body({ schema: EventCreateRequestSchema }) body: EventCreateRequestDto,
+        @CurrentDiscordId() discordId: string,
     ): Promise<IResponseReturn<EventDto>> {
-        // TODO(auth): pass the authenticated user id once the permission guard lands (issue 03).
-        return this.eventHttpService.create(body, null);
+        return this.eventHttpService.create(body, discordId);
     }
 
     @Put('/update/:id')
+    @RequirePermission('events.create')
     async update(
         @Param({ schema: EventGetRequestSchema }) params: EventGetRequestDto,
         @Body({ schema: EventUpdateRequestSchema }) body: EventUpdateRequestDto,
@@ -71,6 +73,7 @@ export class EventStaffController {
     }
 
     @Post('/archive/:id')
+    @RequirePermission('events.create')
     async archive(
         @Param({ schema: EventGetRequestSchema }) params: EventGetRequestDto,
     ): Promise<IResponseReturn<EventDto>> {
@@ -85,11 +88,13 @@ export class EventPhaseStaffController {
     ) {}
 
     @Get('/list')
+    @RequireAnyPermission([...DashboardEventPermissions])
     async list(): Promise<IResponseReturn<EventPhaseDto[]>> {
         return this.eventPhaseHttpService.getListByStaff();
     }
 
     @Post('/create')
+    @RequirePermission('events.create')
     async create(
         @Body({ schema: EventPhaseCreateRequestSchema })
         body: EventPhaseCreateRequestDto,
@@ -98,6 +103,7 @@ export class EventPhaseStaffController {
     }
 
     @Put('/update/:id')
+    @RequirePermission('events.create')
     async update(
         @Param({ schema: EventPhaseGetRequestSchema })
         params: EventPhaseGetRequestDto,
@@ -108,6 +114,7 @@ export class EventPhaseStaffController {
     }
 
     @Put('/reorder')
+    @RequirePermission('events.create')
     async reorder(
         @Body({ schema: EventPhaseReorderRequestSchema })
         body: EventPhaseReorderRequestDto,
@@ -116,6 +123,7 @@ export class EventPhaseStaffController {
     }
 
     @Delete('/delete/:id')
+    @RequirePermission('events.create')
     async delete(
         @Param({ schema: EventPhaseGetRequestSchema })
         params: EventPhaseGetRequestDto,
