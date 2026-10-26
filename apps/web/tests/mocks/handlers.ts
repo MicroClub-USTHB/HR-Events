@@ -10,9 +10,8 @@ export const eventDto: EventDto = {
   endsAt: '2026-11-01T18:00:00.000Z',
   location: 'USTHB',
   description: '',
-  isTeamBased: true,
-  discordInviteUrl: null,
-  registrationStatus: 'open',
+  phaseId: null,
+  createdBy: null,
   archivedAt: null,
 }
 

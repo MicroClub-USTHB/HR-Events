@@ -13,7 +13,6 @@ const columns = column.columns([
     header: 'Starts',
     cell: (info) => info.getValue().toLocaleString(),
   }),
-  column.accessor('registrationStatus', { header: 'Registration' }),
 ])
 
 export function EventsTable({ events }: { events: Array<HrEvent> }) {

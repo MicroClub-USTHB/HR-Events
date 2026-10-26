@@ -38,7 +38,9 @@ Action-in-path (`/list`, `/get/:id`, `/create`) mirrors ack. One controller file
 
 `PaginationOffsetQuerySchema` gives `page` (>=1, default 1) and `pageSize` (1..100, default 20).
 `PaginationService.offset(query)` returns `{ page, pageSize, limit, offset }`; the repository returns
-`toResponse(data, total, { page, pageSize })`. Never return an unbounded list.
+`toResponse(data, total, { page, pageSize })`. Never return an unbounded list. The one exception:
+`/v1/staff/event-phase/list` is unpaginated because the club-wide phase list is capped
+(`EventPhaseListMaxLength`); creating a phase past the cap answers `409`.
 
 ## Adding an endpoint (checklist)
 
