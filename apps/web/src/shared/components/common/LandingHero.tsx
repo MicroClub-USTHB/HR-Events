@@ -1,17 +1,21 @@
 import { Link } from '@tanstack/react-router'
 import { ArrowRight } from 'lucide-react'
+import { MagneticFilings } from './MagneticFilings'
 import { buttonVariants } from '@/shared/components/ui/mc-button'
 import { cn } from '@/shared/lib/utils'
 
 export function LandingHero() {
   return (
-    <section className="relative mx-auto flex min-h-[calc(100dvh-10rem)] max-w-4xl flex-col items-center justify-center gap-6 px-4 py-16 text-center">
+    <section className="relative mx-auto flex min-h-[calc(100dvh-10rem)] max-w-6xl flex-col items-center justify-center gap-6 px-4 py-16 text-center">
+      <MagneticFilings />
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(50%_45%_at_50%_40%,color-mix(in_srgb,var(--primary)_16%,transparent),transparent_70%)]"
       />
-      <h1 className="header-md animate-rise text-balance font-extrabold text-foreground sm:header-lg lg:header-xl">
-        Run every Micro Club event, from first idea to last check-in.
+      <h1 className="header-md animate-rise text-balance bg-linear-to-br from-foreground to-primary bg-clip-text font-extrabold tracking-tighter text-transparent lg:header-xl lg:tracking-tighter">
+        Run every Micro Club event,
+        <br />
+        from first idea to last check-in.
       </h1>
       <p className="paragraph-md sm:paragraph-lg max-w-[56ch] animate-rise text-foreground/75 [animation-delay:90ms]">
         Open registrations, review applications, email the people you accept and
