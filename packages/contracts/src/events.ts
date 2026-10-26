@@ -17,7 +17,7 @@ export interface CreateEventDto {
   location: string
   startsAt: string
   endsAt: string
-  phaseId: string
+  phaseId?: string
 }
 
 export type UpdateEventDto = Partial<CreateEventDto>

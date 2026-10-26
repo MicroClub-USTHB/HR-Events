@@ -130,6 +130,19 @@ describe('EventDomain', () => {
             expect(eventRepository.create).toHaveBeenCalledWith(dto, null);
         });
 
+        it('creates an event without a phase and skips the phase lookup', async () => {
+            const { phaseId: _omitted, ...withoutPhase } = createDto;
+            eventRepository.create.mockResolvedValue({
+                ...event,
+                phaseId: null,
+            });
+
+            await expect(
+                domain.create(withoutPhase, null),
+            ).resolves.toMatchObject({ phaseId: null });
+            expect(eventPhaseRepository.findOneById).not.toHaveBeenCalled();
+        });
+
         it('rejects a create for a phase that does not exist', async () => {
             eventPhaseRepository.findOneById.mockResolvedValue(null);
 

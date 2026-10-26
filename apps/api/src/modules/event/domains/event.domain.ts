@@ -51,9 +51,13 @@ export class EventDomain {
         if (dto.endsAt < dto.startsAt) {
             throw new EventInvalidDatesException();
         }
-        const phase = await this.eventPhaseRepository.findOneById(dto.phaseId);
-        if (!phase) {
-            throw new EventPhaseNotFoundException();
+        if (dto.phaseId !== undefined) {
+            const phase = await this.eventPhaseRepository.findOneById(
+                dto.phaseId,
+            );
+            if (!phase) {
+                throw new EventPhaseNotFoundException();
+            }
         }
 
         try {

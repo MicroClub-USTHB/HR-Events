@@ -20,7 +20,7 @@ export interface CreateEventInput {
   endsAt: Date
   location: string
   description: string
-  phaseId: string
+  phaseId?: string
 }
 
 export interface EventFilters {

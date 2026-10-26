@@ -39,9 +39,11 @@ describe('EventCreateRequestSchema', () => {
         ).toThrow();
     });
 
-    it('rejects a missing phaseId', () => {
+    it('accepts a body without a phaseId', () => {
         const { phaseId: _omitted, ...withoutPhase } = validBody;
-        expect(() => EventCreateRequestSchema.parse(withoutPhase)).toThrow();
+        expect(
+            EventCreateRequestSchema.parse(withoutPhase).phaseId,
+        ).toBeUndefined();
     });
 
     it('rejects a phaseId that is not a uuid', () => {

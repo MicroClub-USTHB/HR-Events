@@ -61,6 +61,23 @@ describe('EventRepository', () => {
         });
     });
 
+    it('stores a null phase when the event is created without one', async () => {
+        await withIsolatedDatabase(async database => {
+            const repository = buildRepository(database);
+            const { phaseId: _omitted, ...withoutPhase } = buildDto(
+                'no phase yet',
+                '2026-03-01T10:00:00.000Z',
+                '',
+            );
+            const created = await repository.create(withoutPhase, null);
+
+            expect(created.phaseId).toBeNull();
+            expect(
+                (await repository.findOneById(created.id))?.phaseId,
+            ).toBeNull();
+        });
+    });
+
     it('returns null when the event does not exist', async () => {
         await withIsolatedDatabase(async database => {
             const repository = buildRepository(database);
