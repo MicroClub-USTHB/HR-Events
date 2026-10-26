@@ -29,7 +29,7 @@ Permission shorthand (names from MCID): **create** = `events.create`, **read** =
 | --- | --- | --- |
 | `GET /v1/staff/event/list` | any | list events (filters: phase, archived, search) |
 | `GET /v1/staff/event/get/:id` | any | one event |
-| `POST /v1/staff/event/create` | create | create (name, dates, location, description, phase) |
+| `POST /v1/staff/event/create` | create | create (name, dates, location, description, phase; `phaseId` is required, so create the phases first) |
 | `PUT /v1/staff/event/update/:id` | create | edit, including the current phase |
 | `POST /v1/staff/event/archive/:id` | create | archive |
 | `GET /v1/staff/event-phase/list` | any | the phase list, ordered by `position` (unpaginated club-wide list capped at 100 phases; `409` on the 101st create) |
