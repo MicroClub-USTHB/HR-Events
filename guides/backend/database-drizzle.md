@@ -2,13 +2,13 @@
 
 ## Where things live
 
-| Concern | Place |
-| --- | --- |
+| Concern           | Place                                                                              |
+| ----------------- | ---------------------------------------------------------------------------------- |
 | Table definitions | `src/modules/<f>/tables/<f>.table.ts` (`pgTable`), one table file per module table |
-| Pool + client | `src/common/database/services/database.service.ts` (the only holder) |
-| Migrations | `apps/api/drizzle/*.sql`, generated, **committed** |
-| Config | `apps/api/drizzle.config.ts`; schema glob `./src/modules/*/tables/*.table.ts` |
-| Connection string | `DATABASE_URL` (validated by `AppEnvSchema`) |
+| Pool + client     | `src/common/database/services/database.service.ts` (the only holder)               |
+| Migrations        | `apps/api/drizzle/*.sql`, generated, **committed**                                 |
+| Config            | `apps/api/drizzle.config.ts`; schema glob `./src/modules/*/tables/*.table.ts`      |
+| Connection string | `DATABASE_URL` (validated by `AppEnvSchema`)                                       |
 
 ## Workflow
 
@@ -25,6 +25,21 @@ pnpm --filter @hr-event/api db:studio       # inspect (local only)
   environments by an AI agent.
 - Name migrations: `pnpm exec drizzle-kit generate --name <what-changed>` (kebab-case).
 
+## Seeding
+
+Default rows (the person types today) ship as Drizzle seed scripts under `src/migration/`, run by a script and
+never at boot:
+
+```bash
+pnpm --filter @hr-event/api db:seed   # builds, then runs apps/api/scripts/db-seed.mjs (needs DATABASE_URL)
+```
+
+- The seed function (`src/migration/<name>.util.ts`) takes an `IDatabaseClient` and only touches tables; the
+  runner (`apps/api/scripts/db-seed.mjs`) owns the pool, the connection string and the process output.
+- Seeds are idempotent: insert with `onConflictDoNothing` on the unique key, so a second run changes nothing
+  (`test-int/migration/` proves it).
+- Never seed at application boot; seeding is an explicit operator step.
+
 ## Table conventions
 
 - Table name: plural `snake_case` (`events`); TS symbol `eventTable`; columns `snake_case` in the DB, camelCase in TS.
@@ -35,7 +50,7 @@ pnpm --filter @hr-event/api db:studio       # inspect (local only)
 - Timestamps are `withTimezone: true`. Money/precision-sensitive values use `numeric`, never float.
 - Archival: nullable `archived_at`. Real deletes only when the spec says data must be erased (retention).
 - Status columns: `text` typed with `$type<EnumX>()`, defaults via `sql\`'draft'\``. A table file imports
-  **only** `drizzle-orm/*` at runtime (type-only imports of enums are fine): drizzle-kit loads the file alone.
+**only** `drizzle-orm/*` at runtime (type-only imports of enums are fine): drizzle-kit loads the file alone.
 - Add indexes in the same migration as the query that needs them; unique constraints in the table, not just in code.
 - Idempotency is a schema concern: the spec requires a **unique key** for outbox entries, email sends and
   ingested submissions (`mcid_submission_id`). Use unique indexes, then `onConflictDoNothing`.
