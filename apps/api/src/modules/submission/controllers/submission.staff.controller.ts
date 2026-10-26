@@ -8,6 +8,7 @@ import type {
     IResponsePaginationReturn,
     IResponseReturn,
 } from '@common/response/interfaces/response.interface';
+import { RequirePermission } from '@modules/auth/decorators/auth.permission.decorator';
 import type { SubmissionDto } from '@modules/submission/dtos/submission.dto';
 import { SubmissionCreateRequestSchema } from '@modules/submission/dtos/request/submission.create.request.dto';
 import type { SubmissionCreateRequestDto } from '@modules/submission/dtos/request/submission.create.request.dto';
@@ -24,6 +25,7 @@ export class SubmissionStaffController {
     ) {}
 
     @Get('/list')
+    @RequirePermission('events.responses.read')
     async list(
         @Query({ schema: SubmissionStaffListRequestSchema })
         query: SubmissionStaffListRequestDto,
@@ -32,6 +34,7 @@ export class SubmissionStaffController {
     }
 
     @Get('/get/:id')
+    @RequirePermission('events.responses.read')
     async get(
         @Param({ schema: SubmissionGetRequestSchema })
         params: SubmissionGetRequestDto,
@@ -40,6 +43,7 @@ export class SubmissionStaffController {
     }
 
     @Post('/create')
+    @RequirePermission('events.create')
     async create(
         @Body({ schema: SubmissionCreateRequestSchema })
         body: SubmissionCreateRequestDto,

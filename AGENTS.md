@@ -22,7 +22,7 @@ pnpm + Turborepo monorepo. Remote: https://github.com/MicroClub-USTHB/HR-Events.
    ([guides/backend/security.md](guides/backend/security.md)).
 7. **Never edit** generated or protected files: `routeTree.gen.ts`, `pnpm-lock.yaml`, `docs/`, `.claude/hooks`, `.claude/settings.json`, `.intent/`,
    `.githooks/`, the checker scripts, `.oxlintrc.json`. Never disable a rule or check to get green.
-8. **Finish clean**: `pnpm check` (= `check:ai`, `format:check`, `turbo run lint typecheck test build`). Report failures honestly.
+8. **Finish clean**: `pnpm check` (= `check:ai`, `format:check`, `turbo run lint typecheck test test:int build`). Report failures honestly.
 9. **Commits and PRs: no Co-Authored-By or "generated with" attribution; never commit or push unless asked**
    ([guides/general/git-and-commits.md](guides/general/git-and-commits.md)).
 
@@ -62,7 +62,22 @@ pnpm exec intent list   # TanStack skills (run from the repo root)
 | api | `NODE_ENV` | `development` (`development` / `test` / `production`) |
 | api | `PORT` | `4000` |
 | api | `DATABASE_URL` | `postgres://postgres:postgres@localhost:5432/hr_events` (required) |
+| api | `DATABASE_URL_TEST` | `postgres://postgres:postgres@localhost:5432/hr_events_test` (integration tests only; must end in `_test`) |
 | api | `WEB_ORIGIN` | `http://localhost:3000` (CORS) |
+| api | `MCID_BASE_URL` | `http://localhost:3001` |
+| api | `MCID_API_KEY` | `dev_mcid_api_key` |
+| api | `MCID_PROJECT_ID` | `dev_mcid_project_id` |
+| api | `MCID_SERVER_ID` | `dev_mcid_server_id` |
+| api | `MCID_REDIRECT_URI` | `http://localhost:4000/v1/public/auth/callback` |
+| api | `SECRETS_ENCRYPTION_KEY` | `0123456789abcdef...` (64 hex characters) |
+| api | `WORKERS_ENABLED` | `true` (`true` / `false`) |
+| api | `QUEUE_INTERVAL_SECONDS` | `10` |
+| api | `PULL_INTERVAL_SECONDS` | `60` |
+| api | `EMAIL_PROVIDER` | `log` (`log` / `gmail`) |
+| api | `SESSION_SECRET` | `dev_session_secret_0123456789...` (64 hex characters / min 32 chars) |
+| api | `SESSION_TTL_SECONDS` | `604800` (7 days) |
+| api | `PERMISSION_CACHE_TTL_SECONDS` | `60` |
+| api | `WEB_LOGIN_REDIRECT` | `http://localhost:3000/dashboard` |
 
 Copy each `.env.example` to `.env` (gitignored). Adding a variable: [guides/backend/config-env.md](guides/backend/config-env.md). Server secrets never use the `VITE_` prefix.
 MCID credentials (project API key, inbound-webhook signing secret) are not wired yet; they belong to the API only, one set per environment.
@@ -87,8 +102,7 @@ Details and how to change any of it without contradictions: [guides/general/ai-w
 - Table is **v9** (`useTable`, `tableFeatures`); web tests stub `@tanstack/react-start/server` (no Start request context in unit tests).
 - `@hr-event/contracts` is compiled: rebuild it (`pnpm --filter @hr-event/contracts build`) after changing it; turbo does this before dependents.
 - Nothing under `dashboard/` ships without the auth guard (`routes/dashboard/route.tsx`; add every new area to `route-access.ts`).
-  The API's auth (#4) is not built yet, so it stays default-deny and `/auth/me` answers 404 until then.
-- No ESLint (oxlint instead), no Playwright yet. No Dockerfile or DB container: you need a local PostgreSQL to run the API.
+- No ESLint (oxlint instead), no Playwright yet. PostgreSQL runs via `docker compose up -d` (or bring your own).
 - Differences from MCID: Nest 12 (ESM, SWC, Vitest, oxlint) vs Nest 11 (CJS, Jest, ESLint).
 
 ## Deployment and next steps

@@ -1,4 +1,4 @@
-// Wire shape of the signed-in staff member (GET /v1/staff/auth/me). The permission names are defined in MCID.
+// The six event permissions HR Events recognises. The names are defined in MCID.
 export const EVENT_PERMISSIONS = [
   'events.create',
   'events.responses.read',
@@ -10,8 +10,13 @@ export const EVENT_PERMISSIONS = [
 
 export type EventPermission = (typeof EVENT_PERMISSIONS)[number]
 
-export interface MeDto {
+/**
+ * Response payload for GET /v1/staff/auth/me.
+ * `permissions` is everything MCID returned; the web keeps only the EVENT_PERMISSIONS.
+ * @public
+ */
+export interface IAuthMeResponse {
   discordId: string
   displayName: string
-  permissions: EventPermission[]
+  permissions: string[]
 }

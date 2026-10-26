@@ -8,6 +8,11 @@ import type {
     IResponsePaginationReturn,
     IResponseReturn,
 } from '@common/response/interfaces/response.interface';
+import { DashboardEventPermissions } from '@modules/auth/constants/auth.constant';
+import {
+    RequireAnyPermission,
+    RequirePermission,
+} from '@modules/auth/decorators/auth.permission.decorator';
 import type { WorkflowDto } from '@modules/workflow/dtos/workflow.dto';
 import { WorkflowCreateRequestSchema } from '@modules/workflow/dtos/request/workflow.create.request.dto';
 import type { WorkflowCreateRequestDto } from '@modules/workflow/dtos/request/workflow.create.request.dto';
@@ -22,6 +27,7 @@ export class WorkflowStaffController {
     constructor(private readonly workflowHttpService: WorkflowHttpService) {}
 
     @Get('/list')
+    @RequireAnyPermission([...DashboardEventPermissions])
     async list(
         @Query({ schema: WorkflowStaffListRequestSchema })
         query: WorkflowStaffListRequestDto,
@@ -30,6 +36,7 @@ export class WorkflowStaffController {
     }
 
     @Get('/get/:id')
+    @RequireAnyPermission([...DashboardEventPermissions])
     async get(
         @Param({ schema: WorkflowGetRequestSchema })
         params: WorkflowGetRequestDto,
@@ -38,6 +45,7 @@ export class WorkflowStaffController {
     }
 
     @Post('/create')
+    @RequirePermission('events.create')
     async create(
         @Body({ schema: WorkflowCreateRequestSchema })
         body: WorkflowCreateRequestDto,

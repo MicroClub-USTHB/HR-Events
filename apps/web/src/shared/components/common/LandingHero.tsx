@@ -28,9 +28,6 @@ export function LandingHero() {
           Sign in with Micro Club
           <ArrowRight className="size-4" aria-hidden="true" />
         </Link>
-        <p className="paragraph-sm text-foreground/75">
-          For club staff only. Participants never need an account.
-        </p>
       </div>
     </section>
   )

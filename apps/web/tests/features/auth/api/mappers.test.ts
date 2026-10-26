@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { MeDto } from '@hr-event/contracts'
+import type { IAuthMeResponse } from '@hr-event/contracts'
 import { toCurrentUser } from '@/features/auth/api/mappers'
 import { meDto } from '../../../mocks/handlers'
 
@@ -21,7 +21,7 @@ describe('auth mappers', () => {
     const dto = {
       ...meDto,
       permissions: ['events.checkin', 'admin.everything'],
-    } as unknown as MeDto
+    } as unknown as IAuthMeResponse
 
     expect(toCurrentUser(dto).permissions).toEqual(['events.checkin'])
   })

@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw'
-import type { EventDto, MeDto } from '@hr-event/contracts'
+import type { EventDto, IAuthMeResponse } from '@hr-event/contracts'
 
 export const apiUrl = 'http://localhost:4000'
 
@@ -22,7 +22,7 @@ export const eventDto: EventDto = {
   archivedAt: null,
 }
 
-export const meDto: MeDto = {
+export const meDto: IAuthMeResponse = {
   discordId: '123456789012345678',
   displayName: 'Sara B.',
   permissions: ['events.create', 'events.responses.read', 'events.email.send'],
