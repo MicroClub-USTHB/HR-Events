@@ -278,6 +278,17 @@ describe('EventDomain', () => {
                 expect.objectContaining({ name: 'New name' }),
             );
         });
+
+        it('keeps the description when the patch omits it', async () => {
+            eventRepository.findOneById.mockResolvedValue(event);
+            eventRepository.updateById.mockResolvedValue(event);
+
+            await domain.update(event.id, { name: 'New name' });
+
+            const data = eventRepository.updateById.mock.calls[0][1];
+            expect(data.description).toBeUndefined();
+            expect(data.phaseId).toBeUndefined();
+        });
     });
 
     describe('archive', () => {

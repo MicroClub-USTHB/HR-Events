@@ -145,4 +145,56 @@ describe('EventRepository', () => {
             expect(all.total).toBe(2);
         });
     });
+
+    it('matches a percent sign in the search literally', async () => {
+        await withIsolatedDatabase(async database => {
+            const phaseId = await buildPhase(database);
+            const repository = buildRepository(database);
+            const pagination = new PaginationService();
+            await repository.create(
+                buildDto('100% milestone', '2026-03-01T10:00:00.000Z', phaseId),
+                null,
+            );
+            await repository.create(
+                buildDto('100 milestone', '2026-03-02T10:00:00.000Z', phaseId),
+                null,
+            );
+
+            const page = await repository.findWithPaginationOffsetByStaff(
+                pagination.offset({ page: 1, pageSize: 10 }),
+                { includeArchived: false, search: '%' },
+            );
+            expect(page.data.map(event => event.name)).toEqual([
+                '100% milestone',
+            ]);
+            expect(page.total).toBe(1);
+        });
+    });
+
+    it('keeps the stored description when an update does not send one', async () => {
+        await withIsolatedDatabase(async database => {
+            const phaseId = await buildPhase(database);
+            const repository = buildRepository(database);
+            const created = await repository.create(
+                {
+                    ...buildDto(
+                        'launch party',
+                        '2026-03-01T10:00:00.000Z',
+                        phaseId,
+                    ),
+                    description: 'original story',
+                },
+                null,
+            );
+
+            const updated = await repository.updateById(created.id, {
+                name: 'renamed',
+            });
+
+            expect(updated).toMatchObject({
+                name: 'renamed',
+                description: 'original story',
+            });
+        });
+    });
 });

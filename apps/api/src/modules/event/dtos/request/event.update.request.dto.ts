@@ -5,7 +5,12 @@ import { EventCreateRequestSchema } from '@modules/event/dtos/request/event.crea
  * Validates the optional patch fields of one event.
  * @public
  */
-export const EventUpdateRequestSchema = EventCreateRequestSchema.partial();
+export const EventUpdateRequestSchema =
+    EventCreateRequestSchema.partial().extend({
+        description: EventCreateRequestSchema.shape.description
+            .removeDefault()
+            .optional(),
+    });
 
 /**
  * Patch fields of one event; missing fields stay untouched.
