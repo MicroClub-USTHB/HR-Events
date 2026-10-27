@@ -15,3 +15,9 @@ export const EventLocationMaxLength = 200;
  * @public
  */
 export const EventDescriptionMaxLength = 4000;
+
+/**
+ * Longest event search term accepted.
+ * @public
+ */
+export const EventSearchMaxLength = 120;

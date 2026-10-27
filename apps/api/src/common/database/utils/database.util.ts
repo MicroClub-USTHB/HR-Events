@@ -1,24 +1,30 @@
 import { Injectable } from '@nestjs/common';
 
 const UniqueViolationCode = '23505';
+const ForeignKeyViolationCode = '23503';
 
 @Injectable()
 export class DatabaseUtil {
-    private static readCode(error: unknown): unknown {
-        if (typeof error !== 'object' || error === null) {
-            return undefined;
+    private byPgCode(error: unknown, code: string, depth = 2): boolean {
+        if (typeof error !== 'object' || error === null || depth === 0) {
+            return false;
         }
-        if ('code' in error) {
-            return error.code;
-        }
-        if ('cause' in error) {
-            return DatabaseUtil.readCode(error.cause);
+        if ('code' in error && error.code === code) {
+            return true;
         }
 
-        return undefined;
+        return this.byPgCode(
+            (error as { cause?: unknown }).cause,
+            code,
+            depth - 1,
+        );
     }
 
     isUniqueViolation(error: unknown): boolean {
-        return DatabaseUtil.readCode(error) === UniqueViolationCode;
+        return this.byPgCode(error, UniqueViolationCode);
+    }
+
+    isForeignKeyViolation(error: unknown): boolean {
+        return this.byPgCode(error, ForeignKeyViolationCode);
     }
 }

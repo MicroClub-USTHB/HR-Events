@@ -19,13 +19,17 @@ import { PersonStaffController } from '@modules/person/controllers/person.staff.
 import { PersonHttpModule } from '@modules/person/person.http.module';
 import { TeamStaffController } from '@modules/team/controllers/team.staff.controller';
 import { TeamHttpModule } from '@modules/team/team.http.module';
-import { EventStaffController } from '@modules/event/controllers/event.staff.controller';
+import {
+    EventPhaseStaffController,
+    EventStaffController,
+} from '@modules/event/controllers/event.staff.controller';
 import { EventHttpModule } from '@modules/event/event.http.module';
 
 @Module({
     controllers: [
         AuthStaffController,
         EventStaffController,
+        EventPhaseStaffController,
         TeamStaffController,
         PersonStaffController,
         WorkflowStaffController,

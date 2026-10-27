@@ -23,10 +23,10 @@ The platform's own PostgreSQL database, defined with Drizzle in each module's `t
 | Table | Column | Type | Notes |
 | --- | --- | --- | --- |
 | `events` | name, description, location | text | |
-| | starts_at, ends_at | timestamptz | `ends_at >= starts_at` |
+| | starts_at, ends_at | timestamptz | `ends_at >= starts_at` (domain-enforced; no SQL check) |
 | | phase_id | uuid fk | current phase, from `event_phases`; nullable |
 | | archived_at | timestamptz | nullable |
-| | created_by | text | Discord ID of the creator |
+| | created_by | text | Discord ID of the creator; nullable, written by the auth module (S1) |
 | `event_phases` | name | text | unique; club-wide list edited by HR and executives |
 | | position | int | display order |
 
