@@ -1,4 +1,4 @@
-import { Controller, Get, Post } from '@nestjs/common';
+import { Controller, Get, Post, Put } from '@nestjs/common';
 import {
     Body,
     Param,
@@ -20,6 +20,8 @@ import { TeamGetRequestSchema } from '@modules/team/dtos/request/team.get.reques
 import type { TeamGetRequestDto } from '@modules/team/dtos/request/team.get.request.dto';
 import { TeamStaffListRequestSchema } from '@modules/team/dtos/request/team.staff-list.request.dto';
 import type { TeamStaffListRequestDto } from '@modules/team/dtos/request/team.staff-list.request.dto';
+import { TeamUpdateRequestSchema } from '@modules/team/dtos/request/team.update.request.dto';
+import type { TeamUpdateRequestDto } from '@modules/team/dtos/request/team.update.request.dto';
 import { TeamHttpService } from '@modules/team/services/team.http.service';
 
 @Controller({ version: '1', path: '/team' })
@@ -49,5 +51,22 @@ export class TeamStaffController {
         @Body({ schema: TeamCreateRequestSchema }) body: TeamCreateRequestDto,
     ): Promise<IResponseReturn<TeamDto>> {
         return this.teamHttpService.create(body);
+    }
+
+    @Put('/update/:id')
+    @RequirePermission('events.create')
+    async update(
+        @Param({ schema: TeamGetRequestSchema }) params: TeamGetRequestDto,
+        @Body({ schema: TeamUpdateRequestSchema }) body: TeamUpdateRequestDto,
+    ): Promise<IResponseReturn<TeamDto>> {
+        return this.teamHttpService.update(params, body);
+    }
+
+    @Post('/archive/:id')
+    @RequirePermission('events.create')
+    async archive(
+        @Param({ schema: TeamGetRequestSchema }) params: TeamGetRequestDto,
+    ): Promise<IResponseReturn<TeamDto>> {
+        return this.teamHttpService.archive(params);
     }
 }

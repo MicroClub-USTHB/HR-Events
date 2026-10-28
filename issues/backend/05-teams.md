@@ -13,11 +13,11 @@ I want to define the staff teams and participant teams of an event,
 So that I can assign people to them and know who does what.
 
 ## 3. Functional Requirements
-- [ ] The API must let HR create, edit and archive teams of an event, with a name, a description of responsibilities and a kind: `staff` or `participant`.
-- [ ] Team names are unique per event.
-- [ ] The system must not offer hard deletion; an archived team keeps its history and cannot receive new members.
-- [ ] The system must not allow a team's kind to change once it has members.
-- [ ] The system must handle an event with no teams, or with only staff teams, without error.
+- [x] The API must let HR create, edit and archive teams of an event, with a name, a description of responsibilities and a kind: `staff` or `participant`.
+- [x] Team names are unique per event.
+- [x] The system must not offer hard deletion; an archived team keeps its history and cannot receive new members.
+- [x] The system must not allow a team's kind to change once it has members.
+- [x] The system must handle an event with no teams, or with only staff teams, without error.
 
 ## 4. User Flow
 1. HR opens an event and selects the Teams tab.
@@ -57,12 +57,12 @@ Implemented by this issue.
 - `409` — name already used in this event, event archived, or kind locked by existing members.
 
 ## 8. Acceptance Criteria
-- [ ] Given an event, when HR creates a staff team, then it is listed under that event only and under the staff kind.
-- [ ] Given a team with the same name exists in the event, when HR creates another, then the API answers 409.
-- [ ] Given the same name in another event, when HR creates it, then it succeeds.
-- [ ] Given an archived team, when HR tries to edit it, then the API answers 409.
-- [ ] Unauthorized users cannot create or edit teams (403).
-- [ ] Invalid input is rejected with a useful error, and every protected endpoint refuses callers without the permission.
+- [x] Given an event, when HR creates a staff team, then it is listed under that event only and under the staff kind.
+- [x] Given a team with the same name exists in the event, when HR creates another, then the API answers 409.
+- [x] Given the same name in another event, when HR creates it, then it succeeds.
+- [x] Given an archived team, when HR tries to edit it, then the API answers 409.
+- [x] Unauthorized users cannot create or edit teams (403).
+- [x] Invalid input is rejected with a useful error, and every protected endpoint refuses callers without the permission.
 
 ## 9. Out of Scope
 Assigning people to teams (issue 07), jury panels or any third kind of team, team-based review or grouping views, hard deletion.
@@ -74,7 +74,7 @@ The screens and client code (frontend counterpart).
 - Frontend counterpart: [frontend](../frontend/05-teams.md).
 
 ## 11. Definition of Done
-- [ ] Backend implemented and tested, including the integration spec for the unique constraint.
-- [ ] Shared types in `packages/contracts` match the API and the parity spec passes.
-- [ ] Relevant automated tests pass; `pnpm check` is green.
-- [ ] Documentation updated where necessary.
+- [x] Backend implemented and tested, including the integration spec for the unique constraint.
+- [x] Shared types in `packages/contracts` match the API and the parity spec passes.
+- [x] Relevant automated tests pass; `pnpm check` is green.
+- [x] Documentation updated where necessary.

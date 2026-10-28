@@ -9,6 +9,7 @@ describe('DatabaseUtil', () => {
 
     it('recognises a PostgreSQL foreign key violation', () => {
         expect(util.isForeignKeyViolation({ code: '23503' })).toBe(true);
+        expect(util.isForeignKeyViolation({ code: '23001' })).toBe(true);
     });
 
     it('recognises a unique violation wrapped by the driver', () => {

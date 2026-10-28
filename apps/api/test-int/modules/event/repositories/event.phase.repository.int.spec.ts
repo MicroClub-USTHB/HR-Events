@@ -150,7 +150,7 @@ describe('EventPhaseRepository', () => {
                 .withTransaction(() => repository.deleteOneById(referenced.id))
                 .catch(reason => reason);
 
-            expect(pgErrorCodeOf(error)).toBe('23503');
+            expect(pgErrorCodeOf(error)).toBe('23001');
             expect(await repository.findOneById(referenced.id)).not.toBeNull();
         });
     });

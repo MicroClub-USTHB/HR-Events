@@ -12,4 +12,5 @@ export interface PaginatedResponse<T> {
 
 export * from './auth.js';
 export * from './events.js';
+export * from './teams.js';
 

@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
 
 const UniqueViolationCode = '23505';
-const ForeignKeyViolationCode = '23503';
+// `23503` is a plain FK violation; `23001` is RESTRICT refusing a delete.
+const ForeignKeyViolationCodes = ['23503', '23001'];
 
 @Injectable()
 export class DatabaseUtil {
@@ -25,6 +26,8 @@ export class DatabaseUtil {
     }
 
     isForeignKeyViolation(error: unknown): boolean {
-        return this.byPgCode(error, ForeignKeyViolationCode);
+        return ForeignKeyViolationCodes.some(code =>
+            this.byPgCode(error, code),
+        );
     }
 }
