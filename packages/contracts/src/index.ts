@@ -11,5 +11,6 @@ export interface PaginatedResponse<T> {
 }
 
 export * from './auth.js';
+export * from './discord.js';
 export * from './events.js';
 
