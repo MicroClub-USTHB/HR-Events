@@ -177,9 +177,10 @@ The platform's own PostgreSQL database, defined with Drizzle in each module's `t
 | | invite_url | text | nullable |
 | | category_id | text | nullable; set by provisioning |
 | | scheduled_event_id | text | nullable |
-| | provisioned_at | timestamptz | nullable |
+| | resources | jsonb | ids of the channels and roles created so far (`{ channels: [{ name, id }], roles: [{ name, id }] }`); a retry skips what exists, even after MCID forgot the idempotency key |
+| | provisioned_at | timestamptz | nullable; set once provisioning finished |
 | `discord_layout_templates` | name | text | unique |
-| | definition | jsonb | categories, channels and roles to provision |
+| | definition | jsonb | `{ categoryName, channels: [{ name, type }], roles: [{ name, color? }] }`; `{event}` in a name becomes the event name |
 | | updated_by | text | Discord ID |
 
 ## Class diagram
@@ -366,6 +367,7 @@ classDiagram
         +text inviteUrl
         +text categoryId
         +text scheduledEventId
+        +jsonb resources
         +timestamptz provisionedAt
     }
     class DiscordLayoutTemplate {

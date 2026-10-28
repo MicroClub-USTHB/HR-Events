@@ -5,6 +5,15 @@ import type { IDiscord } from '@modules/discord/interfaces/discord.interface';
 @Injectable()
 export class DiscordUtil {
     mapDto(discord: IDiscord): DiscordDto {
-        return { id: discord.id, name: discord.name };
+        return {
+            eventId: discord.eventId,
+            guildId: discord.guildId,
+            inviteUrl: discord.inviteUrl,
+            categoryId: discord.categoryId,
+            scheduledEventId: discord.scheduledEventId,
+            provisionedAt: discord.provisionedAt?.toISOString() ?? null,
+            channels: discord.resources.channels,
+            roles: discord.resources.roles,
+        };
     }
 }
