@@ -15,7 +15,7 @@ export function NoAccessPage() {
           title="hr_event — access"
           lines={[
             { label: 'session', value: 'active', tone: 'success' },
-            { label: 'role', value: 'none', tone: 'destructive' },
+            { label: 'area', value: 'none', tone: 'destructive' },
             { label: 'access', value: 'denied', tone: 'destructive' },
           ]}
           prompt="contact_hr"
@@ -31,8 +31,8 @@ export function NoAccessPage() {
             No access to the dashboard
           </h1>
           <p className="paragraph-sm sm:paragraph-md text-muted-foreground">
-            Your Micro Club account has no event role. Ask an HR member or a
-            club executive for one, then sign in again.
+            Your Micro Club account has no role that opens a dashboard area. Ask
+            an HR member or a club executive for one, then sign in again.
           </p>
         </div>
         {signOut.isError && (

@@ -2,6 +2,7 @@ import type { EventPermission } from '@hr-event/contracts'
 
 // Permissions per dashboard area: holding any one of them opens it. An area missing here is denied to everyone.
 // The server enforces every action; this map only decides which screens a member is shown.
+// events.templates.manage opens no area yet (open owner decision), so a member holding only it lands on /no-access.
 export const ROUTE_ACCESS = {
   '/dashboard/events': [
     'events.create',

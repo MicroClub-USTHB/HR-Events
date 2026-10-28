@@ -10,9 +10,10 @@ const loginSearchSchema = z.object({
 export const Route = createFileRoute('/_auth/login')({
   validateSearch: loginSearchSchema,
   // A signed-in member has nothing to do here; any other failure leaves the login page in place.
+  // No retry: a failure only means "show the login page", so it should not wait while the API is down.
   beforeLoad: async ({ context }) => {
     const user = await context.queryClient
-      .fetchQuery(meOptions())
+      .fetchQuery({ ...meOptions(), retry: false })
       .catch((error: unknown) => {
         if (error instanceof ApiError && error.status === 403) {
           throw redirect({ to: '/no-access' })

@@ -38,6 +38,17 @@ describe('UserMenu', () => {
     expect(onSignOut).toHaveBeenCalledOnce()
   })
 
+  it('keeps the menu open after sign-out is clicked, so a failure stays visible', async () => {
+    render(<UserMenu displayName="Sara B." onSignOut={() => {}} />)
+
+    await userEvent.click(screen.getByRole('button', { name: /account menu/i }))
+    await userEvent.click(
+      await screen.findByRole('menuitem', { name: 'Sign out' }),
+    )
+
+    expect(screen.getByRole('menuitem', { name: 'Sign out' })).toBeVisible()
+  })
+
   it('offers a retry when sign-out failed', async () => {
     render(
       <UserMenu displayName="Sara B." onSignOut={() => {}} signOutFailed />,

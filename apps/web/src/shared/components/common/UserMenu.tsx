@@ -41,7 +41,12 @@ export function UserMenu({
           <McDropdownMenuLabel>{displayName}</McDropdownMenuLabel>
         </McDropdownMenuGroup>
         <McDropdownMenuSeparator />
-        <McDropdownMenuItem disabled={isSigningOut} onClick={onSignOut}>
+        {/* Stays open: success reloads the page, and a failure must stay visible to offer the retry. */}
+        <McDropdownMenuItem
+          closeOnClick={false}
+          disabled={isSigningOut}
+          onClick={onSignOut}
+        >
           {signOutFailed ? 'Sign out failed, retry' : 'Sign out'}
         </McDropdownMenuItem>
       </McDropdownMenuContent>
