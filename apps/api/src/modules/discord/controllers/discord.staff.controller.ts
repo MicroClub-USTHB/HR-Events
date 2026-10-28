@@ -1,4 +1,12 @@
-import { Controller, Delete, Get, Post, Put } from '@nestjs/common';
+import {
+    Controller,
+    Delete,
+    Get,
+    HttpCode,
+    HttpStatus,
+    Post,
+    Put,
+} from '@nestjs/common';
 import {
     Body,
     Param,
@@ -20,6 +28,8 @@ import { DiscordGetRequestSchema } from '@modules/discord/dtos/request/discord.g
 import type { DiscordGetRequestDto } from '@modules/discord/dtos/request/discord.get.request.dto';
 import { DiscordLinkRequestSchema } from '@modules/discord/dtos/request/discord.link.request.dto';
 import type { DiscordLinkRequestDto } from '@modules/discord/dtos/request/discord.link.request.dto';
+import { DiscordProvisionRequestSchema } from '@modules/discord/dtos/request/discord.provision.request.dto';
+import type { DiscordProvisionRequestDto } from '@modules/discord/dtos/request/discord.provision.request.dto';
 import { DiscordLayoutCreateRequestSchema } from '@modules/discord/dtos/request/discord.layout.create.request.dto';
 import type { DiscordLayoutCreateRequestDto } from '@modules/discord/dtos/request/discord.layout.create.request.dto';
 import { DiscordLayoutGetRequestSchema } from '@modules/discord/dtos/request/discord.layout.get.request.dto';
@@ -60,6 +70,28 @@ export class DiscordStaffController {
         params: DiscordGetRequestDto,
     ): Promise<IResponseReturn<DiscordDto>> {
         return this.discordHttpService.unlink(params);
+    }
+
+    @Post('/provision/:eventId')
+    @HttpCode(HttpStatus.OK)
+    @RequirePermission('events.create')
+    async provision(
+        @Param({ schema: DiscordGetRequestSchema })
+        params: DiscordGetRequestDto,
+        @Body({ schema: DiscordProvisionRequestSchema })
+        body: DiscordProvisionRequestDto,
+    ): Promise<IResponseReturn<DiscordDto>> {
+        return this.discordHttpService.provision(params, body);
+    }
+
+    @Post('/scheduled-event/:eventId')
+    @HttpCode(HttpStatus.OK)
+    @RequirePermission('events.create')
+    async createScheduledEvent(
+        @Param({ schema: DiscordGetRequestSchema })
+        params: DiscordGetRequestDto,
+    ): Promise<IResponseReturn<DiscordDto>> {
+        return this.discordHttpService.createScheduledEvent(params);
     }
 }
 

@@ -1,4 +1,9 @@
+import { createHash } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
+import {
+    DiscordEventNameToken,
+    DiscordNameMaxLength,
+} from '@modules/discord/constants/discord.constant';
 import type { DiscordDto } from '@modules/discord/dtos/discord.dto';
 import type { IDiscord } from '@modules/discord/interfaces/discord.interface';
 
@@ -15,5 +20,24 @@ export class DiscordUtil {
             channels: discord.resources.channels,
             roles: discord.resources.roles,
         };
+    }
+
+    resolveName(name: string, eventName: string): string {
+        return name
+            .replaceAll(DiscordEventNameToken, eventName)
+            .trim()
+            .slice(0, DiscordNameMaxLength);
+    }
+
+    buildIdempotencyKey(
+        { eventId, guildId }: Pick<IDiscord, 'eventId' | 'guildId'>,
+        kind: 'category' | 'channel' | 'role' | 'invite' | 'scheduled-event',
+        itemName = '',
+    ): string {
+        const item = itemName
+            ? `:${createHash('sha256').update(itemName).digest('hex').slice(0, 16)}`
+            : '';
+
+        return `${eventId}:${guildId}:${kind}${item}`;
     }
 }

@@ -40,3 +40,9 @@ export const DiscordInviteUrlPattern =
  * @public
  */
 export const DiscordEventNameToken = '{event}';
+
+/**
+ * MCID answers that mean it has no such Discord endpoint yet.
+ * @public
+ */
+export const DiscordMcidMissingStatuses: readonly number[] = [404, 405, 501];

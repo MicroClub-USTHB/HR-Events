@@ -52,4 +52,63 @@ describe('DiscordUtil', () => {
             roles: [{ name: 'staff', id: 'role-1' }],
         });
     });
+
+    describe('resolveName', () => {
+        it('replaces the event token wherever it appears', () => {
+            expect(
+                util.resolveName('{event} staff - {event}', 'Hackathon'),
+            ).toBe('Hackathon staff - Hackathon');
+        });
+
+        it('leaves a name with no token as it is', () => {
+            expect(util.resolveName('general', 'Hackathon')).toBe('general');
+        });
+
+        it('cuts a name to the Discord limit', () => {
+            const result = util.resolveName('{event}', 'x'.repeat(150));
+
+            expect(result).toHaveLength(100);
+        });
+    });
+
+    describe('buildIdempotencyKey', () => {
+        const ids = { eventId: discord.eventId, guildId: discord.guildId };
+
+        it('is stable for the same event, server, kind and item', () => {
+            expect(util.buildIdempotencyKey(ids, 'channel', 'general')).toBe(
+                util.buildIdempotencyKey(ids, 'channel', 'general'),
+            );
+        });
+
+        it('differs per item, kind and server', () => {
+            const keys = new Set([
+                util.buildIdempotencyKey(ids, 'channel', 'general'),
+                util.buildIdempotencyKey(ids, 'channel', 'help'),
+                util.buildIdempotencyKey(ids, 'role', 'general'),
+                util.buildIdempotencyKey(
+                    { ...ids, guildId: '900000000000000002' },
+                    'channel',
+                    'general',
+                ),
+            ]);
+
+            expect(keys.size).toBe(4);
+        });
+
+        it('stays within the 128 characters MCID accepts, whatever the name', () => {
+            const key = util.buildIdempotencyKey(
+                ids,
+                'scheduled-event',
+                'n'.repeat(100),
+            );
+
+            expect(key.length).toBeLessThanOrEqual(128);
+        });
+
+        it('has no item part for a one-off kind', () => {
+            expect(util.buildIdempotencyKey(ids, 'category')).toBe(
+                `${ids.eventId}:${ids.guildId}:category`,
+            );
+        });
+    });
 });
