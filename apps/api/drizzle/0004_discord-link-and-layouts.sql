@@ -22,7 +22,7 @@ CREATE TABLE "event_discord" (
 	"invite_url" text,
 	"category_id" text,
 	"scheduled_event_id" text,
-	"resources" jsonb DEFAULT '{"channels":[],"roles":[]}'::jsonb NOT NULL,
+	"resources" jsonb DEFAULT '{"categories":[],"roles":[]}'::jsonb NOT NULL,
 	"provisioned_at" timestamp with time zone,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,

@@ -10,7 +10,10 @@ import type {
     IDiscord,
     IDiscordPatch,
 } from '@modules/discord/interfaces/discord.interface';
-import type { IDiscordLayoutDefinition } from '@modules/discord/interfaces/discord.layout-definition.interface';
+import type {
+    IDiscordLayoutChannel,
+    IDiscordLayoutDefinition,
+} from '@modules/discord/interfaces/discord.layout-definition.interface';
 import { DiscordLayoutRepository } from '@modules/discord/repositories/discord.layout.repository';
 import { DiscordRepository } from '@modules/discord/repositories/discord.repository';
 import { DiscordUtil } from '@modules/discord/utils/discord.util';
@@ -69,12 +72,16 @@ export class DiscordProvisionDomain {
         discord: IDiscord,
         name: string,
     ): Promise<IDiscord> {
-        if (discord.categoryId) {
+        const exists = discord.resources.categories.some(
+            item => item.name === name,
+        );
+        if (exists) {
             return discord;
         }
         const idempotencyKey = this.discordUtil.buildIdempotencyKey(
             discord,
             'category',
+            name,
         );
         const created = await this.callMcid(() =>
             this.mcidDiscordService.createCategory(discord.guildId, {
@@ -83,45 +90,96 @@ export class DiscordProvisionDomain {
             }),
         );
 
-        return this.persist(discord.eventId, { categoryId: created.id });
+        return this.persist(discord.eventId, {
+            categoryId: discord.categoryId ?? created.id,
+            resources: {
+                ...discord.resources,
+                categories: [
+                    ...discord.resources.categories,
+                    { name, id: created.id, channels: [] },
+                ],
+            },
+        });
     }
 
     private async ensureChannels(
         discord: IDiscord,
-        definition: IDiscordLayoutDefinition,
+        categoryName: string,
+        channels: IDiscordLayoutChannel[],
         eventName: string,
     ): Promise<IDiscord> {
         let current = discord;
-        for (const channel of definition.channels) {
+        for (const channel of channels) {
             const name = this.discordUtil.resolveName(channel.name, eventName);
-            const exists = current.resources.channels.some(
-                item => item.name === name,
+            const category = current.resources.categories.find(
+                item => item.name === categoryName,
             );
+            if (!category) {
+                return current;
+            }
+            const exists = category.channels.some(item => item.name === name);
             if (exists) {
                 continue;
             }
             const idempotencyKey = this.discordUtil.buildIdempotencyKey(
                 current,
                 'channel',
-                name,
+                `${categoryName}/${name}`,
             );
             const created = await this.callMcid(() =>
                 this.mcidDiscordService.createChannel(current.guildId, {
                     name,
                     type: channel.type,
-                    parentId: current.categoryId ?? undefined,
+                    parentId: category.id,
                     idempotencyKey,
                 }),
             );
             current = await this.persist(current.eventId, {
                 resources: {
                     ...current.resources,
-                    channels: [
-                        ...current.resources.channels,
-                        { name, id: created.id },
-                    ],
+                    categories: current.resources.categories.map(item =>
+                        item.name === categoryName
+                            ? {
+                                  ...item,
+                                  channels: [
+                                      ...item.channels,
+                                      {
+                                          name,
+                                          id: created.id,
+                                          type: channel.type,
+                                      },
+                                  ],
+                              }
+                            : item,
+                    ),
                 },
             });
+        }
+
+        return current;
+    }
+
+    private async ensureCategories(
+        discord: IDiscord,
+        definition: IDiscordLayoutDefinition,
+        eventName: string,
+    ): Promise<IDiscord> {
+        let current = discord;
+        for (const category of definition.categories) {
+            const categoryName = this.discordUtil.resolveName(
+                category.name,
+                eventName,
+            );
+            const withCategory = await this.ensureCategory(
+                current,
+                categoryName,
+            );
+            current = await this.ensureChannels(
+                withCategory,
+                categoryName,
+                category.channels,
+                eventName,
+            );
         }
 
         return current;
@@ -167,23 +225,13 @@ export class DiscordProvisionDomain {
         return current;
     }
 
-    private async ensureInvite(
-        discord: IDiscord,
-        definition: IDiscordLayoutDefinition,
-        eventName: string,
-    ): Promise<IDiscord> {
+    private async ensureInvite(discord: IDiscord): Promise<IDiscord> {
         if (discord.inviteUrl) {
             return discord;
         }
-        const firstText = definition.channels.find(
-            channel => channel.type === 'text',
-        );
-        const firstTextName = firstText
-            ? this.discordUtil.resolveName(firstText.name, eventName)
-            : null;
-        const channel = discord.resources.channels.find(
-            item => item.name === firstTextName,
-        );
+        const channel = discord.resources.categories
+            .flatMap(category => category.channels)
+            .find(item => item.type === 'text');
         if (!channel) {
             return discord;
         }
@@ -215,27 +263,18 @@ export class DiscordProvisionDomain {
             throw new DiscordLayoutNotFoundException();
         }
         const { definition } = layout;
-        const categoryName = this.discordUtil.resolveName(
-            definition.categoryName,
-            event.name,
-        );
 
-        const withCategory = await this.ensureCategory(linked, categoryName);
-        const withChannels = await this.ensureChannels(
-            withCategory,
+        const withCategories = await this.ensureCategories(
+            linked,
             definition,
             event.name,
         );
         const withRoles = await this.ensureRoles(
-            withChannels,
+            withCategories,
             definition,
             event.name,
         );
-        const withInvite = await this.ensureInvite(
-            withRoles,
-            definition,
-            event.name,
-        );
+        const withInvite = await this.ensureInvite(withRoles);
 
         return this.persist(withInvite.eventId, { provisionedAt: new Date() });
     }

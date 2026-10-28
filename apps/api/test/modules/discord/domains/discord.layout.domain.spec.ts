@@ -9,8 +9,13 @@ import type { DiscordLayoutRepository } from '@modules/discord/repositories/disc
 const dto = {
     name: 'Hackathon',
     definition: {
-        categoryName: '{event}',
-        channels: [{ name: 'general', type: 'text' as const }],
+        categories: [
+            {
+                name: '{event}',
+
+                channels: [{ name: 'general', type: 'text' as const }],
+            },
+        ],
         roles: [],
     },
 };

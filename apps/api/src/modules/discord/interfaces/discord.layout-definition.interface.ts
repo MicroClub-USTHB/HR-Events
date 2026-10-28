@@ -3,13 +3,17 @@ export interface IDiscordLayoutChannel {
     type: 'text' | 'voice';
 }
 
+export interface IDiscordLayoutCategory {
+    name: string;
+    channels: IDiscordLayoutChannel[];
+}
+
 export interface IDiscordLayoutRole {
     name: string;
     color?: number;
 }
 
 export interface IDiscordLayoutDefinition {
-    categoryName: string;
-    channels: IDiscordLayoutChannel[];
+    categories: IDiscordLayoutCategory[];
     roles: IDiscordLayoutRole[];
 }

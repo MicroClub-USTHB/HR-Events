@@ -8,7 +8,7 @@ const discord: IDiscord = {
     inviteUrl: null,
     categoryId: null,
     scheduledEventId: null,
-    resources: { channels: [], roles: [] },
+    resources: { categories: [], roles: [] },
     provisionedAt: null,
     createdAt: new Date('2026-10-01T00:00:00Z'),
     updatedAt: new Date('2026-10-01T00:00:00Z'),
@@ -25,7 +25,7 @@ describe('DiscordUtil', () => {
             categoryId: null,
             scheduledEventId: null,
             provisionedAt: null,
-            channels: [],
+            categories: [],
             roles: [],
         });
     });
@@ -37,7 +37,15 @@ describe('DiscordUtil', () => {
             categoryId: '910000000000000002',
             scheduledEventId: '920000000000000001',
             resources: {
-                channels: [{ name: 'general', id: 'chan-1' }],
+                categories: [
+                    {
+                        name: 'Hack',
+                        id: '910000000000000002',
+                        channels: [
+                            { name: 'general', id: 'chan-1', type: 'text' },
+                        ],
+                    },
+                ],
                 roles: [{ name: 'staff', id: 'role-1' }],
             },
             provisionedAt: new Date('2026-11-25T10:00:00Z'),
@@ -48,7 +56,13 @@ describe('DiscordUtil', () => {
             categoryId: '910000000000000002',
             scheduledEventId: '920000000000000001',
             provisionedAt: '2026-11-25T10:00:00.000Z',
-            channels: [{ name: 'general', id: 'chan-1' }],
+            categories: [
+                {
+                    name: 'Hack',
+                    id: '910000000000000002',
+                    channels: [{ name: 'general', id: 'chan-1', type: 'text' }],
+                },
+            ],
             roles: [{ name: 'staff', id: 'role-1' }],
         });
     });

@@ -15,7 +15,7 @@ const discord: IDiscord = {
     inviteUrl: 'https://discord.gg/abc',
     categoryId: null,
     scheduledEventId: null,
-    resources: { channels: [], roles: [] },
+    resources: { categories: [], roles: [] },
     provisionedAt: null,
     createdAt: new Date('2026-10-01T00:00:00Z'),
     updatedAt: new Date('2026-10-01T00:00:00Z'),

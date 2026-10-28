@@ -41,7 +41,7 @@ const linked: IDiscord = {
     inviteUrl: null,
     categoryId: null,
     scheduledEventId: null,
-    resources: { channels: [], roles: [] },
+    resources: { categories: [], roles: [] },
     provisionedAt: null,
     createdAt: new Date('2026-10-01T00:00:00Z'),
     updatedAt: new Date('2026-10-01T00:00:00Z'),
@@ -51,11 +51,22 @@ const layout: IDiscordLayout = {
     id: layoutId,
     name: 'Hackathon',
     definition: {
-        categoryName: '{event}',
-        channels: [
-            { name: 'welcome', type: 'text' },
-            { name: 'help', type: 'text' },
-            { name: 'lounge', type: 'voice' },
+        categories: [
+            {
+                name: '{event}',
+                channels: [
+                    { name: 'welcome', type: 'text' },
+                    { name: 'help', type: 'text' },
+                    { name: 'lounge', type: 'voice' },
+                ],
+            },
+            {
+                name: '{event} staff',
+                channels: [
+                    { name: 'planning', type: 'text' },
+                    { name: 'help', type: 'text' },
+                ],
+            },
         ],
         roles: [
             { name: '{event} staff', color: 0xff0000 },
@@ -90,13 +101,28 @@ describe('DiscordProvisionDomain', () => {
         new DiscordUtil(),
     );
 
-    function mockCreatedIds(): void {
-        mcid.createCategory.mockResolvedValue({ id: 'cat-1' });
-        mcid.createChannel.mockImplementation(
+    function mockCategoryIds(): void {
+        mcid.createCategory.mockImplementation(
             async (_server: string, dto: { name: string }) => ({
-                id: `chan-${dto.name}`,
+                id: `cat-${dto.name}`,
             }),
         );
+    }
+
+    function mockChannelIds(): void {
+        mcid.createChannel.mockImplementation(
+            async (
+                _server: string,
+                dto: { name: string; parentId: string },
+            ) => ({
+                id: `chan-${dto.parentId}/${dto.name}`,
+            }),
+        );
+    }
+
+    function mockCreatedIds(): void {
+        mockCategoryIds();
+        mockChannelIds();
         mcid.createRole.mockImplementation(
             async (_server: string, dto: { name: string }) => ({
                 id: `role-${dto.name}`,
@@ -126,23 +152,35 @@ describe('DiscordProvisionDomain', () => {
     });
 
     describe('provision', () => {
-        it('creates the category, channels, roles and invite once and stores their ids', async () => {
+        it('creates every category with its own channels, then roles and the invite, and stores their ids', async () => {
             mockCreatedIds();
 
             const result = await domain.provision(eventId, layoutId);
 
-            expect(mcid.createCategory).toHaveBeenCalledTimes(1);
+            expect(mcid.createCategory).toHaveBeenCalledTimes(2);
             expect(mcid.createCategory).toHaveBeenCalledWith(
                 linked.guildId,
                 expect.objectContaining({ name: 'Hackathon' }),
             );
-            expect(mcid.createChannel).toHaveBeenCalledTimes(3);
+            expect(mcid.createCategory).toHaveBeenCalledWith(
+                linked.guildId,
+                expect.objectContaining({ name: 'Hackathon staff' }),
+            );
+            expect(mcid.createChannel).toHaveBeenCalledTimes(5);
             expect(mcid.createChannel).toHaveBeenCalledWith(
                 linked.guildId,
                 expect.objectContaining({
                     name: 'lounge',
                     type: 'voice',
-                    parentId: 'cat-1',
+                    parentId: 'cat-Hackathon',
+                }),
+            );
+            expect(mcid.createChannel).toHaveBeenCalledWith(
+                linked.guildId,
+                expect.objectContaining({
+                    name: 'planning',
+                    type: 'text',
+                    parentId: 'cat-Hackathon staff',
                 }),
             );
             expect(mcid.createRole).toHaveBeenCalledTimes(2);
@@ -153,19 +191,54 @@ describe('DiscordProvisionDomain', () => {
                     color: 0xff0000,
                 }),
             );
+            expect(mcid.createInvite).toHaveBeenCalledTimes(1);
             expect(mcid.createInvite).toHaveBeenCalledWith(
                 linked.guildId,
-                'chan-welcome',
+                'chan-cat-Hackathon/welcome',
                 expect.objectContaining({ idempotencyKey: expect.any(String) }),
             );
             expect(result).toMatchObject({
-                categoryId: 'cat-1',
+                categoryId: 'cat-Hackathon',
                 inviteUrl: 'https://discord.gg/abc123',
                 resources: {
-                    channels: [
-                        { name: 'welcome', id: 'chan-welcome' },
-                        { name: 'help', id: 'chan-help' },
-                        { name: 'lounge', id: 'chan-lounge' },
+                    categories: [
+                        {
+                            name: 'Hackathon',
+                            id: 'cat-Hackathon',
+                            channels: [
+                                {
+                                    name: 'welcome',
+                                    id: 'chan-cat-Hackathon/welcome',
+                                    type: 'text',
+                                },
+                                {
+                                    name: 'help',
+                                    id: 'chan-cat-Hackathon/help',
+                                    type: 'text',
+                                },
+                                {
+                                    name: 'lounge',
+                                    id: 'chan-cat-Hackathon/lounge',
+                                    type: 'voice',
+                                },
+                            ],
+                        },
+                        {
+                            name: 'Hackathon staff',
+                            id: 'cat-Hackathon staff',
+                            channels: [
+                                {
+                                    name: 'planning',
+                                    id: 'chan-cat-Hackathon staff/planning',
+                                    type: 'text',
+                                },
+                                {
+                                    name: 'help',
+                                    id: 'chan-cat-Hackathon staff/help',
+                                    type: 'text',
+                                },
+                            ],
+                        },
                     ],
                     roles: [
                         { name: 'Hackathon staff', id: 'role-Hackathon staff' },
@@ -191,8 +264,8 @@ describe('DiscordProvisionDomain', () => {
                 ...mcid.createInvite.mock.calls.map(call => call[2]),
             ].map(dto => dto.idempotencyKey);
 
-            expect(keys).toHaveLength(7);
-            expect(new Set(keys).size).toBe(7);
+            expect(keys).toHaveLength(10);
+            expect(new Set(keys).size).toBe(10);
         });
 
         it('keeps the invite given when the server was linked', async () => {
@@ -211,7 +284,12 @@ describe('DiscordProvisionDomain', () => {
                 ...layout,
                 definition: {
                     ...layout.definition,
-                    channels: [{ name: 'lounge', type: 'voice' }],
+                    categories: [
+                        {
+                            name: '{event}',
+                            channels: [{ name: 'lounge', type: 'voice' }],
+                        },
+                    ],
                 },
             });
 
@@ -232,21 +310,16 @@ describe('DiscordProvisionDomain', () => {
             await expect(
                 domain.provision(eventId, layoutId),
             ).rejects.toBeInstanceOf(McidUnavailableException);
-            expect(stored.categoryId).toBe('cat-1');
-            expect(stored.resources.channels.map(item => item.name)).toEqual([
-                'welcome',
-                'help',
-            ]);
+            expect(stored.categoryId).toBe('cat-Hackathon');
+            expect(
+                stored.resources.categories[0]?.channels.map(item => item.name),
+            ).toEqual(['welcome', 'help']);
             expect(stored.provisionedAt).toBeNull();
 
-            mcid.createChannel.mockImplementation(
-                async (_server: string, dto: { name: string }) => ({
-                    id: `chan-${dto.name}`,
-                }),
-            );
+            mockChannelIds();
             const result = await domain.provision(eventId, layoutId);
 
-            expect(mcid.createCategory).toHaveBeenCalledTimes(1);
+            expect(mcid.createCategory).toHaveBeenCalledTimes(2);
             const createdNames = mcid.createChannel.mock.calls.map(
                 call => call[1].name,
             );
@@ -255,8 +328,13 @@ describe('DiscordProvisionDomain', () => {
                 'help',
                 'lounge',
                 'lounge',
+                'planning',
+                'help',
             ]);
-            expect(result.resources.channels).toHaveLength(3);
+            expect(result.resources.categories).toHaveLength(2);
+            expect(
+                result.resources.categories.flatMap(item => item.channels),
+            ).toHaveLength(5);
             expect(result.provisionedAt).toBeInstanceOf(Date);
         });
 
@@ -436,11 +514,13 @@ describe('DiscordProvisionDomain against the fake MCID', () => {
         const result = await domain.provision(eventId, layoutId);
 
         const ids = [
-            result.categoryId,
-            ...result.resources.channels.map(item => item.id),
+            ...result.resources.categories.map(item => item.id),
+            ...result.resources.categories.flatMap(item =>
+                item.channels.map(channel => channel.id),
+            ),
             ...result.resources.roles.map(item => item.id),
         ];
-        expect(new Set(ids).size).toBe(6);
+        expect(new Set(ids).size).toBe(9);
         expect(result.inviteUrl).toMatch(/^https:\/\/discord\.gg\//);
         expect(result.provisionedAt).toBeInstanceOf(Date);
     });

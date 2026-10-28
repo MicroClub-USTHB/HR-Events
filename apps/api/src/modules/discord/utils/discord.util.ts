@@ -17,7 +17,7 @@ export class DiscordUtil {
             categoryId: discord.categoryId,
             scheduledEventId: discord.scheduledEventId,
             provisionedAt: discord.provisionedAt?.toISOString() ?? null,
-            channels: discord.resources.channels,
+            categories: discord.resources.categories,
             roles: discord.resources.roles,
         };
     }

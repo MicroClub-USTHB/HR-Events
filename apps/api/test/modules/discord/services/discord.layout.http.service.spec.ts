@@ -7,8 +7,13 @@ import { DiscordLayoutUtil } from '@modules/discord/utils/discord.layout.util';
 const dto = {
     name: 'Hackathon',
     definition: {
-        categoryName: '{event}',
-        channels: [{ name: 'general', type: 'text' as const }],
+        categories: [
+            {
+                name: '{event}',
+
+                channels: [{ name: 'general', type: 'text' as const }],
+            },
+        ],
         roles: [],
     },
 };

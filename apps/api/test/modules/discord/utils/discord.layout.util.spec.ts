@@ -7,8 +7,13 @@ describe('DiscordLayoutUtil', () => {
             id: '93af3f5f-4a01-4f6a-81a5-5df3d31f2347',
             name: 'Hackathon',
             definition: {
-                categoryName: '{event}',
-                channels: [{ name: 'general', type: 'text' }],
+                categories: [
+                    {
+                        name: '{event}',
+
+                        channels: [{ name: 'general', type: 'text' }],
+                    },
+                ],
                 roles: [],
             },
             updatedBy: '123456789012345678',

@@ -1,5 +1,5 @@
 {
-  "id": "dc2d41eb-e67d-4135-ace4-2880aa49afe7",
+  "id": "25e5d601-e26b-4208-9ae5-4b8f6d026065",
   "prevId": "e1822bf0-2e97-450c-872b-939c3abb7c1f",
   "version": "7",
   "dialect": "postgresql",
@@ -150,7 +150,7 @@
           "type": "jsonb",
           "primaryKey": false,
           "notNull": true,
-          "default": "'{\"channels\":[],\"roles\":[]}'::jsonb"
+          "default": "'{\"categories\":[],\"roles\":[]}'::jsonb"
         },
         "provisioned_at": {
           "name": "provisioned_at",

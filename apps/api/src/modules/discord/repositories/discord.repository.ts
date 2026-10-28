@@ -52,7 +52,7 @@ export class DiscordRepository implements IDiscordRepository {
                     ),
                     resources: keepWhenSameGuild(
                         discordTable.resources,
-                        `'{"channels":[],"roles":[]}'::jsonb`,
+                        `'{"categories":[],"roles":[]}'::jsonb`,
                     ),
                     updatedAt: new Date(),
                 },

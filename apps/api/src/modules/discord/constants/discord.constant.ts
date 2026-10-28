@@ -5,10 +5,22 @@
 export const DiscordNameMaxLength = 100;
 
 /**
- * Most channels one layout template may create.
+ * Most categories one layout template may create.
+ * @public
+ */
+export const DiscordLayoutCategoriesMaxLength = 10;
+
+/**
+ * Most channels one category of a layout template may create (Discord's own limit).
  * @public
  */
 export const DiscordLayoutChannelsMaxLength = 50;
+
+/**
+ * Most channels one layout template may create across all its categories.
+ * @public
+ */
+export const DiscordLayoutTotalChannelsMaxLength = 200;
 
 /**
  * Most roles one layout template may create.

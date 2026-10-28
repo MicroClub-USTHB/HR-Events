@@ -20,168 +20,168 @@ The platform's own PostgreSQL database, defined with Drizzle in each module's `t
 
 ### `event`
 
-| Table | Column | Type | Notes |
-| --- | --- | --- | --- |
-| `events` | name, description, location | text | |
-| | starts_at, ends_at | timestamptz | `ends_at >= starts_at` (domain-enforced; no SQL check) |
-| | phase_id | uuid fk | current phase, from `event_phases`; nullable |
-| | archived_at | timestamptz | nullable |
-| | created_by | text | Discord ID of the creator; nullable, written by the auth module (S1) |
-| `event_phases` | name | text | unique; club-wide list edited by HR and executives |
-| | position | int | display order |
+| Table          | Column                      | Type        | Notes                                                                |
+| -------------- | --------------------------- | ----------- | -------------------------------------------------------------------- |
+| `events`       | name, description, location | text        |                                                                      |
+|                | starts_at, ends_at          | timestamptz | `ends_at >= starts_at` (domain-enforced; no SQL check)               |
+|                | phase_id                    | uuid fk     | current phase, from `event_phases`; nullable                         |
+|                | archived_at                 | timestamptz | nullable                                                             |
+|                | created_by                  | text        | Discord ID of the creator; nullable, written by the auth module (S1) |
+| `event_phases` | name                        | text        | unique; club-wide list edited by HR and executives                   |
+|                | position                    | int         | display order                                                        |
 
 ### `team`
 
-| Table | Column | Type | Notes |
-| --- | --- | --- | --- |
-| `teams` | event_id | uuid ref | `events.id` |
-| | name | text | unique per event |
-| | description | text | what the team is responsible for |
-| | kind | text | `staff` or `participant`; only event persons of that type can join |
-| | archived_at | timestamptz | nullable |
+| Table   | Column      | Type        | Notes                                                              |
+| ------- | ----------- | ----------- | ------------------------------------------------------------------ |
+| `teams` | event_id    | uuid ref    | `events.id`                                                        |
+|         | name        | text        | unique per event                                                   |
+|         | description | text        | what the team is responsible for                                   |
+|         | kind        | text        | `staff` or `participant`; only event persons of that type can join |
+|         | archived_at | timestamptz | nullable                                                           |
 
 ### `person`
 
-| Table | Column | Type | Notes |
-| --- | --- | --- | --- |
-| `person_types` | name | text | unique; an expandable list HR and executives maintain; seeded: staff, participant, jury, mentor, guest, sponsor, partner |
-| | position | int | display order |
-| | is_builtin | boolean | true for `staff` and `participant`: locked (not renamed, not archived) because the type rules key on them |
-| | archived_at | timestamptz | nullable; hidden from new workflows, existing ones keep working |
-| `persons` | name | text | |
-| | email | text | not null, stored lower-case, unique |
-| | discord_id | text | nullable, unique when present |
-| | organization | text | nullable; sponsors and partners send a representative |
-| | phone | text | nullable |
-| `event_persons` | event_id | uuid ref | `events.id`; the many-to-many link between a person and an event |
-| | person_id | uuid fk | `persons.id` |
-| | type_id | uuid fk | `person_types.id`; the person's type in this event |
-| | workflow_id | uuid ref | `workflows.id`; its person type must equal `type_id` |
-| | stage_id | uuid ref | current `workflow_stages.id` |
-| | team_id | uuid ref | nullable; `teams.id` (at most one team per event; the team's kind must match the type) |
-| | source_submission_id | uuid ref | nullable; `submissions.id` |
-| | added_by | text | nullable; Discord ID when HR added the person directly |
-| | | | unique (`event_id`, `person_id`) |
+| Table           | Column               | Type        | Notes                                                                                                                    |
+| --------------- | -------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `person_types`  | name                 | text        | unique; an expandable list HR and executives maintain; seeded: staff, participant, jury, mentor, guest, sponsor, partner |
+|                 | position             | int         | display order                                                                                                            |
+|                 | is_builtin           | boolean     | true for `staff` and `participant`: locked (not renamed, not archived) because the type rules key on them                |
+|                 | archived_at          | timestamptz | nullable; hidden from new workflows, existing ones keep working                                                          |
+| `persons`       | name                 | text        |                                                                                                                          |
+|                 | email                | text        | not null, stored lower-case, unique                                                                                      |
+|                 | discord_id           | text        | nullable, unique when present                                                                                            |
+|                 | organization         | text        | nullable; sponsors and partners send a representative                                                                    |
+|                 | phone                | text        | nullable                                                                                                                 |
+| `event_persons` | event_id             | uuid ref    | `events.id`; the many-to-many link between a person and an event                                                         |
+|                 | person_id            | uuid fk     | `persons.id`                                                                                                             |
+|                 | type_id              | uuid fk     | `person_types.id`; the person's type in this event                                                                       |
+|                 | workflow_id          | uuid ref    | `workflows.id`; its person type must equal `type_id`                                                                     |
+|                 | stage_id             | uuid ref    | current `workflow_stages.id`                                                                                             |
+|                 | team_id              | uuid ref    | nullable; `teams.id` (at most one team per event; the team's kind must match the type)                                   |
+|                 | source_submission_id | uuid ref    | nullable; `submissions.id`                                                                                               |
+|                 | added_by             | text        | nullable; Discord ID when HR added the person directly                                                                   |
+|                 |                      |             | unique (`event_id`, `person_id`)                                                                                         |
 
 ### `workflow`
 
-| Table | Column | Type | Notes |
-| --- | --- | --- | --- |
-| `workflows` | event_id | uuid ref | nullable; null means a **default workflow** other workflows can start from |
-| | name | text | unique per event |
-| | person_type_id | uuid ref | exactly one type; locked once event persons exist |
-| | is_default | boolean | at most one default per person type |
-| `workflow_stages` | workflow_id | uuid fk | `workflows.id` |
-| | name | text | free |
-| | kind | text | `intake`, `review`, `accepted`, `waitlisted`, `rejected`, `checkpoint`, `attended` |
-| | position | int | unique per workflow |
-| `stage_transitions` | event_person_id | uuid ref | `event_persons.id` |
-| | from_stage_id | uuid | nullable |
-| | to_stage_id | uuid | |
-| | actor | text | Discord ID, or `system` for intake |
-| | reason | text | nullable; append-only, no `updated_at` |
+| Table               | Column          | Type     | Notes                                                                              |
+| ------------------- | --------------- | -------- | ---------------------------------------------------------------------------------- |
+| `workflows`         | event_id        | uuid ref | nullable; null means a **default workflow** other workflows can start from         |
+|                     | name            | text     | unique per event                                                                   |
+|                     | person_type_id  | uuid ref | exactly one type; locked once event persons exist                                  |
+|                     | is_default      | boolean  | at most one default per person type                                                |
+| `workflow_stages`   | workflow_id     | uuid fk  | `workflows.id`                                                                     |
+|                     | name            | text     | free                                                                               |
+|                     | kind            | text     | `intake`, `review`, `accepted`, `waitlisted`, `rejected`, `checkpoint`, `attended` |
+|                     | position        | int      | unique per workflow                                                                |
+| `stage_transitions` | event_person_id | uuid ref | `event_persons.id`                                                                 |
+|                     | from_stage_id   | uuid     | nullable                                                                           |
+|                     | to_stage_id     | uuid     |                                                                                    |
+|                     | actor           | text     | Discord ID, or `system` for intake                                                 |
+|                     | reason          | text     | nullable; append-only, no `updated_at`                                             |
 
 ### `form`
 
-| Table | Column | Type | Notes |
-| --- | --- | --- | --- |
-| `forms` | event_id | uuid ref | `events.id` |
-| | workflow_id | uuid ref | required for `registration`, optional otherwise |
-| | purpose | text | `registration` or `other` (feedback, survey ...) |
-| | name, description | text | |
-| | slug | text | unique; the public URL segment |
-| | status | text | `draft`, `open`, `closed` |
-| | webhook_id | text | nullable; MCID inbound webhook id |
-| | webhook_secret_enc | text | nullable; AES-256-GCM ciphertext, never logged or returned |
-| | archived_at | timestamptz | nullable |
-| `form_fields` | form_id | uuid fk | `forms.id` |
-| | key | text | unique per form; the Discord ID field has the reserved key `discord_id` |
-| | type | text | `short_text`, `long_text`, `single_choice`, `multiple_choice`, `dropdown`, `email`, `phone`; `file` is disabled |
-| | label, help_text | text | |
-| | required | boolean | |
-| | options | jsonb | choices for the choice types |
-| | position | int | |
+| Table         | Column             | Type        | Notes                                                                                                           |
+| ------------- | ------------------ | ----------- | --------------------------------------------------------------------------------------------------------------- |
+| `forms`       | event_id           | uuid ref    | `events.id`                                                                                                     |
+|               | workflow_id        | uuid ref    | required for `registration`, optional otherwise                                                                 |
+|               | purpose            | text        | `registration` or `other` (feedback, survey ...)                                                                |
+|               | name, description  | text        |                                                                                                                 |
+|               | slug               | text        | unique; the public URL segment                                                                                  |
+|               | status             | text        | `draft`, `open`, `closed`                                                                                       |
+|               | webhook_id         | text        | nullable; MCID inbound webhook id                                                                               |
+|               | webhook_secret_enc | text        | nullable; AES-256-GCM ciphertext, never logged or returned                                                      |
+|               | archived_at        | timestamptz | nullable                                                                                                        |
+| `form_fields` | form_id            | uuid fk     | `forms.id`                                                                                                      |
+|               | key                | text        | unique per form; the Discord ID field has the reserved key `discord_id`                                         |
+|               | type               | text        | `short_text`, `long_text`, `single_choice`, `multiple_choice`, `dropdown`, `email`, `phone`; `file` is disabled |
+|               | label, help_text   | text        |                                                                                                                 |
+|               | required           | boolean     |                                                                                                                 |
+|               | options            | jsonb       | choices for the choice types                                                                                    |
+|               | position           | int         |                                                                                                                 |
 
 ### `submission`
 
-| Table | Column | Type | Notes |
-| --- | --- | --- | --- |
-| `submissions` | form_id | uuid ref | `forms.id` |
-| | mcid_submission_id | text | unique; makes the pull idempotent |
-| | client_ref | text | unique; carried in the payload so a lost response cannot duplicate |
-| | received_at, ingested_at | timestamptz | |
-| | submitter_email, submitter_discord_id | text | nullable; used for matching |
-| | event_person_id | uuid ref | nullable; `event_persons.id` |
-| | is_current | boolean | newest per person and form |
-| `answers` | submission_id | uuid fk | `submissions.id` |
-| | field_key | text | |
-| | value | jsonb | event data, readable only with `events.responses.read` |
-| `ingest_cursors` | form_id | uuid ref | unique |
-| | cursor | text | opaque MCID cursor |
-| | last_pulled_at | timestamptz | |
-| | last_error | text | nullable |
-| `registration_outbox` | form_id | uuid ref | |
-| | payload | jsonb | answers plus `client_ref`; signed at send time |
-| | idempotency_key, status, attempts, next_attempt_at, locked_until, last_error | | queue shape |
-| | sent_at | timestamptz | nullable |
+| Table                 | Column                                                                       | Type        | Notes                                                              |
+| --------------------- | ---------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------ |
+| `submissions`         | form_id                                                                      | uuid ref    | `forms.id`                                                         |
+|                       | mcid_submission_id                                                           | text        | unique; makes the pull idempotent                                  |
+|                       | client_ref                                                                   | text        | unique; carried in the payload so a lost response cannot duplicate |
+|                       | received_at, ingested_at                                                     | timestamptz |                                                                    |
+|                       | submitter_email, submitter_discord_id                                        | text        | nullable; used for matching                                        |
+|                       | event_person_id                                                              | uuid ref    | nullable; `event_persons.id`                                       |
+|                       | is_current                                                                   | boolean     | newest per person and form                                         |
+| `answers`             | submission_id                                                                | uuid fk     | `submissions.id`                                                   |
+|                       | field_key                                                                    | text        |                                                                    |
+|                       | value                                                                        | jsonb       | event data, readable only with `events.responses.read`             |
+| `ingest_cursors`      | form_id                                                                      | uuid ref    | unique                                                             |
+|                       | cursor                                                                       | text        | opaque MCID cursor                                                 |
+|                       | last_pulled_at                                                               | timestamptz |                                                                    |
+|                       | last_error                                                                   | text        | nullable                                                           |
+| `registration_outbox` | form_id                                                                      | uuid ref    |                                                                    |
+|                       | payload                                                                      | jsonb       | answers plus `client_ref`; signed at send time                     |
+|                       | idempotency_key, status, attempts, next_attempt_at, locked_until, last_error |             | queue shape                                                        |
+|                       | sent_at                                                                      | timestamptz | nullable                                                           |
 
 ### `checkin`
 
-| Table | Column | Type | Notes |
-| --- | --- | --- | --- |
-| `qr_tokens` | event_person_id | uuid ref | unique; `event_persons.id` |
-| | event_id | uuid ref | the token is bound to one event |
-| | token | text | unique; 32 random bytes, base64url, **no personal data** |
-| | issued_at | timestamptz | |
-| | checked_in_at | timestamptz | nullable; set by one conditional update |
-| | checked_in_by | text | nullable; Discord ID of the scanner |
-| | revoked_at | timestamptz | nullable; set when a token is reissued |
+| Table       | Column          | Type        | Notes                                                    |
+| ----------- | --------------- | ----------- | -------------------------------------------------------- |
+| `qr_tokens` | event_person_id | uuid ref    | unique; `event_persons.id`                               |
+|             | event_id        | uuid ref    | the token is bound to one event                          |
+|             | token           | text        | unique; 32 random bytes, base64url, **no personal data** |
+|             | issued_at       | timestamptz |                                                          |
+|             | checked_in_at   | timestamptz | nullable; set by one conditional update                  |
+|             | checked_in_by   | text        | nullable; Discord ID of the scanner                      |
+|             | revoked_at      | timestamptz | nullable; set when a token is reissued                   |
 
 ### `review`
 
-| Table | Column | Type | Notes |
-| --- | --- | --- | --- |
-| `review_decisions` | event_id | uuid ref | |
-| | event_person_id | uuid ref | |
-| | submission_id | uuid ref | nullable |
-| | outcome | text | `accepted`, `waitlisted`, `rejected` |
-| | reason | text | nullable; append-only, no `updated_at` |
-| | source | text | `review` or `direct_add` |
-| | decided_by | text | Discord ID |
-| | decided_at | timestamptz | |
+| Table              | Column          | Type        | Notes                                  |
+| ------------------ | --------------- | ----------- | -------------------------------------- |
+| `review_decisions` | event_id        | uuid ref    |                                        |
+|                    | event_person_id | uuid ref    |                                        |
+|                    | submission_id   | uuid ref    | nullable                               |
+|                    | outcome         | text        | `accepted`, `waitlisted`, `rejected`   |
+|                    | reason          | text        | nullable; append-only, no `updated_at` |
+|                    | source          | text        | `review` or `direct_add`               |
+|                    | decided_by      | text        | Discord ID                             |
+|                    | decided_at      | timestamptz |                                        |
 
 ### `email`
 
-| Table | Column | Type | Notes |
-| --- | --- | --- | --- |
-| `email_templates` | event_id | uuid ref | nullable; null is the shared default |
-| | person_type_id | uuid ref | nullable; null applies to every type |
-| | kind | text | `accepted`, `waitlisted`, `rejected` |
-| | subject, body | text | fixed `{{variables}}` only, no scripting |
-| | updated_by | text | Discord ID |
-| | | | unique (`event_id`, `person_type_id`, `kind`); lookup order: event + type, event, default + type, default |
-| `email_sends` | event_id, event_person_id | uuid ref | |
-| | kind | text | |
-| | template_id | uuid | the template version used |
-| | recipient_email | text | snapshot at queue time |
-| | idempotency_key, status, attempts, next_attempt_at, locked_until, last_error | | queue shape; the key is event person + kind |
-| | sent_at | timestamptz | nullable |
-| | created_by | text | Discord ID of the HR member who confirmed the send |
+| Table             | Column                                                                       | Type        | Notes                                                                                                     |
+| ----------------- | ---------------------------------------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------- |
+| `email_templates` | event_id                                                                     | uuid ref    | nullable; null is the shared default                                                                      |
+|                   | person_type_id                                                               | uuid ref    | nullable; null applies to every type                                                                      |
+|                   | kind                                                                         | text        | `accepted`, `waitlisted`, `rejected`                                                                      |
+|                   | subject, body                                                                | text        | fixed `{{variables}}` only, no scripting                                                                  |
+|                   | updated_by                                                                   | text        | Discord ID                                                                                                |
+|                   |                                                                              |             | unique (`event_id`, `person_type_id`, `kind`); lookup order: event + type, event, default + type, default |
+| `email_sends`     | event_id, event_person_id                                                    | uuid ref    |                                                                                                           |
+|                   | kind                                                                         | text        |                                                                                                           |
+|                   | template_id                                                                  | uuid        | the template version used                                                                                 |
+|                   | recipient_email                                                              | text        | snapshot at queue time                                                                                    |
+|                   | idempotency_key, status, attempts, next_attempt_at, locked_until, last_error |             | queue shape; the key is event person + kind                                                               |
+|                   | sent_at                                                                      | timestamptz | nullable                                                                                                  |
+|                   | created_by                                                                   | text        | Discord ID of the HR member who confirmed the send                                                        |
 
 ### `discord`
 
-| Table | Column | Type | Notes |
-| --- | --- | --- | --- |
-| `event_discord` | event_id | uuid ref | unique; **no row means the event has no Discord** |
-| | guild_id | text | a human created the server and invited the bot |
-| | invite_url | text | nullable |
-| | category_id | text | nullable; set by provisioning |
-| | scheduled_event_id | text | nullable |
-| | resources | jsonb | ids of the channels and roles created so far (`{ channels: [{ name, id }], roles: [{ name, id }] }`); a retry skips what exists, even after MCID forgot the idempotency key |
-| | provisioned_at | timestamptz | nullable; set once provisioning finished |
-| `discord_layout_templates` | name | text | unique |
-| | definition | jsonb | `{ categoryName, channels: [{ name, type }], roles: [{ name, color? }] }`; `{event}` in a name becomes the event name |
-| | updated_by | text | Discord ID |
+| Table                      | Column             | Type        | Notes                                                                                                                                                                                                                               |
+| -------------------------- | ------------------ | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `event_discord`            | event_id           | uuid ref    | unique; **no row means the event has no Discord**                                                                                                                                                                                   |
+|                            | guild_id           | text        | a human created the server and invited the bot                                                                                                                                                                                      |
+|                            | invite_url         | text        | nullable                                                                                                                                                                                                                            |
+|                            | category_id        | text        | nullable; the first category provisioning created                                                                                                                                                                                   |
+|                            | scheduled_event_id | text        | nullable                                                                                                                                                                                                                            |
+|                            | resources          | jsonb       | ids of the categories, their channels and the roles created so far (`{ categories: [{ name, id, channels: [{ name, id, type }] }], roles: [{ name, id }] }`); a retry skips what exists, even after MCID forgot the idempotency key |
+|                            | provisioned_at     | timestamptz | nullable; set once provisioning finished                                                                                                                                                                                            |
+| `discord_layout_templates` | name               | text        | unique                                                                                                                                                                                                                              |
+|                            | definition         | jsonb       | `{ categories: [{ name, channels: [{ name, type }] }], roles: [{ name, color? }] }`; up to 10 categories, 50 channels each and 200 in total; `{event}` in a name becomes the event name                                             |
+|                            | updated_by         | text        | Discord ID                                                                                                                                                                                                                          |
 
 ## Class diagram
 

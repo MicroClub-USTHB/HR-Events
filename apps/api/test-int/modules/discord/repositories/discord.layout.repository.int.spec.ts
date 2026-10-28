@@ -19,8 +19,17 @@ function layout(name: string): IDiscordLayoutWriteData {
         name,
         updatedBy: '123456789012345678',
         definition: {
-            categoryName: '{event}',
-            channels: [{ name: 'general', type: 'text' }],
+            categories: [
+
+                {
+
+                    name: '{event}',
+
+                    channels: [{ name: 'general', type: 'text' }],
+
+                },
+
+            ],
             roles: [{ name: '{event} staff', color: 0xff0000 }],
         },
     };

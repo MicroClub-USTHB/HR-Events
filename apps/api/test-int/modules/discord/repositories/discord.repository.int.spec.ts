@@ -34,7 +34,7 @@ describe('DiscordRepository', () => {
                 categoryId: null,
                 scheduledEventId: null,
                 provisionedAt: null,
-                resources: { channels: [], roles: [] },
+                resources: { categories: [], roles: [] },
             });
         });
     });
@@ -50,7 +50,15 @@ describe('DiscordRepository', () => {
                 categoryId: 'cat-1',
                 scheduledEventId: 'sched-1',
                 resources: {
-                    channels: [{ name: 'general', id: 'chan-1' }],
+                    categories: [
+                        {
+                            name: 'Hack',
+                            id: 'cat-1',
+                            channels: [
+                                { name: 'general', id: 'chan-1', type: 'text' },
+                            ],
+                        },
+                    ],
                     roles: [],
                 },
             });
@@ -65,7 +73,15 @@ describe('DiscordRepository', () => {
                 categoryId: 'cat-1',
                 scheduledEventId: 'sched-1',
                 resources: {
-                    channels: [{ name: 'general', id: 'chan-1' }],
+                    categories: [
+                        {
+                            name: 'Hack',
+                            id: 'cat-1',
+                            channels: [
+                                { name: 'general', id: 'chan-1', type: 'text' },
+                            ],
+                        },
+                    ],
                     roles: [],
                 },
             });
@@ -83,7 +99,15 @@ describe('DiscordRepository', () => {
                 categoryId: 'cat-1',
                 scheduledEventId: 'sched-1',
                 resources: {
-                    channels: [{ name: 'general', id: 'chan-1' }],
+                    categories: [
+                        {
+                            name: 'Hack',
+                            id: 'cat-1',
+                            channels: [
+                                { name: 'general', id: 'chan-1', type: 'text' },
+                            ],
+                        },
+                    ],
                     roles: [],
                 },
             });
@@ -98,7 +122,7 @@ describe('DiscordRepository', () => {
                 categoryId: null,
                 scheduledEventId: null,
                 provisionedAt: null,
-                resources: { channels: [], roles: [] },
+                resources: { categories: [], roles: [] },
             });
         });
     });
@@ -115,7 +139,15 @@ describe('DiscordRepository', () => {
             const patched = await repository.updateByEventId(eventId, {
                 categoryId: 'cat-1',
                 resources: {
-                    channels: [{ name: 'general', id: 'chan-1' }],
+                    categories: [
+                        {
+                            name: 'Hack',
+                            id: 'cat-1',
+                            channels: [
+                                { name: 'general', id: 'chan-1', type: 'text' },
+                            ],
+                        },
+                    ],
                     roles: [],
                 },
                 provisionedAt,
@@ -125,7 +157,15 @@ describe('DiscordRepository', () => {
                 inviteUrl: 'https://discord.gg/abc',
                 categoryId: 'cat-1',
                 resources: {
-                    channels: [{ name: 'general', id: 'chan-1' }],
+                    categories: [
+                        {
+                            name: 'Hack',
+                            id: 'cat-1',
+                            channels: [
+                                { name: 'general', id: 'chan-1', type: 'text' },
+                            ],
+                        },
+                    ],
                     roles: [],
                 },
                 provisionedAt,

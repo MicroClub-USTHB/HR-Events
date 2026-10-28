@@ -3,7 +3,15 @@ export interface IDiscordResource {
     id: string;
 }
 
+export interface IDiscordChannelResource extends IDiscordResource {
+    type: 'text' | 'voice';
+}
+
+export interface IDiscordCategoryResource extends IDiscordResource {
+    channels: IDiscordChannelResource[];
+}
+
 export interface IDiscordResources {
-    channels: IDiscordResource[];
+    categories: IDiscordCategoryResource[];
     roles: IDiscordResource[];
 }

@@ -1,12 +1,26 @@
 import { DiscordLayoutCreateRequestSchema } from '@modules/discord/dtos/request/discord.layout.create.request.dto';
 
+const channels = (count: number, prefix = 'c') =>
+    Array.from({ length: count }, (_, index) => ({
+        name: `${prefix}${index}`,
+        type: 'text',
+    }));
+
 const valid = {
     name: 'Hackathon',
     definition: {
-        categoryName: '{event}',
-        channels: [
-            { name: 'general', type: 'text' },
-            { name: 'lounge', type: 'voice' },
+        categories: [
+            {
+                name: '{event}',
+                channels: [
+                    { name: 'general', type: 'text' },
+                    { name: 'lounge', type: 'voice' },
+                ],
+            },
+            {
+                name: '{event} staff',
+                channels: [{ name: 'general', type: 'text' }],
+            },
         ],
         roles: [{ name: '{event} staff', color: 0xff0000 }],
     },
@@ -19,11 +33,24 @@ function withDefinition(patch: Record<string, unknown>) {
     };
 }
 
+function withCategories(categories: unknown[]) {
+    return withDefinition({ categories });
+}
+
 describe('DiscordLayoutCreateRequestSchema', () => {
-    it('accepts a valid layout', () => {
+    it('accepts a valid layout with several categories', () => {
         expect(DiscordLayoutCreateRequestSchema.safeParse(valid).success).toBe(
             true,
         );
+    });
+
+    it('accepts the same channel name in different categories', () => {
+        const parsed = DiscordLayoutCreateRequestSchema.parse(valid);
+
+        expect(parsed.definition.categories).toHaveLength(2);
+        expect(
+            parsed.definition.categories.map(item => item.channels[0]?.name),
+        ).toEqual(['general', 'general']);
     });
 
     it('trims names', () => {
@@ -37,19 +64,35 @@ describe('DiscordLayoutCreateRequestSchema', () => {
 
     it.each([
         ['an empty name', { ...valid, name: ' ' }],
-        ['no channel', withDefinition({ channels: [] })],
+        ['no category', withCategories([])],
         [
-            'an unknown channel type',
-            withDefinition({ channels: [{ name: 'a', type: 'stage' }] }),
+            'a category with no channel',
+            withCategories([{ name: 'Empty', channels: [] }]),
         ],
         [
-            'duplicate channel names ignoring case',
-            withDefinition({
-                channels: [
-                    { name: 'General', type: 'text' },
-                    { name: 'general', type: 'voice' },
-                ],
-            }),
+            'an unknown channel type',
+            withCategories([
+                { name: 'A', channels: [{ name: 'a', type: 'stage' }] },
+            ]),
+        ],
+        [
+            'duplicate category names ignoring case',
+            withCategories([
+                { name: 'Info', channels: channels(1) },
+                { name: 'info', channels: channels(1) },
+            ]),
+        ],
+        [
+            'duplicate channel names in one category ignoring case',
+            withCategories([
+                {
+                    name: 'A',
+                    channels: [
+                        { name: 'General', type: 'text' },
+                        { name: 'general', type: 'voice' },
+                    ],
+                },
+            ]),
         ],
         [
             'duplicate role names',
@@ -59,15 +102,31 @@ describe('DiscordLayoutCreateRequestSchema', () => {
             'a role colour out of range',
             withDefinition({ roles: [{ name: 'A', color: 0x1000000 }] }),
         ],
-        ['a missing category name', withDefinition({ categoryName: '' })],
         [
-            'more than 50 channels',
-            withDefinition({
-                channels: Array.from({ length: 51 }, (_, index) => ({
-                    name: `c${index}`,
-                    type: 'text',
+            'a missing category name',
+            withCategories([{ name: '', channels: channels(1) }]),
+        ],
+        [
+            'more than 10 categories',
+            withCategories(
+                Array.from({ length: 11 }, (_, index) => ({
+                    name: `cat${index}`,
+                    channels: channels(1),
                 })),
-            }),
+            ),
+        ],
+        [
+            'more than 50 channels in one category',
+            withCategories([{ name: 'A', channels: channels(51) }]),
+        ],
+        [
+            'more than 200 channels in total',
+            withCategories(
+                Array.from({ length: 5 }, (_, index) => ({
+                    name: `cat${index}`,
+                    channels: channels(41),
+                })),
+            ),
         ],
         [
             'more than 25 roles',
@@ -80,6 +139,19 @@ describe('DiscordLayoutCreateRequestSchema', () => {
     ])('rejects %s', (_label, body) => {
         expect(DiscordLayoutCreateRequestSchema.safeParse(body).success).toBe(
             false,
+        );
+    });
+
+    it('accepts 10 categories and exactly 200 channels', () => {
+        const body = withCategories(
+            Array.from({ length: 10 }, (_, index) => ({
+                name: `cat${index}`,
+                channels: channels(20),
+            })),
+        );
+
+        expect(DiscordLayoutCreateRequestSchema.safeParse(body).success).toBe(
+            true,
         );
     });
 });

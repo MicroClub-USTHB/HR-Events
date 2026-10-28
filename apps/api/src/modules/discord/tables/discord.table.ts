@@ -11,7 +11,7 @@ export const discordTable = pgTable('event_discord', {
     resources: jsonb('resources')
         .$type<IDiscordResources>()
         .notNull()
-        .default({ channels: [], roles: [] }),
+        .default({ categories: [], roles: [] }),
     provisionedAt: timestamp('provisioned_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true })
         .notNull()
