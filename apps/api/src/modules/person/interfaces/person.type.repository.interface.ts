@@ -7,8 +7,7 @@ export interface IPersonTypeRepository {
         params: IPaginationOffsetParams,
     ): Promise<IResponsePaginationReturn<IPersonType>>;
     findOneById(id: string): Promise<IPersonType | null>;
-    findNextPosition(): Promise<number>;
-    create(name: string, position: number): Promise<IPersonType>;
+    create(name: string): Promise<IPersonType>;
     updateNameById(id: string, name: string): Promise<IPersonType | null>;
     archiveById(id: string): Promise<IPersonType | null>;
 }

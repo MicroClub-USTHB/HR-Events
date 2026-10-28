@@ -56,4 +56,26 @@ describe('person-types seed', () => {
             expect(second).toHaveLength(7);
         });
     });
+
+    it('promotes a pre-existing staff row to a built-in at its seed position', async () => {
+        await withIsolatedDatabase(async database => {
+            const [existing] = await database.client
+                .insert(personTypeTable)
+                .values({ name: 'staff', position: 9, isBuiltin: false })
+                .returning();
+
+            await seedPersonTypes(database.client);
+
+            const rows = await database.client
+                .select()
+                .from(personTypeTable)
+                .orderBy(personTypeTable.position);
+            const staff = rows.find(row => row.name === 'staff');
+
+            expect(staff?.id).toBe(existing.id);
+            expect(staff?.isBuiltin).toBe(true);
+            expect(staff?.position).toBe(1);
+            expect(rows).toHaveLength(7);
+        });
+    });
 });

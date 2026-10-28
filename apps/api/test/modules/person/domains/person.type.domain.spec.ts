@@ -34,7 +34,6 @@ describe('PersonTypeDomain', () => {
     const personTypeRepository = {
         findWithPaginationOffsetByStaff: vi.fn(),
         findOneById: vi.fn(),
-        findNextPosition: vi.fn(),
         create: vi.fn(),
         updateNameById: vi.fn(),
         archiveById: vi.fn(),
@@ -95,21 +94,16 @@ describe('PersonTypeDomain', () => {
     });
 
     describe('create', () => {
-        it('inserts at the next free position', async () => {
-            personTypeRepository.findNextPosition.mockResolvedValue(8);
+        it('creates through the repository', async () => {
             personTypeRepository.create.mockResolvedValue(personType);
 
             await expect(domain.create({ name: 'Speaker' })).resolves.toBe(
                 personType,
             );
-            expect(personTypeRepository.create).toHaveBeenCalledWith(
-                'Speaker',
-                8,
-            );
+            expect(personTypeRepository.create).toHaveBeenCalledWith('Speaker');
         });
 
         it('throws PersonTypeNameTakenException on a unique violation', async () => {
-            personTypeRepository.findNextPosition.mockResolvedValue(8);
             personTypeRepository.create.mockRejectedValue(uniqueViolation);
             databaseUtil.isUniqueViolation.mockReturnValue(true);
 
@@ -119,7 +113,6 @@ describe('PersonTypeDomain', () => {
         });
 
         it('throws AppUnknownException on any other failure', async () => {
-            personTypeRepository.findNextPosition.mockResolvedValue(8);
             personTypeRepository.create.mockRejectedValue(unknownFailure);
 
             await expect(
@@ -157,6 +150,15 @@ describe('PersonTypeDomain', () => {
             await expect(
                 domain.update(builtInType.id, { name: 'Crew' }),
             ).rejects.toBeInstanceOf(PersonTypeBuiltinLockedException);
+            expect(personTypeRepository.updateNameById).not.toHaveBeenCalled();
+        });
+
+        it('throws PersonTypeArchivedException when it is archived', async () => {
+            personTypeRepository.findOneById.mockResolvedValue(archivedType);
+
+            await expect(
+                domain.update(archivedType.id, { name: 'Talker' }),
+            ).rejects.toBeInstanceOf(PersonTypeArchivedException);
             expect(personTypeRepository.updateNameById).not.toHaveBeenCalled();
         });
 

@@ -62,10 +62,8 @@ export class PersonTypeDomain {
     }
 
     async create(dto: PersonTypeCreateRequestDto): Promise<IPersonType> {
-        const position = await this.personTypeRepository.findNextPosition();
-
         try {
-            return await this.personTypeRepository.create(dto.name, position);
+            return await this.personTypeRepository.create(dto.name);
         } catch (error) {
             const isNameTaken = this.databaseUtil.isUniqueViolation(error);
             if (isNameTaken) {
@@ -80,7 +78,7 @@ export class PersonTypeDomain {
         id: string,
         dto: PersonTypeUpdateRequestDto,
     ): Promise<IPersonType> {
-        const personType = await this.getOneById(id);
+        const personType = await this.assertUsable(id);
         if (personType.isBuiltin) {
             throw new PersonTypeBuiltinLockedException();
         }

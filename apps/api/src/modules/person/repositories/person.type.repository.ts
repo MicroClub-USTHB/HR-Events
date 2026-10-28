@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { count, eq, max } from 'drizzle-orm';
+import { count, eq, sql } from 'drizzle-orm';
 import { DatabaseService } from '@common/database/services/database.service';
 import type { IPaginationOffsetParams } from '@common/pagination/interfaces/pagination.interface';
 import { PaginationService } from '@common/pagination/services/pagination.service';
@@ -28,7 +28,7 @@ export class PersonTypeRepository implements IPersonTypeRepository {
             client
                 .select()
                 .from(personTypeTable)
-                .orderBy(personTypeTable.position)
+                .orderBy(personTypeTable.position, personTypeTable.name)
                 .limit(limit)
                 .offset(offset),
             client.select({ total: count() }).from(personTypeTable),
@@ -51,18 +51,13 @@ export class PersonTypeRepository implements IPersonTypeRepository {
         return rows[0] ?? null;
     }
 
-    async findNextPosition(): Promise<number> {
-        const rows = await this.databaseService.client
-            .select({ highest: max(personTypeTable.position) })
-            .from(personTypeTable);
-
-        return (rows[0]?.highest ?? 0) + 1;
-    }
-
-    async create(name: string, position: number): Promise<IPersonType> {
+    async create(name: string): Promise<IPersonType> {
         const rows = await this.databaseService.client
             .insert(personTypeTable)
-            .values({ name, position })
+            .values({
+                name,
+                position: sql<number>`coalesce((select max(${personTypeTable.position}) from ${personTypeTable}), 0) + 1`,
+            })
             .returning();
 
         return rows[0];

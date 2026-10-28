@@ -15,8 +15,13 @@ const PersonTypeSeedRows = [
 export async function seedPersonTypes(
     database: IDatabaseClient,
 ): Promise<void> {
-    await database
-        .insert(personTypeTable)
-        .values(PersonTypeSeedRows)
-        .onConflictDoNothing();
+    for (const row of PersonTypeSeedRows) {
+        await database
+            .insert(personTypeTable)
+            .values(row)
+            .onConflictDoUpdate({
+                target: personTypeTable.name,
+                set: { isBuiltin: row.isBuiltin, position: row.position },
+            });
+    }
 }
