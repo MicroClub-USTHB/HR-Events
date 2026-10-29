@@ -19,7 +19,7 @@ export const AppEnvSchema = z
         MCID_REDIRECT_URI: z
             .string()
             .url()
-            .default('http://localhost:3000/auth/callback'),
+            .default('http://localhost:4000/v1/public/auth/callback'),
 
         // Secrets encryption (AES-256-GCM 32-byte key represented as 64 hex characters)
         SECRETS_ENCRYPTION_KEY: z

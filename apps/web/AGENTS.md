@@ -46,4 +46,4 @@ npx mcoli-ui@latest add <name>             # run in apps/web
 
 ## Known gaps (do not "fix" silently; ask)
 
-No auth guard / `dashboard` shell yet; no Playwright; `features/events` endpoints (`/v1/staff/event/...`) match the API's reference module.
+Sign-in (issue #5) calls the real API (backend auth, #4); MSW mocks the network in unit tests only; no Playwright; `features/events` endpoints (`/v1/staff/event/...`) match the API's reference module.
