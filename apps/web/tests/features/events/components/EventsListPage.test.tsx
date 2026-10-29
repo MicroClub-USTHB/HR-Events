@@ -2,9 +2,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
+import type { EventPermission } from '@hr-event/contracts'
 import { describe, expect, it, vi } from 'vitest'
 import { EventsListPage } from '@/features/events'
 import type { EventFilters } from '@/features/events'
+import { AccessProvider } from '@/shared/components/common/AccessProvider'
 import {
   apiUrl,
   corsHeaders,
@@ -15,14 +17,19 @@ import { server } from '../../../mocks/server'
 
 const defaults: EventFilters = { page: 1, pageSize: 20, includeArchived: false }
 
-function renderPage(filters: EventFilters = defaults) {
+function renderPage(
+  filters: EventFilters = defaults,
+  permissions: EventPermission[] = [],
+) {
   const onFiltersChange = vi.fn()
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
   render(
     <QueryClientProvider client={queryClient}>
-      <EventsListPage filters={filters} onFiltersChange={onFiltersChange} />
+      <AccessProvider permissions={permissions}>
+        <EventsListPage filters={filters} onFiltersChange={onFiltersChange} />
+      </AccessProvider>
     </QueryClientProvider>,
   )
   return { onFiltersChange }
@@ -127,5 +134,29 @@ describe('EventsListPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Next' }))
 
     expect(onFiltersChange).toHaveBeenCalledWith({ ...defaults, page: 2 })
+  })
+
+  it('offers "New event" only to members who can create events', async () => {
+    renderPage(defaults, ['events.checkin'])
+    await screen.findByText('Hackathon')
+
+    expect(
+      screen.queryByRole('button', { name: 'New event' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('creates an event from the dialog and confirms it', async () => {
+    renderPage(defaults, ['events.create'])
+    await screen.findByText('Hackathon')
+
+    await userEvent.click(screen.getByRole('button', { name: 'New event' }))
+    await userEvent.type(screen.getByLabelText('Name'), 'Robotics day')
+    await userEvent.type(screen.getByLabelText('Location'), 'Amphi A')
+    await userEvent.type(screen.getByLabelText('Starts'), '2026-12-05T10:00')
+    await userEvent.type(screen.getByLabelText('Ends'), '2026-12-05T17:00')
+    await userEvent.click(screen.getByRole('button', { name: 'Create event' }))
+
+    expect(await screen.findByText('“Robotics day” was created')).toBeVisible()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 })
