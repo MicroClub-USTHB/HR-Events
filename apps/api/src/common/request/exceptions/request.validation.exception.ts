@@ -11,9 +11,13 @@ export class RequestValidationException extends AppBaseException {
     readonly module = 'request';
     readonly statusCode = EnumRequestStatusCodeError.validation;
     readonly statusCodeKey = EnumRequestStatusCodeError[this.statusCode];
-    readonly httpStatus = HttpStatus.UNPROCESSABLE_ENTITY;
+    readonly httpStatus: HttpStatus;
 
-    constructor(readonly errors: IRequestValidationError[]) {
+    constructor(
+        readonly errors: IRequestValidationError[],
+        httpStatus: HttpStatus = HttpStatus.UNPROCESSABLE_ENTITY,
+    ) {
         super('Request validation failed');
+        this.httpStatus = httpStatus;
     }
 }

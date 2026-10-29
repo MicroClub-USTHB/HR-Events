@@ -61,7 +61,7 @@ each enum owns one **hundred block**; members run contiguously from the block ba
 | `51600` | `modules/checkin` (`notFound`) |
 | `51700` | `modules/review` (`notFound`) |
 | `51800` | `modules/email` (`notFound`) |
-| `51900` | `modules/discord` (`notFound`) |
+| `51900`-`51905` | `modules/discord` (`notFound`, `notLinked`, `alreadyProvisioned`, `layoutNotFound`, `layoutNameTaken`, `mcidEndpointUnavailable`) |
 | `52000`-`52002` | `modules/auth` (`invalidState`, `noDashboardAccess`, `sessionExpired`) |
 | `52100` onward | next feature (take the next free hundred) |
 

@@ -22,6 +22,8 @@ export class FakeMcidServer {
     private overrideBody: unknown = null;
     private overrideQueue: Array<{ status: number; body?: unknown }> = [];
     private requestCount = 0;
+    private createdCount = 0;
+    private replays = new Map<string, unknown>();
     private webhookSecret =
         'whsec_0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
 
@@ -30,6 +32,25 @@ export class FakeMcidServer {
         if (options?.webhookSecret) {
             this.webhookSecret = options.webhookSecret;
         }
+    }
+
+    private respondCreated(
+        req: IncomingMessage,
+        res: ServerResponse,
+        build: (id: string) => unknown,
+    ): void {
+        const key = req.headers['idempotency-key'];
+        const replayed = typeof key === 'string' ? this.replays.get(key) : null;
+        this.createdCount++;
+        const payload = replayed ?? build(`fake_${this.createdCount}`);
+        if (typeof key === 'string') {
+            this.replays.set(key, payload);
+        }
+        res.writeHead(201, {
+            'Content-Type': 'application/json',
+            ...(replayed ? { 'Idempotent-Replayed': 'true' } : {}),
+        });
+        res.end(JSON.stringify(payload));
     }
 
     private async handleRequest(req: IncomingMessage, res: ServerResponse) {
@@ -302,60 +323,29 @@ export class FakeMcidServer {
             return;
         }
 
-        // Route: POST /api/servers/:serverId/categories
-        if (
-            method === 'POST' &&
-            /^\/api\/servers\/[^/]+\/categories$/.test(url)
-        ) {
-            res.writeHead(201, { 'Content-Type': 'application/json' });
-            res.end(
-                JSON.stringify({
-                    id: 'cat_fake_1',
-                    name: body.name ?? 'Category',
-                }),
+        // Routes: POST /api/servers/:serverId/{categories,channels,roles,scheduled-events}
+        const created =
+            /^\/api\/servers\/[^/]+\/(categories|channels|roles|scheduled-events)$/.exec(
+                url,
             );
+        if (method === 'POST' && created) {
+            this.respondCreated(req, res, id => ({
+                id,
+                name: body.name ?? created[1],
+            }));
             return;
         }
 
-        // Route: POST /api/servers/:serverId/channels
+        // Route: POST /api/servers/:serverId/channels/:channelId/invites
         if (
             method === 'POST' &&
-            /^\/api\/servers\/[^/]+\/channels$/.test(url)
+            /^\/api\/servers\/[^/]+\/channels\/[^/]+\/invites$/.test(url)
         ) {
-            res.writeHead(201, { 'Content-Type': 'application/json' });
-            res.end(
-                JSON.stringify({
-                    id: 'chan_fake_1',
-                    name: body.name ?? 'channel',
-                }),
-            );
-            return;
-        }
-
-        // Route: POST /api/servers/:serverId/roles
-        if (method === 'POST' && /^\/api\/servers\/[^/]+\/roles$/.test(url)) {
-            res.writeHead(201, { 'Content-Type': 'application/json' });
-            res.end(
-                JSON.stringify({
-                    id: 'role_fake_1',
-                    name: body.name ?? 'role',
-                }),
-            );
-            return;
-        }
-
-        // Route: POST /api/servers/:serverId/scheduled-events
-        if (
-            method === 'POST' &&
-            /^\/api\/servers\/[^/]+\/scheduled-events$/.test(url)
-        ) {
-            res.writeHead(201, { 'Content-Type': 'application/json' });
-            res.end(
-                JSON.stringify({
-                    id: 'event_fake_1',
-                    name: body.name ?? 'event',
-                }),
-            );
+            this.respondCreated(req, res, id => ({
+                code: id,
+                url: `https://discord.gg/${id}`,
+                expiresAt: null,
+            }));
             return;
         }
 

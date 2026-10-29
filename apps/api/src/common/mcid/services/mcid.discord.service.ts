@@ -1,11 +1,33 @@
 import { Injectable } from '@nestjs/common';
-import type { McidDiscordCreatedEntityDto } from '@common/mcid/dtos/mcid.dto';
-import { McidDiscordCreatedEntitySchema } from '@common/mcid/dtos/mcid.dto';
+import type {
+    McidDiscordCreatedEntityDto,
+    McidDiscordInviteDto,
+} from '@common/mcid/dtos/mcid.dto';
+import {
+    McidDiscordCreatedEntitySchema,
+    McidDiscordInviteSchema,
+} from '@common/mcid/dtos/mcid.dto';
 import { McidHttpService } from '@common/mcid/services/mcid.http.service';
 
 @Injectable()
 export class McidDiscordService {
     constructor(private readonly mcidHttpService: McidHttpService) {}
+
+    private async createEntity(
+        path: string,
+        { idempotencyKey, ...body }: { idempotencyKey?: string },
+    ): Promise<McidDiscordCreatedEntityDto> {
+        const headers = idempotencyKey
+            ? { 'Idempotency-Key': idempotencyKey }
+            : undefined;
+
+        return this.mcidHttpService.post(
+            path,
+            body,
+            McidDiscordCreatedEntitySchema,
+            headers,
+        );
+    }
 
     /**
      * Creates a Discord category through MCID (M3).
@@ -14,16 +36,7 @@ export class McidDiscordService {
         serverId: string,
         dto: { name: string; idempotencyKey?: string },
     ): Promise<McidDiscordCreatedEntityDto> {
-        const headers = dto.idempotencyKey
-            ? { 'Idempotency-Key': dto.idempotencyKey }
-            : undefined;
-
-        return this.mcidHttpService.post(
-            `/api/servers/${serverId}/categories`,
-            dto,
-            McidDiscordCreatedEntitySchema,
-            headers,
-        );
+        return this.createEntity(`/api/servers/${serverId}/categories`, dto);
     }
 
     /**
@@ -33,43 +46,52 @@ export class McidDiscordService {
         serverId: string,
         dto: {
             name: string;
+            type?: 'text' | 'voice';
             parentId?: string;
-            type?: number;
             idempotencyKey?: string;
         },
     ): Promise<McidDiscordCreatedEntityDto> {
-        const headers = dto.idempotencyKey
-            ? { 'Idempotency-Key': dto.idempotencyKey }
-            : undefined;
-
-        return this.mcidHttpService.post(
-            `/api/servers/${serverId}/channels`,
-            dto,
-            McidDiscordCreatedEntitySchema,
-            headers,
-        );
+        return this.createEntity(`/api/servers/${serverId}/channels`, dto);
     }
 
     /**
-     * Creates a Discord role through MCID (M3).
+     * Creates a Discord role with no permissions through MCID (M3).
      */
     async createRole(
         serverId: string,
         dto: {
             name: string;
             color?: number;
-            permissions?: string;
+            mentionable?: boolean;
             idempotencyKey?: string;
         },
     ): Promise<McidDiscordCreatedEntityDto> {
-        const headers = dto.idempotencyKey
-            ? { 'Idempotency-Key': dto.idempotencyKey }
+        return this.createEntity(`/api/servers/${serverId}/roles`, dto);
+    }
+
+    /**
+     * Creates an invite link for a channel through MCID (M3).
+     */
+    async createInvite(
+        serverId: string,
+        channelId: string,
+        {
+            idempotencyKey,
+            ...body
+        }: {
+            maxAgeSeconds?: number;
+            maxUses?: number;
+            idempotencyKey?: string;
+        },
+    ): Promise<McidDiscordInviteDto> {
+        const headers = idempotencyKey
+            ? { 'Idempotency-Key': idempotencyKey }
             : undefined;
 
         return this.mcidHttpService.post(
-            `/api/servers/${serverId}/roles`,
-            dto,
-            McidDiscordCreatedEntitySchema,
+            `/api/servers/${serverId}/channels/${channelId}/invites`,
+            body,
+            McidDiscordInviteSchema,
             headers,
         );
     }
@@ -81,22 +103,16 @@ export class McidDiscordService {
         serverId: string,
         dto: {
             name: string;
-            scheduledStartTime: string;
-            scheduledEndTime?: string;
+            startsAt: string;
+            endsAt?: string;
             description?: string;
-            entityType?: number;
+            location?: string;
             idempotencyKey?: string;
         },
     ): Promise<McidDiscordCreatedEntityDto> {
-        const headers = dto.idempotencyKey
-            ? { 'Idempotency-Key': dto.idempotencyKey }
-            : undefined;
-
-        return this.mcidHttpService.post(
+        return this.createEntity(
             `/api/servers/${serverId}/scheduled-events`,
             dto,
-            McidDiscordCreatedEntitySchema,
-            headers,
         );
     }
 

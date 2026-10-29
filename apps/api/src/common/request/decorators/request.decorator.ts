@@ -10,19 +10,28 @@ import type { IRequestSchemaOptions } from '@common/request/interfaces/request.i
  * Body parameter validated by a zod schema. Controllers use this, never Nest's `@Body`.
  * @public
  */
-export const Body = ({ schema }: IRequestSchemaOptions): ParameterDecorator =>
-    NestBody(new RequestSchemaValidationPipe(schema));
+export const Body = ({
+    schema,
+    httpStatus,
+}: IRequestSchemaOptions): ParameterDecorator =>
+    NestBody(new RequestSchemaValidationPipe(schema, httpStatus));
 
 /**
  * Query parameters validated by a zod schema. Controllers use this, never Nest's `@Query`.
  * @public
  */
-export const Query = ({ schema }: IRequestSchemaOptions): ParameterDecorator =>
-    NestQuery(new RequestSchemaValidationPipe(schema));
+export const Query = ({
+    schema,
+    httpStatus,
+}: IRequestSchemaOptions): ParameterDecorator =>
+    NestQuery(new RequestSchemaValidationPipe(schema, httpStatus));
 
 /**
  * Route parameters validated by a zod schema. Controllers use this, never Nest's `@Param`.
  * @public
  */
-export const Param = ({ schema }: IRequestSchemaOptions): ParameterDecorator =>
-    NestParam(new RequestSchemaValidationPipe(schema));
+export const Param = ({
+    schema,
+    httpStatus,
+}: IRequestSchemaOptions): ParameterDecorator =>
+    NestParam(new RequestSchemaValidationPipe(schema, httpStatus));
