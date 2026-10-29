@@ -46,7 +46,10 @@ export class DiscordStaffController {
     @Get('/get/:eventId')
     @RequireAnyPermission([...DashboardEventPermissions])
     async get(
-        @Param({ schema: DiscordGetRequestSchema })
+        @Param({
+            schema: DiscordGetRequestSchema,
+            httpStatus: HttpStatus.BAD_REQUEST,
+        })
         params: DiscordGetRequestDto,
     ): Promise<IResponseReturn<DiscordDto | null>> {
         return this.discordHttpService.getOneByEventId(params);
@@ -55,9 +58,15 @@ export class DiscordStaffController {
     @Put('/link/:eventId')
     @RequirePermission('events.create')
     async link(
-        @Param({ schema: DiscordGetRequestSchema })
+        @Param({
+            schema: DiscordGetRequestSchema,
+            httpStatus: HttpStatus.BAD_REQUEST,
+        })
         params: DiscordGetRequestDto,
-        @Body({ schema: DiscordLinkRequestSchema })
+        @Body({
+            schema: DiscordLinkRequestSchema,
+            httpStatus: HttpStatus.BAD_REQUEST,
+        })
         body: DiscordLinkRequestDto,
     ): Promise<IResponseReturn<DiscordDto>> {
         return this.discordHttpService.link(params, body);
@@ -66,7 +75,10 @@ export class DiscordStaffController {
     @Delete('/unlink/:eventId')
     @RequirePermission('events.create')
     async unlink(
-        @Param({ schema: DiscordGetRequestSchema })
+        @Param({
+            schema: DiscordGetRequestSchema,
+            httpStatus: HttpStatus.BAD_REQUEST,
+        })
         params: DiscordGetRequestDto,
     ): Promise<IResponseReturn<DiscordDto>> {
         return this.discordHttpService.unlink(params);
@@ -76,9 +88,15 @@ export class DiscordStaffController {
     @HttpCode(HttpStatus.OK)
     @RequirePermission('events.create')
     async provision(
-        @Param({ schema: DiscordGetRequestSchema })
+        @Param({
+            schema: DiscordGetRequestSchema,
+            httpStatus: HttpStatus.BAD_REQUEST,
+        })
         params: DiscordGetRequestDto,
-        @Body({ schema: DiscordProvisionRequestSchema })
+        @Body({
+            schema: DiscordProvisionRequestSchema,
+            httpStatus: HttpStatus.BAD_REQUEST,
+        })
         body: DiscordProvisionRequestDto,
     ): Promise<IResponseReturn<DiscordDto>> {
         return this.discordHttpService.provision(params, body);
@@ -88,7 +106,10 @@ export class DiscordStaffController {
     @HttpCode(HttpStatus.OK)
     @RequirePermission('events.create')
     async createScheduledEvent(
-        @Param({ schema: DiscordGetRequestSchema })
+        @Param({
+            schema: DiscordGetRequestSchema,
+            httpStatus: HttpStatus.BAD_REQUEST,
+        })
         params: DiscordGetRequestDto,
     ): Promise<IResponseReturn<DiscordDto>> {
         return this.discordHttpService.createScheduledEvent(params);
@@ -104,7 +125,10 @@ export class DiscordLayoutStaffController {
     @Get('/list')
     @RequireAnyPermission([...DashboardEventPermissions])
     async list(
-        @Query({ schema: DiscordLayoutStaffListRequestSchema })
+        @Query({
+            schema: DiscordLayoutStaffListRequestSchema,
+            httpStatus: HttpStatus.BAD_REQUEST,
+        })
         query: DiscordLayoutStaffListRequestDto,
     ): Promise<IResponsePaginationReturn<DiscordLayoutDto>> {
         return this.discordLayoutHttpService.getListOffsetByStaff(query);
@@ -113,7 +137,10 @@ export class DiscordLayoutStaffController {
     @Get('/get/:id')
     @RequireAnyPermission([...DashboardEventPermissions])
     async get(
-        @Param({ schema: DiscordLayoutGetRequestSchema })
+        @Param({
+            schema: DiscordLayoutGetRequestSchema,
+            httpStatus: HttpStatus.BAD_REQUEST,
+        })
         params: DiscordLayoutGetRequestDto,
     ): Promise<IResponseReturn<DiscordLayoutDto>> {
         return this.discordLayoutHttpService.getOneById(params);
@@ -122,7 +149,10 @@ export class DiscordLayoutStaffController {
     @Post('/create')
     @RequirePermission('events.create')
     async create(
-        @Body({ schema: DiscordLayoutCreateRequestSchema })
+        @Body({
+            schema: DiscordLayoutCreateRequestSchema,
+            httpStatus: HttpStatus.BAD_REQUEST,
+        })
         body: DiscordLayoutCreateRequestDto,
         @CurrentDiscordId() discordId: string,
     ): Promise<IResponseReturn<DiscordLayoutDto>> {
@@ -132,9 +162,15 @@ export class DiscordLayoutStaffController {
     @Put('/update/:id')
     @RequirePermission('events.create')
     async update(
-        @Param({ schema: DiscordLayoutGetRequestSchema })
+        @Param({
+            schema: DiscordLayoutGetRequestSchema,
+            httpStatus: HttpStatus.BAD_REQUEST,
+        })
         params: DiscordLayoutGetRequestDto,
-        @Body({ schema: DiscordLayoutCreateRequestSchema })
+        @Body({
+            schema: DiscordLayoutCreateRequestSchema,
+            httpStatus: HttpStatus.BAD_REQUEST,
+        })
         body: DiscordLayoutCreateRequestDto,
         @CurrentDiscordId() discordId: string,
     ): Promise<IResponseReturn<DiscordLayoutDto>> {
@@ -144,7 +180,10 @@ export class DiscordLayoutStaffController {
     @Delete('/delete/:id')
     @RequirePermission('events.create')
     async delete(
-        @Param({ schema: DiscordLayoutGetRequestSchema })
+        @Param({
+            schema: DiscordLayoutGetRequestSchema,
+            httpStatus: HttpStatus.BAD_REQUEST,
+        })
         params: DiscordLayoutGetRequestDto,
     ): Promise<IResponseReturn<DiscordLayoutDto>> {
         return this.discordLayoutHttpService.delete(params);

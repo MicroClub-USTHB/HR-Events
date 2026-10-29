@@ -20,7 +20,8 @@ export type EventCreateRequestDto = z.infer<typeof EventCreateRequestSchema>;
    `@Body({ schema })`, `@Query({ schema })`, `@Param({ schema })` imported from
    `@common/request/decorators/request.decorator`. Never import Nest's `Body/Query/Param` in a controller.
 5. Failures throw `RequestValidationException` (status `50100`, HTTP 422) with `{ path, message }[]`; the
-   `AppValidationFilter` adds them as `errors`.
+   `AppValidationFilter` adds them as `errors`. A route can ask for another status with
+   `{ schema, httpStatus }` (the Discord module answers 400, as its issue says).
 6. Transform at the schema: dates (`z.iso.datetime().transform(v => new Date(v))`), booleans from query strings
    (`z.enum(['true','false']).transform(...)`), coercion for numbers (`z.coerce.number()`). The domain then
    receives real types.
