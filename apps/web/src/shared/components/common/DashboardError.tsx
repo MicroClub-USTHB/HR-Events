@@ -29,8 +29,8 @@ function diagnose(error: unknown): Fault {
   if (error instanceof ApiError && error.status === 503) {
     return {
       message:
-        'Micro Club sign-in (MCID) is unavailable right now. Retry in a moment.',
-      line: { label: 'mcid', value: 'unreachable', tone: 'destructive' },
+        'Micro Club sign-in is unavailable right now. Retry in a moment.',
+      line: { label: 'sign-in', value: 'unavailable', tone: 'destructive' },
     }
   }
   return {
@@ -49,18 +49,15 @@ export function DashboardError({ error, onRetry }: DashboardErrorProps) {
         <div className="order-last md:order-none md:w-5/12">
           <TerminalPanel
             title="hr_event — fault"
-            lines={[
-              fault.line,
-              { label: 'retry', value: 'ready', tone: 'warning' },
-            ]}
-            prompt="press_retry"
+            lines={[fault.line]}
+            prompt="retry"
           />
         </div>
         <div className="flex flex-1 flex-col justify-center gap-4">
           <div className="flex flex-col gap-1">
             <p className="flex items-center gap-1.5 font-mono paragraph-xs uppercase tracking-widest text-warning">
               <TriangleAlert className="size-3.5" aria-hidden="true" />
-              {'// system fault'}
+              {'// something went wrong'}
             </p>
             <h1 className="header-xs sm:header-sm text-card-foreground">
               The dashboard could not be opened

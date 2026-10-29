@@ -34,7 +34,7 @@ describe('NoAccessPage', () => {
       screen.getByRole('heading', { level: 1, name: /no access/i }),
     ).toBeVisible()
     expect(
-      screen.getByText(/no role that opens a dashboard area/i),
+      screen.getByText(/doesn't have a role that gives access/i),
     ).toBeVisible()
     expect(
       screen.getByText(/ask an hr member or a club executive/i),

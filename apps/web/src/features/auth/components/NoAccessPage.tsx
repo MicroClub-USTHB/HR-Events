@@ -14,11 +14,11 @@ export function NoAccessPage() {
         <TerminalPanel
           title="hr_event — access"
           lines={[
-            { label: 'session', value: 'active', tone: 'success' },
-            { label: 'area', value: 'none', tone: 'destructive' },
+            { label: 'account', value: 'verified', tone: 'success' },
+            { label: 'dashboard role', value: 'none', tone: 'destructive' },
             { label: 'access', value: 'denied', tone: 'destructive' },
           ]}
-          prompt="contact_hr"
+          prompt="ask_for_access"
         />
       </div>
       <div className="flex flex-1 flex-col justify-center gap-4">
@@ -31,8 +31,9 @@ export function NoAccessPage() {
             No access to the dashboard
           </h1>
           <p className="paragraph-sm sm:paragraph-md text-muted-foreground">
-            Your Micro Club account has no role that opens a dashboard area. Ask
-            an HR member or a club executive for one, then sign in again.
+            Your Micro Club account doesn't have a role that gives access to HR
+            Event. Ask an HR member or a club executive to add one, then sign in
+            again.
           </p>
         </div>
         {signOut.isError && (
