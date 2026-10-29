@@ -1,11 +1,14 @@
-import { CalendarDays, SearchX } from 'lucide-react'
+import { CalendarDays, Plus, SearchX } from 'lucide-react'
+import { useState } from 'react'
 import { EmptyState } from '@/shared/components/common/EmptyState'
 import { McAlert } from '@/shared/components/ui/mc-alert'
 import { McButton } from '@/shared/components/ui/mc-button'
+import { useCan } from '@/shared/hooks/use-can'
 import { cn } from '@/shared/lib/utils'
 import { toEventError } from '../api/mappers'
 import { useEvents, usePhases } from '../api/queries'
-import type { EventFilters } from '../types'
+import type { EventFilters, HrEvent } from '../types'
+import { EventFormDialog } from './EventFormDialog'
 import { EventsListSkeleton } from './EventsListSkeleton'
 import { EventsPager } from './EventsPager'
 import { EventsTable } from './EventsTable'
@@ -25,6 +28,10 @@ export function EventsListPage({
   const events = useEvents(filters)
   const phases = usePhases()
   const phaseList = phases.data ?? []
+  // Cosmetic: the API still refuses a create without events.create.
+  const canCreate = useCan('events.create')
+  const [isCreating, setIsCreating] = useState(false)
+  const [created, setCreated] = useState<HrEvent>()
 
   const isFiltered = Boolean(
     filters.search || filters.phaseId || filters.includeArchived,
@@ -45,12 +52,39 @@ export function EventsListPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <h1 className="header-xs sm:header-sm text-foreground">Events</h1>
-        <p className="paragraph-sm text-muted-foreground">
-          Every club event, its dates and its current phase.
-        </p>
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex flex-col gap-1">
+          <h1 className="header-xs sm:header-sm text-foreground">Events</h1>
+          <p className="paragraph-sm text-muted-foreground">
+            Every club event, its dates and its current phase.
+          </p>
+        </div>
+        {canCreate && (
+          <McButton
+            icon="leading"
+            iconDefinition={<Plus aria-hidden="true" />}
+            onClick={() => setIsCreating(true)}
+            className="min-h-11 self-start"
+          >
+            New event
+          </McButton>
+        )}
       </header>
+
+      {created && (
+        <McAlert
+          variant="success"
+          title={`“${created.name}” was created`}
+          description="It now appears in the list."
+        />
+      )}
+
+      <EventFormDialog
+        open={isCreating}
+        onOpenChange={setIsCreating}
+        phases={phaseList}
+        onSaved={setCreated}
+      />
 
       <EventsToolbar
         filters={filters}
