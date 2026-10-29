@@ -1,15 +1,71 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { EventsTable } from '@/features/events'
-import { toHrEvent } from '@/features/events/api/mappers'
-import { eventDto } from '../../../mocks/handlers'
+import { toEventPhase, toHrEvent } from '@/features/events/api/mappers'
+import { eventDto, phaseDto, secondPhaseDto } from '../../../mocks/handlers'
+
+const phases = [toEventPhase(phaseDto), toEventPhase(secondPhaseDto)]
+
+function rowOf(name: string) {
+  const row = screen.getByText(name).closest('tr')
+  if (!row) {
+    throw new Error(`no row for ${name}`)
+  }
+  return within(row)
+}
 
 describe('EventsTable', () => {
-  it('renders one row per event with its name and location', () => {
-    render(<EventsTable events={[toHrEvent(eventDto)]} />)
+  it('renders one row per event with its name, location and dates in Algiers time', () => {
+    render(<EventsTable events={[toHrEvent(eventDto)]} phases={phases} />)
 
-    expect(screen.getByText('Hackathon')).toBeInTheDocument()
-    expect(screen.getByText('USTHB')).toBeInTheDocument()
     expect(screen.getAllByRole('row')).toHaveLength(2)
+    const row = rowOf('Hackathon')
+    expect(row.getByText('USTHB')).toBeInTheDocument()
+    expect(row.getByText('1 Nov 2026, 10:00')).toBeInTheDocument()
+    expect(row.getByText('1 Nov 2026, 19:00')).toBeInTheDocument()
+  })
+
+  it('shows the name of the phase the event is in', () => {
+    render(
+      <EventsTable
+        events={[toHrEvent({ ...eventDto, phaseId: secondPhaseDto.id })]}
+        phases={phases}
+      />,
+    )
+
+    expect(rowOf('Hackathon').getByText('Registration')).toBeInTheDocument()
+  })
+
+  it('says when an event has no phase, or a phase that is gone', () => {
+    render(
+      <EventsTable
+        events={[
+          toHrEvent(eventDto),
+          toHrEvent({
+            ...eventDto,
+            id: 'f3a1c2d4-5e6f-4a7b-8c9d-0e1f2a3b4c5d',
+            name: 'Old meetup',
+            phaseId: '00000000-0000-4000-8000-000000000000',
+          }),
+        ]}
+        phases={phases}
+      />,
+    )
+
+    expect(rowOf('Hackathon').getByText('No phase')).toBeInTheDocument()
+    expect(rowOf('Old meetup').getByText('Unknown phase')).toBeInTheDocument()
+  })
+
+  it('marks archived events, in words and not only by colour', () => {
+    render(
+      <EventsTable
+        events={[
+          toHrEvent({ ...eventDto, archivedAt: '2026-11-02T10:00:00.000Z' }),
+        ]}
+        phases={phases}
+      />,
+    )
+
+    expect(rowOf('Hackathon').getByText('Archived')).toBeInTheDocument()
   })
 })
