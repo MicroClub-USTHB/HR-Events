@@ -18,6 +18,7 @@ import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
 import { Route as DashboardCheckInRouteImport } from './routes/dashboard/check-in'
 import { Route as DashboardSettingsRouteImport } from './routes/dashboard/settings'
 import { Route as DashboardEventsIndexRouteImport } from './routes/dashboard/events.index'
+import { Route as DashboardEventsEventIdRouteImport } from './routes/dashboard/events.$eventId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -63,6 +64,11 @@ const DashboardEventsIndexRoute = DashboardEventsIndexRouteImport.update({
   path: '/events/',
   getParentRoute: () => DashboardRouteRoute,
 } as any)
+const DashboardEventsEventIdRoute = DashboardEventsEventIdRouteImport.update({
+  id: '/events/$eventId',
+  path: '/events/$eventId',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -72,6 +78,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/check-in': typeof DashboardCheckInRoute
   '/dashboard/settings': typeof DashboardSettingsRoute
   '/dashboard/': typeof DashboardIndexRoute
+  '/dashboard/events/$eventId': typeof DashboardEventsEventIdRoute
   '/dashboard/events/': typeof DashboardEventsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -81,6 +88,7 @@ export interface FileRoutesByTo {
   '/dashboard/check-in': typeof DashboardCheckInRoute
   '/dashboard/settings': typeof DashboardSettingsRoute
   '/dashboard': typeof DashboardIndexRoute
+  '/dashboard/events/$eventId': typeof DashboardEventsEventIdRoute
   '/dashboard/events': typeof DashboardEventsIndexRoute
 }
 export interface FileRoutesById {
@@ -93,6 +101,7 @@ export interface FileRoutesById {
   '/dashboard/check-in': typeof DashboardCheckInRoute
   '/dashboard/settings': typeof DashboardSettingsRoute
   '/dashboard/': typeof DashboardIndexRoute
+  '/dashboard/events/$eventId': typeof DashboardEventsEventIdRoute
   '/dashboard/events/': typeof DashboardEventsIndexRoute
 }
 export interface FileRouteTypes {
@@ -105,6 +114,7 @@ export interface FileRouteTypes {
     | '/dashboard/check-in'
     | '/dashboard/settings'
     | '/dashboard/'
+    | '/dashboard/events/$eventId'
     | '/dashboard/events/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -114,6 +124,7 @@ export interface FileRouteTypes {
     | '/dashboard/check-in'
     | '/dashboard/settings'
     | '/dashboard'
+    | '/dashboard/events/$eventId'
     | '/dashboard/events'
   id:
     | '__root__'
@@ -125,6 +136,7 @@ export interface FileRouteTypes {
     | '/dashboard/check-in'
     | '/dashboard/settings'
     | '/dashboard/'
+    | '/dashboard/events/$eventId'
     | '/dashboard/events/'
   fileRoutesById: FileRoutesById
 }
@@ -199,6 +211,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardEventsIndexRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
+    '/dashboard/events/$eventId': {
+      id: '/dashboard/events/$eventId'
+      path: '/events/$eventId'
+      fullPath: '/dashboard/events/$eventId'
+      preLoaderRoute: typeof DashboardEventsEventIdRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
   }
 }
 
@@ -220,6 +239,7 @@ interface DashboardRouteRouteChildren {
   DashboardCheckInRoute: typeof DashboardCheckInRoute
   DashboardSettingsRoute: typeof DashboardSettingsRoute
   DashboardIndexRoute: typeof DashboardIndexRoute
+  DashboardEventsEventIdRoute: typeof DashboardEventsEventIdRoute
   DashboardEventsIndexRoute: typeof DashboardEventsIndexRoute
 }
 
@@ -227,6 +247,7 @@ const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
   DashboardCheckInRoute: DashboardCheckInRoute,
   DashboardSettingsRoute: DashboardSettingsRoute,
   DashboardIndexRoute: DashboardIndexRoute,
+  DashboardEventsEventIdRoute: DashboardEventsEventIdRoute,
   DashboardEventsIndexRoute: DashboardEventsIndexRoute,
 }
 

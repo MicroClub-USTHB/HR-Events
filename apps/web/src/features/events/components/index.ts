@@ -1,3 +1,6 @@
+export { EventDetailPage } from './EventDetailPage'
+export { EventDetailSkeleton } from './EventDetailSkeleton'
+export { EventNotFound } from './EventNotFound'
 export { EventsListPage } from './EventsListPage'
 export { EventsListSkeleton } from './EventsListSkeleton'
 export { EventsTable } from './EventsTable'

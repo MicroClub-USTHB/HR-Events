@@ -18,7 +18,9 @@ export {
   useDeletePhase,
   useReorderPhases,
 } from './api/mutations'
+export { EVENT_TABS } from './types'
 export type {
+  EventTab,
   HrEvent,
   CreateEventInput,
   UpdateEventInput,

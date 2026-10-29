@@ -49,3 +49,7 @@ export interface EventPhase {
 }
 
 export type { CreateEventDto }
+
+// The tabs of the event detail page, in display order. Later features (forms, responses, ...) each add theirs.
+export const EVENT_TABS = ['overview'] as const
+export type EventTab = (typeof EVENT_TABS)[number]

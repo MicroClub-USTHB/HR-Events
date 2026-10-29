@@ -1,8 +1,9 @@
-import { render, screen, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { EventsTable } from '@/features/events'
 import { toEventPhase, toHrEvent } from '@/features/events/api/mappers'
 import { eventDto, phaseDto, secondPhaseDto } from '../../../mocks/handlers'
+import { renderWithRouter } from '../../../mocks/render-with-router'
 
 const phases = [toEventPhase(phaseDto), toEventPhase(secondPhaseDto)]
 
@@ -15,8 +16,10 @@ function rowOf(name: string) {
 }
 
 describe('EventsTable', () => {
-  it('renders one row per event with its name, location and dates in Algiers time', () => {
-    render(<EventsTable events={[toHrEvent(eventDto)]} phases={phases} />)
+  it('renders one row per event with its name, location and dates in Algiers time', async () => {
+    await renderWithRouter(
+      <EventsTable events={[toHrEvent(eventDto)]} phases={phases} />,
+    )
 
     expect(screen.getAllByRole('row')).toHaveLength(2)
     const row = rowOf('Hackathon')
@@ -25,8 +28,8 @@ describe('EventsTable', () => {
     expect(row.getByText('1 Nov 2026, 19:00')).toBeInTheDocument()
   })
 
-  it('shows the name of the phase the event is in', () => {
-    render(
+  it('shows the name of the phase the event is in', async () => {
+    await renderWithRouter(
       <EventsTable
         events={[toHrEvent({ ...eventDto, phaseId: secondPhaseDto.id })]}
         phases={phases}
@@ -36,8 +39,8 @@ describe('EventsTable', () => {
     expect(rowOf('Hackathon').getByText('Registration')).toBeInTheDocument()
   })
 
-  it('says when an event has no phase, or a phase that is gone', () => {
-    render(
+  it('says when an event has no phase, or a phase that is gone', async () => {
+    await renderWithRouter(
       <EventsTable
         events={[
           toHrEvent(eventDto),
@@ -56,8 +59,8 @@ describe('EventsTable', () => {
     expect(rowOf('Old meetup').getByText('Unknown phase')).toBeInTheDocument()
   })
 
-  it('marks archived events, in words and not only by colour', () => {
-    render(
+  it('marks archived events, in words and not only by colour', async () => {
+    await renderWithRouter(
       <EventsTable
         events={[
           toHrEvent({ ...eventDto, archivedAt: '2026-11-02T10:00:00.000Z' }),
@@ -67,5 +70,16 @@ describe('EventsTable', () => {
     )
 
     expect(rowOf('Hackathon').getByText('Archived')).toBeInTheDocument()
+  })
+
+  it('links each name to the event page', async () => {
+    await renderWithRouter(
+      <EventsTable events={[toHrEvent(eventDto)]} phases={phases} />,
+    )
+
+    expect(screen.getByRole('link', { name: 'Hackathon' })).toHaveAttribute(
+      'href',
+      `/dashboard/events/${eventDto.id}`,
+    )
   })
 })
