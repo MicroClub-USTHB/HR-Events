@@ -1,5 +1,6 @@
 import { CalendarDays, Plus, SearchX } from 'lucide-react'
 import { useState } from 'react'
+import type { ReactNode } from 'react'
 import { EmptyState } from '@/shared/components/common/EmptyState'
 import { McAlert } from '@/shared/components/ui/mc-alert'
 import { McButton } from '@/shared/components/ui/mc-button'
@@ -19,11 +20,14 @@ interface EventsListPageProps {
   filters: EventFilters
   /** The route owns the filters (they live in the URL); the page only asks for a change. */
   onFiltersChange: (filters: EventFilters) => void
+  /** Called once a new event is saved; the route opens its detail page. */
+  onEventCreated: (event: HrEvent) => void
 }
 
 export function EventsListPage({
   filters,
   onFiltersChange,
+  onEventCreated,
 }: EventsListPageProps) {
   const events = useEvents(filters)
   const phases = usePhases()
@@ -31,7 +35,17 @@ export function EventsListPage({
   // Cosmetic: the API still refuses a create without events.create.
   const canCreate = useCan('events.create')
   const [isCreating, setIsCreating] = useState(false)
-  const [created, setCreated] = useState<HrEvent>()
+
+  const newEventButton = (children: ReactNode) => (
+    <McButton
+      icon="leading"
+      iconDefinition={<Plus aria-hidden="true" />}
+      onClick={() => setIsCreating(true)}
+      className="min-h-11 self-start"
+    >
+      {children}
+    </McButton>
+  )
 
   const isFiltered = Boolean(
     filters.search || filters.phaseId || filters.includeArchived,
@@ -59,31 +73,14 @@ export function EventsListPage({
             Every club event, its dates and its current phase.
           </p>
         </div>
-        {canCreate && (
-          <McButton
-            icon="leading"
-            iconDefinition={<Plus aria-hidden="true" />}
-            onClick={() => setIsCreating(true)}
-            className="min-h-11 self-start"
-          >
-            New event
-          </McButton>
-        )}
+        {canCreate && newEventButton('New event')}
       </header>
-
-      {created && (
-        <McAlert
-          variant="success"
-          title={`“${created.name}” was created`}
-          description="It now appears in the list."
-        />
-      )}
 
       <EventFormDialog
         open={isCreating}
         onOpenChange={setIsCreating}
         phases={phaseList}
-        onSaved={setCreated}
+        onSaved={onEventCreated}
       />
 
       <EventsToolbar
@@ -131,6 +128,7 @@ export function EventsListPage({
             icon={<CalendarDays />}
             title="No events yet"
             description="Events created by HR appear here."
+            action={canCreate ? newEventButton('New event') : undefined}
           />
         )
       ) : (

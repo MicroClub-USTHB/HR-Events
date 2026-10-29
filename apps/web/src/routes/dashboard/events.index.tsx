@@ -61,6 +61,12 @@ function EventsRoute() {
     <EventsListPage
       filters={filters}
       onFiltersChange={(next) => void navigate({ search: next })}
+      onEventCreated={(event) =>
+        void navigate({
+          to: '/dashboard/events/$eventId',
+          params: { eventId: event.id },
+        })
+      }
     />
   )
 }

@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { useMemo } from 'react'
 import {
   DataTable,
@@ -23,7 +24,13 @@ const columns = column.columns([
   column.accessor('name', {
     header: 'Name',
     cell: (info) => (
-      <span className="font-medium text-foreground">{info.getValue()}</span>
+      <Link
+        to="/dashboard/events/$eventId"
+        params={{ eventId: info.row.original.id }}
+        className="font-medium text-foreground underline-offset-4 hover:underline"
+      >
+        {info.getValue()}
+      </Link>
     ),
   }),
   column.accessor('phaseName', { header: 'Phase' }),
