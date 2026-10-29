@@ -20,13 +20,13 @@ export function LoginPage({ signedOut = false }: LoginPageProps) {
         <TerminalPanel
           title="hr_event — auth"
           lines={[
-            { label: 'system', value: 'hr_event' },
-            { label: 'auth', value: 'mcid_sso' },
+            { label: 'account', value: 'Micro Club' },
+            { label: 'sign-in', value: 'Discord' },
             signedOut
-              ? { label: 'session', value: 'closed', tone: 'success' }
-              : { label: 'session', value: 'none', tone: 'warning' },
+              ? { label: 'status', value: 'signed out', tone: 'success' }
+              : { label: 'status', value: 'not signed in', tone: 'warning' },
           ]}
-          prompt="awaiting_login"
+          prompt="sign_in"
         />
       </div>
       <div className="flex flex-1 flex-col justify-center gap-4">
@@ -38,8 +38,8 @@ export function LoginPage({ signedOut = false }: LoginPageProps) {
             Sign in to HR Event
           </h1>
           <p className="paragraph-sm sm:paragraph-md text-muted-foreground">
-            For Micro Club staff with an event role. Participants register
-            through the public event form and never sign in.
+            Use your Micro Club account. What you can open depends on the role
+            you hold in the club.
           </p>
         </div>
         {signedOut && (
@@ -54,7 +54,7 @@ export function LoginPage({ signedOut = false }: LoginPageProps) {
           Login with Micro Club
         </a>
         <p className="font-mono paragraph-xs text-muted-foreground">
-          Secured by MCID · Discord sign-in
+          Sign-in uses your Discord account.
         </p>
       </div>
     </McCard>

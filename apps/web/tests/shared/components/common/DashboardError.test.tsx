@@ -5,15 +5,15 @@ import { DashboardError } from '@/shared/components/common/DashboardError'
 import { ApiError } from '@/shared/types'
 
 describe('DashboardError', () => {
-  it('explains an MCID outage and never offers to sign in again', () => {
+  it('explains a sign-in outage and never offers to sign in again', () => {
     render(
       <DashboardError
-        error={new ApiError(503, 'MCID unreachable')}
+        error={new ApiError(503, 'Service unavailable')}
         onRetry={() => {}}
       />,
     )
 
-    expect(screen.getByRole('alert')).toHaveTextContent(/MCID.*unavailable/i)
+    expect(screen.getByRole('alert')).toHaveTextContent(/sign-in.*unavailable/i)
     expect(screen.queryByText(/sign in again/i)).not.toBeInTheDocument()
   })
 
