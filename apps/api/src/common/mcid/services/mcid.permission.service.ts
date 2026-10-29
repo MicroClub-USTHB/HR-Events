@@ -74,6 +74,7 @@ export class McidPermissionService {
             McidMemberPermissionsSchema,
         );
 
-        return result.permissions;
+        // MCID returns permission names uppercased (EVENTS.CHECKIN); HR compares lowercase (events.checkin).
+        return result.permissions.map(permission => permission.toLowerCase());
     }
 }

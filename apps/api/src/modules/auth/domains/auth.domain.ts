@@ -4,7 +4,6 @@ import { ConfigService } from '@nestjs/config';
 import type { IAuthConfig } from '@configs/auth.config';
 import { DashboardEventPermissions } from '@modules/auth/constants/auth.constant';
 import { AuthInvalidStateException } from '@modules/auth/exceptions/auth.invalid-state.exception';
-import { AuthNoDashboardAccessException } from '@modules/auth/exceptions/auth.no-dashboard-access.exception';
 import { AuthSessionExpiredException } from '@modules/auth/exceptions/auth.session-expired.exception';
 import type { IAuthSessionPayload } from '@modules/auth/interfaces/auth.interface';
 
@@ -34,14 +33,8 @@ export class AuthDomain {
         return timingSafeEqual(bufA, bufB);
     }
 
-    validateDashboardAccess(permissions: string[]): boolean {
-        const hasAccess = DashboardEventPermissions.some(p =>
-            permissions.includes(p),
-        );
-        if (!hasAccess) {
-            throw new AuthNoDashboardAccessException();
-        }
-        return true;
+    hasDashboardAccess(permissions: string[]): boolean {
+        return DashboardEventPermissions.some(p => permissions.includes(p));
     }
 
     verifyOAuthCookieMatch(cookieState?: string, expectedState?: string): void {

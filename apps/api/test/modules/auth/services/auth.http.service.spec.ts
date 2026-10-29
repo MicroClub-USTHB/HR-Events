@@ -11,7 +11,7 @@ describe('AuthHttpService', () => {
         createOAuthState: ReturnType<typeof vi.fn>;
         verifyOAuthState: ReturnType<typeof vi.fn>;
         verifyOAuthCookieMatch: ReturnType<typeof vi.fn>;
-        validateDashboardAccess: ReturnType<typeof vi.fn>;
+        hasDashboardAccess: ReturnType<typeof vi.fn>;
         createSessionToken: ReturnType<typeof vi.fn>;
     };
     let authUtil: {
@@ -35,7 +35,7 @@ describe('AuthHttpService', () => {
             createOAuthState: vi.fn().mockReturnValue('state_123'),
             verifyOAuthState: vi.fn(),
             verifyOAuthCookieMatch: vi.fn(),
-            validateDashboardAccess: vi.fn(),
+            hasDashboardAccess: vi.fn().mockReturnValue(true),
             createSessionToken: vi.fn().mockReturnValue('session_token_xyz'),
         };
 
@@ -131,7 +131,7 @@ describe('AuthHttpService', () => {
         expect(mcidPermissionService.getMemberPermissions).toHaveBeenCalledWith(
             '123456789012345678',
         );
-        expect(authDomain.validateDashboardAccess).toHaveBeenCalledWith([
+        expect(authDomain.hasDashboardAccess).toHaveBeenCalledWith([
             'events.create',
             'events.checkin',
         ]);
@@ -147,6 +147,23 @@ describe('AuthHttpService', () => {
             maxAgeSeconds: 3600,
             isProduction: false,
         });
+    });
+
+    it('redirects a member with no event permission to the web no-access page, without a session', async () => {
+        authDomain.hasDashboardAccess.mockReturnValue(false);
+
+        const result = await service.handleCallback(
+            { code: 'auth_code_abc', state: 'state_123' },
+            'hr_oauth_state=state_123',
+        );
+
+        expect(result).toEqual({
+            redirectUrl: 'http://localhost:3000/no-access',
+            sessionToken: null,
+            maxAgeSeconds: 0,
+            isProduction: false,
+        });
+        expect(authDomain.createSessionToken).not.toHaveBeenCalled();
     });
 
     it('returns member profile and permissions for getMe (cache miss)', async () => {
