@@ -62,8 +62,9 @@ export function EventsToolbar({
   }
 
   return (
-    <div className="flex flex-col gap-3 md:flex-row md:items-end">
-      <search className="flex-1">
+    // One line only on wide screens: from md the sidebar leaves too little room for search and both filters.
+    <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
+      <search className="min-w-0 flex-1">
         <form onSubmit={submitSearch} className="flex items-end gap-2">
           <McInput
             // A new search in the URL (e.g. "Clear filters") resets the field.
@@ -75,6 +76,8 @@ export function EventsToolbar({
             defaultValue={filters.search}
             maxLength={120}
             addonStart={<Search aria-hidden="true" />}
+            // Without min-w-0 the field keeps the input's natural width and overflows a phone.
+            className="min-w-0 flex-1"
             addonEnd={
               filters.search ? (
                 <McButton

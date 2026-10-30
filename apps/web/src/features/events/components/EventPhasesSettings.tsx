@@ -473,7 +473,7 @@ function PhaseRow({
             <form
               noValidate
               onSubmit={submitRename}
-              className="flex flex-1 flex-col gap-2 sm:flex-row sm:items-start"
+              className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-start"
             >
               <McInput
                 // Opened on purpose by the Rename button, so focus goes straight to the field.
@@ -488,7 +488,7 @@ function PhaseRow({
                   }
                 }}
                 error={error}
-                className="flex-1"
+                className="min-w-0 flex-1"
               />
               <div className="flex gap-2">
                 <McButton
