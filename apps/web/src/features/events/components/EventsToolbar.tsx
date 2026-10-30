@@ -22,7 +22,8 @@ export type EventFiltersChange = Partial<
 
 interface EventsToolbarProps {
   filters: EventFilters
-  phases: EventPhase[]
+  /** Undefined while the phase list is loading or failed to load. */
+  phases: EventPhase[] | undefined
   onChange: (change: EventFiltersChange) => void
 }
 
@@ -36,8 +37,18 @@ export function EventsToolbar({
 
   const phaseItems = [
     { value: ALL_PHASES, label: 'All phases' },
-    ...phases.map((phase) => ({ value: phase.id, label: phase.name })),
+    ...(phases ?? []).map((phase) => ({ value: phase.id, label: phase.name })),
   ]
+  // A filter from the URL that is not in the list (not loaded yet, or deleted) still needs a label.
+  if (
+    filters.phaseId &&
+    !phaseItems.some((item) => item.value === filters.phaseId)
+  ) {
+    phaseItems.push({
+      value: filters.phaseId,
+      label: phases ? 'Unknown phase' : 'Loading…',
+    })
+  }
   const statusItems = [
     { value: STATUS.active, label: 'Active events' },
     { value: STATUS.all, label: 'All events' },
@@ -74,6 +85,7 @@ export function EventsToolbar({
                   iconDefinition={<X aria-hidden="true" />}
                   aria-label="Clear the search"
                   onClick={() => onChange({ search: undefined })}
+                  className="min-h-11 min-w-11"
                 />
               ) : undefined
             }
@@ -84,7 +96,8 @@ export function EventsToolbar({
         </form>
       </search>
 
-      <div className="flex gap-3">
+      {/* Stacked on phones; side by side from sm up. */}
+      <div className="flex flex-col gap-3 sm:flex-row">
         <div className="flex flex-col gap-1.5">
           <span
             id={phaseLabelId}
@@ -95,6 +108,7 @@ export function EventsToolbar({
           <McSelect
             items={phaseItems}
             value={filters.phaseId ?? ALL_PHASES}
+            disabled={phases === undefined}
             onValueChange={(value) =>
               onChange({
                 phaseId: value && value !== ALL_PHASES ? value : undefined,
@@ -103,7 +117,7 @@ export function EventsToolbar({
           >
             <McSelectTrigger
               aria-labelledby={phaseLabelId}
-              className="min-h-11 min-w-40"
+              className="min-h-11 w-full sm:w-48"
             >
               <McSelectValue />
             </McSelectTrigger>
@@ -133,7 +147,7 @@ export function EventsToolbar({
           >
             <McSelectTrigger
               aria-labelledby={statusLabelId}
-              className="min-h-11 min-w-40"
+              className="min-h-11 w-full sm:w-48"
             >
               <McSelectValue />
             </McSelectTrigger>

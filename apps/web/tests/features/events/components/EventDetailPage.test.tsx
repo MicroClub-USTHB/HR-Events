@@ -90,6 +90,38 @@ describe('EventDetailPage', () => {
     await waitFor(() =>
       expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument(),
     )
+    // The Archive button is gone, so focus lands on the notice.
+    await waitFor(() => expect(screen.getByRole('status')).toHaveFocus())
+  })
+
+  it('explains phases that failed to load and retries them', async () => {
+    let calls = 0
+    server.use(
+      http.get(`${apiUrl}/v1/staff/event-phase/list`, () => {
+        calls += 1
+        return calls === 1
+          ? HttpResponse.json(
+              { statusCode: 500, message: 'Down' },
+              { status: 500, headers: corsHeaders },
+            )
+          : HttpResponse.json(
+              { data: [phaseDto, secondPhaseDto] },
+              { headers: corsHeaders },
+            )
+      }),
+    )
+    answerEvent({ ...eventDto, phaseId: phaseDto.id })
+    await renderPage()
+
+    expect(
+      await screen.findByText('The phases could not be loaded'),
+    ).toBeVisible()
+    expect(
+      within(screen.getByRole('tabpanel')).getByText('Not available'),
+    ).toBeVisible()
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
+
+    expect(await screen.findByRole('combobox', { name: 'Phase' })).toBeVisible()
   })
 
   it('is read-only for a member who cannot create events', async () => {

@@ -75,7 +75,7 @@ const EVENT_ERRORS: Record<number, { message: string; field?: string }> = {
   51000: { message: 'This event no longer exists.' },
   51001: { message: 'The end must be after the start.', field: 'endsAt' },
   51002: { message: 'An archived event cannot be changed.' },
-  51003: { message: 'This phase no longer exists.' },
+  51003: { message: 'This phase no longer exists.', field: 'phaseId' },
   51004: {
     message: 'A phase with this name already exists.',
     field: 'name',

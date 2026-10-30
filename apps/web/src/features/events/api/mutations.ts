@@ -13,9 +13,10 @@ import { eventDetailOptions, phaseListOptions } from './queries'
 import { eventPhasesService, eventsService } from './service'
 
 // The API answers with the event after the change: it becomes the detail entry, and every list is refreshed.
+// The refresh is not awaited, so the mutation settles as soon as the API has answered.
 function storeEvent(queryClient: QueryClient, dto: EventDto) {
   queryClient.setQueryData(eventDetailOptions(dto.id).queryKey, dto)
-  return queryClient.invalidateQueries({ queryKey: eventKeys.lists() })
+  void queryClient.invalidateQueries({ queryKey: eventKeys.lists() })
 }
 
 export function useCreateEvent() {
@@ -24,7 +25,7 @@ export function useCreateEvent() {
     mutationFn: async (input: CreateEventInput) => {
       const dto = await eventsService.create(toCreateEventDto(input))
       // The new event opens on its detail page, which then needs no request.
-      await storeEvent(queryClient, dto)
+      storeEvent(queryClient, dto)
       return toHrEvent(dto)
     },
   })
@@ -41,7 +42,7 @@ export function useUpdateEvent() {
       changes: UpdateEventInput
     }) => {
       const dto = await eventsService.update(id, toUpdateEventDto(changes))
-      await storeEvent(queryClient, dto)
+      storeEvent(queryClient, dto)
       return toHrEvent(dto)
     },
   })
@@ -52,7 +53,7 @@ export function useArchiveEvent() {
   return useMutation({
     mutationFn: async (id: string) => {
       const dto = await eventsService.archive(id)
-      await storeEvent(queryClient, dto)
+      storeEvent(queryClient, dto)
       return toHrEvent(dto)
     },
   })

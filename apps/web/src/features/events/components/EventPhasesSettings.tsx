@@ -7,7 +7,7 @@ import {
   Plus,
   Trash2,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { DragEvent, FormEvent } from 'react'
 import { z } from 'zod'
 import { ConfirmDialog } from '@/shared/components/common/ConfirmDialog'
@@ -36,6 +36,15 @@ const phaseNameSchema = z
   .trim()
   .min(1, 'Enter a name.')
   .max(NAME_MAX, `Keep the name under ${NAME_MAX} characters.`)
+
+type MoveButton = 'up' | 'down'
+
+/** After a move, the button that keeps keyboard focus on the moved row. */
+interface FocusRequest {
+  id: string
+  index: number
+  button: MoveButton
+}
 
 /** Every id in its new order, with `id` moved to `index`. */
 function moveId(phases: EventPhase[], id: string, index: number): string[] {
@@ -79,20 +88,36 @@ export function EventPhasesSettings() {
             </McButton>
           </div>
         ) : (
-          <div
-            className="flex flex-col gap-2"
-            aria-busy="true"
-            aria-label="Loading the phases"
-          >
-            {Array.from({ length: 4 }, (_, row) => (
-              <McSkeleton key={row} rectangle height={44} className="w-full" />
-            ))}
-          </div>
+          <PhaseListSkeleton />
         )
       ) : (
         <PhaseEditor phases={phases.data} />
       )}
     </section>
+  )
+}
+
+function PhaseListSkeleton() {
+  return (
+    <div
+      className="flex flex-col gap-2"
+      aria-busy="true"
+      aria-label="Loading the phases"
+    >
+      {Array.from({ length: 4 }, (_, row) => (
+        <McSkeleton key={row} rectangle height={44} className="w-full" />
+      ))}
+    </div>
+  )
+}
+
+// For the settings route while its loader runs: the section heading, then the rows.
+export function EventPhasesSkeleton() {
+  return (
+    <div className="flex flex-col gap-4">
+      <McSkeleton rectangle height={24} className="w-full max-w-40" />
+      <PhaseListSkeleton />
+    </div>
   )
 }
 
@@ -102,20 +127,37 @@ function PhaseEditor({ phases }: { phases: EventPhase[] }) {
   const [toDelete, setToDelete] = useState<EventPhase>()
   const [draggedId, setDraggedId] = useState<string>()
   const [dropIndex, setDropIndex] = useState<number>()
-  const [announcement, setAnnouncement] = useState('')
+  const [notice, setNotice] = useState<string>()
   const [reorderError, setReorderError] = useState<string>()
+  const [focusRequest, setFocusRequest] = useState<FocusRequest>()
+  const noticeRef = useRef<HTMLOutputElement>(null)
 
-  function moveTo(phase: EventPhase, index: number) {
+  /** `button` is the Move button used, if any: focus then stays on that row. */
+  function moveTo(phase: EventPhase, index: number, button?: MoveButton) {
     const current = phases.findIndex(({ id }) => id === phase.id)
     if (index < 0 || index >= phases.length || index === current) {
       return
     }
     setReorderError(undefined)
+    if (button) {
+      // At either end the pressed button turns disabled, so the other one takes focus.
+      const edge =
+        (button === 'up' && index === 0) ||
+        (button === 'down' && index === phases.length - 1)
+      setFocusRequest({
+        id: phase.id,
+        index,
+        button: edge ? (button === 'up' ? 'down' : 'up') : button,
+      })
+    }
     reorder.mutate(moveId(phases, phase.id, index), {
-      onError: (error) => setReorderError(toEventError(error).message),
+      onError: (error) => {
+        setFocusRequest(undefined)
+        setReorderError(toEventError(error).message)
+      },
     })
-    setAnnouncement(
-      `${phase.name} moved to position ${index + 1} of ${phases.length}.`,
+    setNotice(
+      `“${phase.name}” moved to position ${index + 1} of ${phases.length}.`,
     )
   }
 
@@ -139,15 +181,29 @@ function PhaseEditor({ phases }: { phases: EventPhase[] }) {
     }
     deletePhase.mutate(toDelete.id, {
       onSuccess: () => {
-        setAnnouncement(`${toDelete.name} deleted.`)
+        setNotice(`“${toDelete.name}” deleted.`)
         setToDelete(undefined)
+        // The deleted row took the button that opened the dialog with it.
+        noticeRef.current?.focus()
       },
     })
   }
 
   return (
     <div className="flex flex-col gap-4">
-      <AddPhaseForm isFull={phases.length >= LIST_MAX} />
+      <AddPhaseForm
+        isFull={phases.length >= LIST_MAX}
+        onAdded={(name) => setNotice(`“${name}” added.`)}
+      />
+
+      {/* Always mounted, so screen readers announce each new message; while empty it takes no space. */}
+      <output
+        ref={noticeRef}
+        tabIndex={-1}
+        className="self-start rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring empty:sr-only"
+      >
+        {notice && <McAlert variant="success" title={notice} role="none" />}
+      </output>
 
       {reorderError && (
         <McAlert
@@ -187,7 +243,14 @@ function PhaseEditor({ phases }: { phases: EventPhase[] }) {
               }}
               onDrop={(event) => dropOn(event, index)}
               onDragEnd={endDrag}
-              onMove={(to) => moveTo(phase, to)}
+              onMove={(to, button) => moveTo(phase, to, button)}
+              onRenamed={(name) => setNotice(`Renamed to “${name}”.`)}
+              focusButton={
+                focusRequest?.id === phase.id && focusRequest.index === index
+                  ? focusRequest.button
+                  : undefined
+              }
+              onFocused={() => setFocusRequest(undefined)}
               onDelete={() => {
                 deletePhase.reset()
                 setToDelete(phase)
@@ -196,11 +259,6 @@ function PhaseEditor({ phases }: { phases: EventPhase[] }) {
           ))}
         </ol>
       )}
-
-      {/* Moves happen without focus changing, so a screen reader hears them here. */}
-      <p aria-live="polite" className="sr-only">
-        {announcement}
-      </p>
 
       <ConfirmDialog
         open={toDelete !== undefined}
@@ -224,7 +282,13 @@ function PhaseEditor({ phases }: { phases: EventPhase[] }) {
   )
 }
 
-function AddPhaseForm({ isFull }: { isFull: boolean }) {
+function AddPhaseForm({
+  isFull,
+  onAdded,
+}: {
+  isFull: boolean
+  onAdded: (name: string) => void
+}) {
   const createPhase = useCreatePhase()
   const [name, setName] = useState('')
   const [error, setError] = useState<string>()
@@ -238,7 +302,10 @@ function AddPhaseForm({ isFull }: { isFull: boolean }) {
     }
     setError(undefined)
     createPhase.mutate(parsed.data, {
-      onSuccess: () => setName(''),
+      onSuccess: (phase) => {
+        setName('')
+        onAdded(phase.name)
+      },
       onError: (failure) => setError(toEventError(failure).message),
     })
   }
@@ -287,8 +354,12 @@ interface PhaseRowProps {
   onDragOver: (event: DragEvent) => void
   onDrop: (event: DragEvent) => void
   onDragEnd: () => void
-  onMove: (index: number) => void
+  onMove: (index: number, button: MoveButton) => void
+  onRenamed: (name: string) => void
   onDelete: () => void
+  /** Set once the row has moved after a Move button: that button takes focus. */
+  focusButton: MoveButton | undefined
+  onFocused: () => void
 }
 
 function PhaseRow({
@@ -302,12 +373,43 @@ function PhaseRow({
   onDrop,
   onDragEnd,
   onMove,
+  onRenamed,
   onDelete,
+  focusButton,
+  onFocused,
 }: PhaseRowProps) {
   const renamePhase = useRenamePhase()
   const [isRenaming, setIsRenaming] = useState(false)
   const [draft, setDraft] = useState(phase.name)
   const [error, setError] = useState<string>()
+  const upRef = useRef<HTMLButtonElement>(null)
+  const downRef = useRef<HTMLButtonElement>(null)
+  // Closing the rename form brings the Rename button back; focus returns to it.
+  const focusRenameButton = useRef(false)
+
+  // Runs once the row sits at its new place: moving a focused element drops its focus.
+  useEffect(() => {
+    if (focusButton) {
+      ;(focusButton === 'up' ? upRef : downRef).current?.focus()
+      onFocused()
+    }
+  }, [focusButton, onFocused])
+
+  // Called once per mount, unlike an inline callback which re-runs on every render.
+  const focusOnMount = useCallback((node: HTMLElement | null) => {
+    node?.focus()
+  }, [])
+  const renameButtonRef = useCallback((node: HTMLButtonElement | null) => {
+    if (node && focusRenameButton.current) {
+      focusRenameButton.current = false
+      node.focus()
+    }
+  }, [])
+
+  function closeRename() {
+    focusRenameButton.current = true
+    setIsRenaming(false)
+  }
 
   function startRename() {
     setDraft(phase.name)
@@ -323,13 +425,16 @@ function PhaseRow({
       return
     }
     if (parsed.data === phase.name) {
-      setIsRenaming(false)
+      closeRename()
       return
     }
     renamePhase.mutate(
       { id: phase.id, name: parsed.data },
       {
-        onSuccess: () => setIsRenaming(false),
+        onSuccess: (renamed) => {
+          closeRename()
+          onRenamed(renamed.name)
+        },
         onError: (failure) => setError(toEventError(failure).message),
       },
     )
@@ -347,16 +452,21 @@ function PhaseRow({
         onDragEnd={onDragEnd}
         className={cn(
           'flex flex-col gap-2 rounded-lg border border-border bg-card p-2 sm:flex-row sm:items-center',
+          !isRenaming && 'cursor-grab',
           isDragged && 'opacity-50',
           isDropTarget && 'ring-2 ring-ring',
         )}
       >
         <div className="flex flex-1 items-center gap-2">
           <GripVertical
-            className="size-4 shrink-0 cursor-grab text-muted-foreground"
+            className="size-4 shrink-0 text-muted-foreground"
             aria-hidden="true"
           />
-          <span className="paragraph-sm w-6 shrink-0 text-muted-foreground">
+          {/* The list already gives the position to screen readers. */}
+          <span
+            aria-hidden="true"
+            className="paragraph-sm w-6 shrink-0 text-muted-foreground"
+          >
             {index + 1}.
           </span>
           {isRenaming ? (
@@ -367,14 +477,14 @@ function PhaseRow({
             >
               <McInput
                 // Opened on purpose by the Rename button, so focus goes straight to the field.
-                ref={(input) => input?.focus()}
+                ref={focusOnMount}
                 aria-label={`New name for ${phase.name}`}
                 maxLength={NAME_MAX}
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === 'Escape') {
-                    setIsRenaming(false)
+                    closeRename()
                   }
                 }}
                 error={error}
@@ -391,7 +501,7 @@ function PhaseRow({
                 <McButton
                   type="button"
                   variant="secondary"
-                  onClick={() => setIsRenaming(false)}
+                  onClick={closeRename}
                   className="min-h-11"
                 >
                   Cancel
@@ -399,7 +509,9 @@ function PhaseRow({
               </div>
             </form>
           ) : (
-            <span className="flex-1 text-foreground">{phase.name}</span>
+            <span className="paragraph-md min-w-0 flex-1 break-words text-foreground">
+              {phase.name}
+            </span>
           )}
         </div>
 
@@ -410,9 +522,10 @@ function PhaseRow({
               size="sm"
               icon="only"
               iconDefinition={<ArrowUp aria-hidden="true" />}
+              ref={upRef}
               aria-label={`Move ${phase.name} up`}
               disabled={index === 0}
-              onClick={() => onMove(index - 1)}
+              onClick={() => onMove(index - 1, 'up')}
               className="min-h-11 min-w-11"
             />
             <McButton
@@ -420,9 +533,10 @@ function PhaseRow({
               size="sm"
               icon="only"
               iconDefinition={<ArrowDown aria-hidden="true" />}
+              ref={downRef}
               aria-label={`Move ${phase.name} down`}
               disabled={index === count - 1}
-              onClick={() => onMove(index + 1)}
+              onClick={() => onMove(index + 1, 'down')}
               className="min-h-11 min-w-11"
             />
             <McButton
@@ -430,6 +544,7 @@ function PhaseRow({
               size="sm"
               icon="only"
               iconDefinition={<Pencil aria-hidden="true" />}
+              ref={renameButtonRef}
               aria-label={`Rename ${phase.name}`}
               onClick={startRename}
               className="min-h-11 min-w-11"

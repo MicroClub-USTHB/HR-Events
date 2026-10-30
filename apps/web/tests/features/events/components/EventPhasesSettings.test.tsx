@@ -77,7 +77,7 @@ describe('EventPhasesSettings', () => {
     ])
   })
 
-  it('adds a phase and empties the field', async () => {
+  it('adds a phase, empties the field and says so', async () => {
     let body: CreateEventPhaseDto | undefined
     server.use(
       http.post<never, CreateEventPhaseDto>(
@@ -100,6 +100,7 @@ describe('EventPhasesSettings', () => {
     await waitFor(() =>
       expect(screen.getByLabelText('New phase')).toHaveValue(''),
     )
+    expect(screen.getByRole('status')).toHaveTextContent('“Sponsors” added.')
   })
 
   it('refuses an empty name, and a name the list already has', async () => {
@@ -118,7 +119,7 @@ describe('EventPhasesSettings', () => {
     ).toBeVisible()
   })
 
-  it('moves a phase with the keyboard buttons and announces it', async () => {
+  it('moves a phase with the keyboard buttons, keeps focus and announces it', async () => {
     const sent = captureReorder()
     await renderSettings()
 
@@ -132,9 +133,15 @@ describe('EventPhasesSettings', () => {
     await waitFor(() =>
       expect(sent).toEqual([{ phases: [secondPhaseDto.id, phaseDto.id] }]),
     )
-    expect(
-      screen.getByText(`${phaseDto.name} moved to position 2 of 2.`),
-    ).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent(
+      `“${phaseDto.name}” moved to position 2 of 2.`,
+    )
+    // Now last, its Move down is disabled, so focus stays on the row through Move up.
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: `Move ${phaseDto.name} up` }),
+      ).toHaveFocus(),
+    )
   })
 
   it('moves a phase by dragging it onto another row', async () => {
@@ -207,6 +214,28 @@ describe('EventPhasesSettings', () => {
         screen.queryByLabelText(`New name for ${phaseDto.name}`),
       ).not.toBeInTheDocument(),
     )
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Renamed to “Ideation”.',
+    )
+    // The mock list still answers the old name, so the row keeps it.
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: `Rename ${phaseDto.name}` }),
+      ).toHaveFocus(),
+    )
+  })
+
+  it('gives focus back to Rename when the rename is cancelled with Escape', async () => {
+    await renderSettings()
+
+    await userEvent.click(
+      screen.getByRole('button', { name: `Rename ${phaseDto.name}` }),
+    )
+    await userEvent.keyboard('{Escape}')
+
+    expect(
+      screen.getByRole('button', { name: `Rename ${phaseDto.name}` }),
+    ).toHaveFocus()
   })
 
   it('deletes a phase after confirmation, or explains why it cannot', async () => {
