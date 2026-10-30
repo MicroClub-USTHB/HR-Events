@@ -241,8 +241,10 @@
   }
 }
 
+/* The theme sets no weight, so headings fell back to 400 (preflight); bold reads as a heading. */
 @utility header-xl {
     font-size: 72px;
+    font-weight: 700;
     line-height: 90px;
     letter-spacing: -0.02em;
     font-family: var(--font-plus-jakarta-sans), Plus Jakarta Sans, system-ui, sans-serif;
@@ -250,6 +252,7 @@
 
 @utility header-lg {
     font-size: 60px;
+    font-weight: 700;
     line-height: 72px;
     letter-spacing: -0.02em;
     font-family: var(--font-plus-jakarta-sans), Plus Jakarta Sans, system-ui, sans-serif;
@@ -257,6 +260,7 @@
 
 @utility header-md {
     font-size: 36px;
+    font-weight: 700;
     line-height: 44px;
     letter-spacing: -0.02em;
     font-family: var(--font-plus-jakarta-sans), Plus Jakarta Sans, system-ui, sans-serif;
@@ -264,12 +268,14 @@
 
 @utility header-sm {
     font-size: 30px;
+    font-weight: 700;
     line-height: 38px;
     font-family: var(--font-plus-jakarta-sans), Plus Jakarta Sans, system-ui, sans-serif;
 }
 
 @utility header-xs {
     font-size: 24px;
+    font-weight: 700;
     line-height: 32px;
     font-family: var(--font-plus-jakarta-sans), Plus Jakarta Sans, system-ui, sans-serif;
 }
@@ -428,7 +434,8 @@
   --popover: #ffffff;
   --popover-foreground: #440b6d;
   --muted: #fef7ff;
-  --muted-foreground: #c4b5fd;
+  /* The theme ships #c4b5fd (1.8:1 on white, unreadable); purple-secondary-600 gives 9.2:1. */
+  --muted-foreground: #6a0dad;
   --surface: #fef7ff;
   --surface-foreground: #370958;
   --success: #22c55e;
