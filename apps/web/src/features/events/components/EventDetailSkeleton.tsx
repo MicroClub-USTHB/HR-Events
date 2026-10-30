@@ -8,12 +8,12 @@ export function EventDetailSkeleton() {
       aria-busy="true"
       aria-label="Loading the event"
     >
-      <McSkeleton rectangle height={20} width={80} />
+      <McSkeleton rectangle height={20} className="w-full max-w-20" />
       <div className="flex flex-col gap-2">
-        <McSkeleton rectangle height={32} width={240} />
-        <McSkeleton rectangle height={20} width={320} />
+        <McSkeleton rectangle height={32} className="w-full max-w-60" />
+        <McSkeleton rectangle height={20} className="w-full max-w-xs" />
       </div>
-      <McSkeleton rectangle height={44} width={192} />
+      <McSkeleton rectangle height={44} className="w-full max-w-48" />
       <McSkeleton rectangle height={160} className="w-full" />
     </div>
   )

@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { Archive, ArrowLeft, Pencil } from 'lucide-react'
-import { useId, useState } from 'react'
+import { useCallback, useId, useRef, useState } from 'react'
 import type { EventPermission } from '@hr-event/contracts'
 import { ConfirmDialog } from '@/shared/components/common/ConfirmDialog'
 import { McAlert } from '@/shared/components/ui/mc-alert'
@@ -13,6 +13,7 @@ import {
   McSelectTrigger,
   McSelectValue,
 } from '@/shared/components/ui/mc-select'
+import { McSkeleton } from '@/shared/components/ui/mc-skeleton'
 import {
   McTabs,
   McTabsList,
@@ -84,7 +85,12 @@ export function EventDetailPage({
   return (
     <EventDetail
       event={event.data}
-      phases={phases.data ?? []}
+      phases={phases.data}
+      phasesFailed={phases.isError}
+      phasesError={
+        phases.isError ? toEventError(phases.error).message : undefined
+      }
+      onRetryPhases={() => void phases.refetch()}
       canEdit={permissions.includes('events.create')}
       tabs={visibleTabs}
       activeTab={activeTab}
@@ -95,7 +101,11 @@ export function EventDetailPage({
 
 interface EventDetailProps {
   event: HrEvent
-  phases: EventPhase[]
+  /** Undefined while the phase list is loading or failed to load. */
+  phases: EventPhase[] | undefined
+  phasesFailed: boolean
+  phasesError: string | undefined
+  onRetryPhases: () => void
   canEdit: boolean
   tabs: typeof TABS
   activeTab: EventTab | undefined
@@ -105,6 +115,9 @@ interface EventDetailProps {
 function EventDetail({
   event,
   phases,
+  phasesFailed,
+  phasesError,
+  onRetryPhases,
   canEdit,
   tabs,
   activeTab,
@@ -117,19 +130,39 @@ function EventDetail({
   const [notice, setNotice] = useState<string>()
   const [phaseError, setPhaseError] = useState<string>()
   const phaseLabelId = useId()
+  // Archiving removes the button that opened the dialog, so focus goes to the notice instead.
+  const focusNextNotice = useRef(false)
+  const noticeRef = useCallback((node: HTMLOutputElement | null) => {
+    if (node && focusNextNotice.current) {
+      focusNextNotice.current = false
+      node.focus()
+    }
+  }, [])
 
   // Cosmetic: the API refuses every change without events.create, and any change to an archived event (51002).
   const editable = canEdit && !event.archived
-  const phaseName = (id: string | null) =>
-    id === null
-      ? 'No phase'
-      : (phases.find((phase) => phase.id === id)?.name ?? 'Unknown phase')
+  const phaseName = (id: string | null) => {
+    if (id === null) {
+      return 'No phase'
+    }
+    if (phases === undefined) {
+      return phasesFailed ? 'Not available' : 'Loading…'
+    }
+    return phases.find((phase) => phase.id === id)?.name ?? 'Unknown phase'
+  }
 
   // An event's phase can be changed but not cleared, so "No phase" is listed only while the event has none.
   const phaseItems = [
     ...(event.phaseId ? [] : [{ value: NO_PHASE, label: 'No phase' }]),
-    ...phases.map((phase) => ({ value: phase.id, label: phase.name })),
+    ...(phases ?? []).map((phase) => ({ value: phase.id, label: phase.name })),
   ]
+  // A phase deleted meanwhile still needs a label in the select.
+  if (
+    event.phaseId &&
+    !phaseItems.some(({ value }) => value === event.phaseId)
+  ) {
+    phaseItems.push({ value: event.phaseId, label: 'Unknown phase' })
+  }
 
   function changePhase(phaseId: string | null) {
     if (!phaseId || phaseId === NO_PHASE || phaseId === event.phaseId) {
@@ -151,6 +184,7 @@ function EventDetail({
     archiveEvent.mutate(event.id, {
       onSuccess: () => {
         setIsArchiving(false)
+        focusNextNotice.current = true
         setNotice('The event is archived.')
       },
     })
@@ -167,9 +201,9 @@ function EventDetail({
       </Link>
 
       <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex flex-col gap-1">
+        <div className="flex min-w-0 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="header-xs sm:header-sm text-foreground">
+            <h1 className="header-xs sm:header-sm min-w-0 break-words text-foreground">
               {event.name}
             </h1>
             {event.archived ? (
@@ -178,7 +212,7 @@ function EventDetail({
               <McBadge variant="outline">Active</McBadge>
             )}
           </div>
-          <p className="paragraph-sm text-muted-foreground">
+          <p className="paragraph-sm break-words text-muted-foreground">
             {formatDateTime(event.startsAt)} – {formatDateTime(event.endsAt)} ·{' '}
             {event.location}
           </p>
@@ -208,7 +242,18 @@ function EventDetail({
         )}
       </header>
 
-      {notice && <McAlert variant="success" title={notice} />}
+      {notice && (
+        // A new message mounts a new element, which can then take focus.
+        <output
+          key={notice}
+          ref={noticeRef}
+          tabIndex={-1}
+          className="self-start rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {/* <output> is a polite status: a success message should not interrupt. */}
+          <McAlert variant="success" title={notice} role="none" />
+        </output>
+      )}
       {event.archived && (
         <McAlert
           variant="default"
@@ -224,7 +269,29 @@ function EventDetail({
         >
           Phase
         </span>
-        {editable ? (
+        {phases === undefined && phasesFailed ? (
+          <div className="flex flex-col items-start gap-3">
+            <McAlert
+              variant="destructive"
+              title="The phases could not be loaded"
+              description={phasesError}
+            />
+            <McButton
+              variant="secondary"
+              onClick={onRetryPhases}
+              className="min-h-11"
+            >
+              Retry
+            </McButton>
+          </div>
+        ) : phases === undefined ? (
+          <McSkeleton
+            rectangle
+            height={44}
+            className="w-full max-w-80"
+            aria-label="Loading the phases"
+          />
+        ) : editable ? (
           <McSelect
             items={phaseItems}
             value={event.phaseId ?? NO_PHASE}
@@ -233,7 +300,7 @@ function EventDetail({
           >
             <McSelectTrigger
               aria-labelledby={phaseLabelId}
-              className="min-h-11 min-w-48 self-start"
+              className="min-h-11 w-full sm:w-80"
             >
               <McSelectValue />
             </McSelectTrigger>
@@ -246,7 +313,9 @@ function EventDetail({
             </McSelectContent>
           </McSelect>
         ) : (
-          <p className="text-foreground">{phaseName(event.phaseId)}</p>
+          <p className="paragraph-md text-foreground">
+            {phaseName(event.phaseId)}
+          </p>
         )}
         {phaseError && (
           <McAlert
@@ -322,16 +391,16 @@ function EventOverview({
         {details.map(({ term, value }) => (
           <div key={term} className="flex flex-col gap-0.5">
             <dt className="paragraph-sm text-muted-foreground">{term}</dt>
-            <dd className="text-foreground">{value}</dd>
+            <dd className="paragraph-md break-words text-foreground">
+              {value}
+            </dd>
           </div>
         ))}
       </dl>
       <section className="flex flex-col gap-1.5">
-        <h2 className="paragraph-md font-medium text-foreground">
-          Description
-        </h2>
+        <h2 className="header-xs text-foreground">Description</h2>
         {/* Plain text, never HTML: line breaks are kept by CSS. */}
-        <p className="paragraph-sm whitespace-pre-line text-muted-foreground">
+        <p className="paragraph-sm break-words whitespace-pre-line text-muted-foreground">
           {event.description || 'No description.'}
         </p>
       </section>

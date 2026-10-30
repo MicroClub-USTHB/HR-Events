@@ -24,7 +24,11 @@ const hackathon: HrEvent = {
   archived: false,
 }
 
-function renderDialog(event?: HrEvent) {
+function renderDialog(
+  event?: HrEvent,
+  // null stands for "not loaded": undefined would take the default.
+  phaseList: EventPhase[] | null = phases,
+) {
   const onOpenChange = vi.fn()
   const onSaved = vi.fn()
   const queryClient = new QueryClient({
@@ -35,7 +39,7 @@ function renderDialog(event?: HrEvent) {
       <EventFormDialog
         open
         onOpenChange={onOpenChange}
-        phases={phases}
+        phases={phaseList ?? undefined}
         event={event}
         onSaved={onSaved}
       />
@@ -108,6 +112,40 @@ describe('EventFormDialog', () => {
       screen.getAllByText('The end must be after the start.').length,
     ).toBeGreaterThan(0)
     expect(onSaved).not.toHaveBeenCalled()
+  })
+
+  it('shows a refused phase under the Phase field', async () => {
+    server.use(
+      http.post(`${apiUrl}/v1/staff/event/create`, () =>
+        HttpResponse.json(
+          { statusCode: 51003, message: 'Phase not found' },
+          { status: 404, headers: corsHeaders },
+        ),
+      ),
+    )
+    renderDialog()
+    await fillNewEvent()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Create event' }))
+
+    const phase = await screen.findByRole('combobox', { name: 'Phase' })
+    await waitFor(() => expect(phase).toHaveAttribute('aria-invalid', 'true'))
+    expect(phase).toHaveAccessibleDescription('This phase no longer exists.')
+  })
+
+  it('keeps the phase as it is while the phase list is not loaded', async () => {
+    renderDialog(hackathon, null)
+
+    // Base UI marks a disabled trigger with data-disabled and takes it out of the tab order.
+    // Base UI marks a disabled trigger with data-disabled.
+    expect(screen.getByRole('combobox', { name: 'Phase' })).toHaveAttribute(
+      'data-disabled',
+    )
+    expect(
+      screen.getByText(
+        'The phase list is not loaded, so the phase stays as it is.',
+      ),
+    ).toBeVisible()
   })
 
   it('starts an edit from the event and sends only what changed', async () => {

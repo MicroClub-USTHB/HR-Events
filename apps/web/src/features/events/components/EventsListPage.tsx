@@ -1,4 +1,4 @@
-import { CalendarDays, Plus, SearchX } from 'lucide-react'
+import { CalendarDays, FileX, Plus, SearchX } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { EmptyState } from '@/shared/components/common/EmptyState'
@@ -10,7 +10,7 @@ import { toEventError } from '../api/mappers'
 import { useEvents, usePhases } from '../api/queries'
 import type { EventFilters, HrEvent } from '../types'
 import { EventFormDialog } from './EventFormDialog'
-import { EventsListSkeleton } from './EventsListSkeleton'
+import { EventsTableSkeleton } from './EventsListSkeleton'
 import { EventsPager } from './EventsPager'
 import { EventsTable } from './EventsTable'
 import { EventsToolbar } from './EventsToolbar'
@@ -31,7 +31,6 @@ export function EventsListPage({
 }: EventsListPageProps) {
   const events = useEvents(filters)
   const phases = usePhases()
-  const phaseList = phases.data ?? []
   // Cosmetic: the API still refuses a create without events.create.
   const canCreate = useCan('events.create')
   const [isCreating, setIsCreating] = useState(false)
@@ -79,19 +78,36 @@ export function EventsListPage({
       <EventFormDialog
         open={isCreating}
         onOpenChange={setIsCreating}
-        phases={phaseList}
+        phases={phases.data}
         onSaved={onEventCreated}
       />
 
       <EventsToolbar
         filters={filters}
-        phases={phaseList}
+        phases={phases.data}
         onChange={changeFilters}
       />
 
+      {phases.data === undefined && phases.isError && (
+        <div className="flex flex-col items-start gap-3">
+          <McAlert
+            variant="destructive"
+            title="The phases could not be loaded"
+            description={toEventError(phases.error).message}
+          />
+          <McButton
+            variant="secondary"
+            onClick={() => void phases.refetch()}
+            className="min-h-11"
+          >
+            Retry
+          </McButton>
+        </div>
+      )}
+
       {/* A failed background refresh keeps the last data: the alert is for having no data at all. */}
       {events.data === undefined && !events.isError ? (
-        <EventsListSkeleton />
+        <EventsTableSkeleton />
       ) : events.data === undefined ? (
         <div className="flex flex-col items-start gap-3">
           <McAlert
@@ -131,6 +147,22 @@ export function EventsListPage({
             action={canCreate ? newEventButton('New event') : undefined}
           />
         )
+      ) : events.data.data.length === 0 ? (
+        // A page past the end, from an old link or after events were archived.
+        <EmptyState
+          icon={<FileX />}
+          title={`There is no page ${filters.page}`}
+          description="These results fit on fewer pages."
+          action={
+            <McButton
+              variant="secondary"
+              onClick={() => onFiltersChange({ ...filters, page: 1 })}
+              className="min-h-11"
+            >
+              Go to the first page
+            </McButton>
+          }
+        />
       ) : (
         <div
           className={cn(
@@ -139,7 +171,11 @@ export function EventsListPage({
           )}
           aria-busy={events.isPlaceholderData}
         >
-          <EventsTable events={events.data.data} phases={phaseList} />
+          <EventsTable
+            events={events.data.data}
+            phases={phases.data}
+            phasesFailed={phases.isError}
+          />
           <EventsPager
             page={events.data.page}
             pageSize={events.data.pageSize}

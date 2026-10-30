@@ -124,7 +124,8 @@ function toChanges(event: HrEvent, parsed: ParsedEventForm): UpdateEventInput {
 interface EventFormDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  phases: EventPhase[]
+  /** Undefined while the phase list is loading or failed to load: the phase then stays as it is. */
+  phases: EventPhase[] | undefined
   /** The event to edit; without one the dialog creates a new event. */
   event?: HrEvent
   /** Called with the saved event once the API accepted it; the dialog then closes. */
@@ -156,7 +157,7 @@ export function EventFormDialog({
 }
 
 interface EventFormProps {
-  phases: EventPhase[]
+  phases: EventPhase[] | undefined
   event?: HrEvent
   onSaved: (event: HrEvent) => void
 }
@@ -169,13 +170,21 @@ function EventForm({ phases, event, onSaved }: EventFormProps) {
   const updateEvent = useUpdateEvent()
   const isPending = createEvent.isPending || updateEvent.isPending
   const phaseLabelId = useId()
+  const phaseErrorId = useId()
 
   // An event's phase can be changed but not cleared (the API takes no null),
   // so "No phase" is offered only while the event has none.
   const phaseItems = [
     ...(event?.phaseId ? [] : [{ value: NO_PHASE, label: 'No phase' }]),
-    ...phases.map((phase) => ({ value: phase.id, label: phase.name })),
+    ...(phases ?? []).map((phase) => ({ value: phase.id, label: phase.name })),
   ]
+  // The current phase may be missing from the list (not loaded yet, or deleted meanwhile).
+  if (!phaseItems.some((item) => item.value === values.phaseId)) {
+    phaseItems.push({
+      value: values.phaseId,
+      label: phases ? 'Unknown phase' : 'Loading…',
+    })
+  }
 
   function change(field: keyof EventFormValues, value: string) {
     setValues((current) => ({ ...current, [field]: value }))
@@ -289,8 +298,14 @@ function EventForm({ phases, event, onSaved }: EventFormProps) {
           items={phaseItems}
           value={values.phaseId}
           onValueChange={(value) => change('phaseId', value ?? NO_PHASE)}
+          disabled={phases === undefined}
         >
-          <McSelectTrigger aria-labelledby={phaseLabelId} className="min-h-11">
+          <McSelectTrigger
+            aria-labelledby={phaseLabelId}
+            aria-invalid={errors.phaseId ? true : undefined}
+            aria-describedby={errors.phaseId ? phaseErrorId : undefined}
+            className="min-h-11 w-full"
+          >
             <McSelectValue />
           </McSelectTrigger>
           <McSelectContent>
@@ -301,6 +316,20 @@ function EventForm({ phases, event, onSaved }: EventFormProps) {
             ))}
           </McSelectContent>
         </McSelect>
+        {phases === undefined && (
+          <p className="paragraph-sm text-muted-foreground">
+            The phase list is not loaded, so the phase stays as it is.
+          </p>
+        )}
+        {errors.phaseId && (
+          <p
+            id={phaseErrorId}
+            role="alert"
+            className="paragraph-sm text-destructive"
+          >
+            {errors.phaseId}
+          </p>
+        )}
       </div>
 
       <McTextarea

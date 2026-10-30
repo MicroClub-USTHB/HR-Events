@@ -11,9 +11,16 @@ import type { EventPhase, HrEvent } from '../types'
 // An event stores only its phase id; the row carries the name read from the phase list.
 type EventRow = HrEvent & { phaseName: string }
 
-function phaseNameOf(phaseId: string | null, phases: EventPhase[]): string {
+function phaseNameOf(
+  phaseId: string | null,
+  phases: EventPhase[] | undefined,
+  phasesFailed: boolean,
+): string {
   if (phaseId === null) {
     return 'No phase'
+  }
+  if (phases === undefined) {
+    return phasesFailed ? 'Not available' : 'Loading…'
   }
   return phases.find((phase) => phase.id === phaseId)?.name ?? 'Unknown phase'
 }
@@ -56,17 +63,23 @@ const columns = column.columns([
 
 interface EventsTableProps {
   events: HrEvent[]
-  phases: EventPhase[]
+  /** Undefined while the phase list is loading or failed to load. */
+  phases: EventPhase[] | undefined
+  phasesFailed?: boolean
 }
 
-export function EventsTable({ events, phases }: EventsTableProps) {
+export function EventsTable({
+  events,
+  phases,
+  phasesFailed = false,
+}: EventsTableProps) {
   const rows = useMemo(
     () =>
       events.map((event) => ({
         ...event,
-        phaseName: phaseNameOf(event.phaseId, phases),
+        phaseName: phaseNameOf(event.phaseId, phases, phasesFailed),
       })),
-    [events, phases],
+    [events, phases, phasesFailed],
   )
 
   return (

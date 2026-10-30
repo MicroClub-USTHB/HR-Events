@@ -89,6 +89,42 @@ describe('EventsListPage', () => {
     expect(await screen.findByText('Hackathon')).toBeVisible()
   })
 
+  it('offers the first page when the page is past the end', async () => {
+    answerList({ data: [], total: 3, page: 5, pageSize: 20 })
+    const { onFiltersChange } = await renderPage({ ...defaults, page: 5 })
+
+    expect(await screen.findByText('There is no page 5')).toBeVisible()
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Go to the first page' }),
+    )
+    expect(onFiltersChange).toHaveBeenCalledWith({ ...defaults, page: 1 })
+  })
+
+  it('keeps the list when the phases fail to load, and retries them', async () => {
+    server.use(
+      http.get(`${apiUrl}/v1/staff/event-phase/list`, () =>
+        HttpResponse.json(
+          { statusCode: 500, message: 'Down' },
+          { status: 500, headers: corsHeaders },
+        ),
+      ),
+    )
+    answerList({
+      data: [{ ...eventDto, phaseId: secondPhaseDto.id }],
+      total: 1,
+      page: 1,
+      pageSize: 20,
+    })
+    await renderPage()
+
+    expect(await screen.findByText('Hackathon')).toBeVisible()
+    expect(
+      await screen.findByText('The phases could not be loaded'),
+    ).toBeVisible()
+    expect(screen.getByText('Not available')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeVisible()
+  })
+
   it('searches from page 1 when the search is submitted', async () => {
     const { onFiltersChange } = await renderPage({ ...defaults, page: 3 })
     await screen.findByText('Hackathon')

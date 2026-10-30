@@ -1,5 +1,3 @@
-import type { CreateEventDto } from '@hr-event/contracts'
-
 // UI shape: camelCase, real Dates. The wire shape (EventDto) lives in @hr-event/contracts.
 export interface HrEvent {
   id: string
@@ -47,8 +45,6 @@ export interface EventPhase {
   name: string
   position: number
 }
-
-export type { CreateEventDto }
 
 // The tabs of the event detail page, in display order. Later features (forms, responses, ...) each add theirs.
 export const EVENT_TABS = ['overview'] as const
