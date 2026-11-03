@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { Archive, ArrowLeft, Pencil } from 'lucide-react'
-import { useCallback, useId, useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import type { EventPermission } from '@hr-event/contracts'
 import { ConfirmDialog } from './ConfirmDialog'
 import { McAlert } from '@/shared/components/ui/mc-alert'
@@ -20,6 +20,7 @@ import {
   McTabsPanel,
   McTabsTrigger,
 } from '@/shared/components/ui/mc-tabs'
+import { toast } from '@/shared/components/ui/mc-sonner'
 import { usePermissions } from '@/shared/hooks/use-can'
 import { formatDateTime } from '../lib/date'
 import { toEventError } from '../api/mappers'
@@ -127,17 +128,11 @@ function EventDetail({
   const archiveEvent = useArchiveEvent()
   const [isEditing, setIsEditing] = useState(false)
   const [isArchiving, setIsArchiving] = useState(false)
-  const [notice, setNotice] = useState<string>()
   const [phaseError, setPhaseError] = useState<string>()
   const phaseLabelId = useId()
-  // Archiving removes the button that opened the dialog, so focus goes to the notice instead.
-  const focusNextNotice = useRef(false)
-  const noticeRef = useCallback((node: HTMLOutputElement | null) => {
-    if (node && focusNextNotice.current) {
-      focusNextNotice.current = false
-      node.focus()
-    }
-  }, [])
+  // Archiving removes the button that opened the dialog, so focus goes to the page heading instead.
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const archived = useRef(false)
 
   // Cosmetic: the API refuses every change without events.create, and any change to an archived event (51002).
   const editable = canEdit && !event.archived
@@ -168,13 +163,12 @@ function EventDetail({
     if (!phaseId || phaseId === NO_PHASE || phaseId === event.phaseId) {
       return
     }
-    setNotice(undefined)
     setPhaseError(undefined)
     updateEvent.mutate(
       { id: event.id, changes: { phaseId } },
       {
         onSuccess: (saved) =>
-          setNotice(`The phase is now “${phaseName(saved.phaseId)}”.`),
+          toast.success(`The phase is now “${phaseName(saved.phaseId)}”.`),
         onError: (error) => setPhaseError(toEventError(error).message),
       },
     )
@@ -183,9 +177,9 @@ function EventDetail({
   function archive() {
     archiveEvent.mutate(event.id, {
       onSuccess: () => {
+        archived.current = true
         setIsArchiving(false)
-        focusNextNotice.current = true
-        setNotice('The event is archived.')
+        toast.success('The event is archived.')
       },
     })
   }
@@ -203,7 +197,11 @@ function EventDetail({
       <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="header-xs sm:header-sm min-w-0 break-words text-foreground">
+            <h1
+              ref={headingRef}
+              tabIndex={-1}
+              className="header-xs sm:header-sm min-w-0 break-words text-foreground outline-none"
+            >
               {event.name}
             </h1>
             {event.archived ? (
@@ -242,18 +240,6 @@ function EventDetail({
         )}
       </header>
 
-      {notice && (
-        // A new message mounts a new element, which can then take focus.
-        <output
-          key={notice}
-          ref={noticeRef}
-          tabIndex={-1}
-          className="self-start rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          {/* <output> is a polite status: a success message should not interrupt. */}
-          <McAlert variant="success" title={notice} role="none" />
-        </output>
-      )}
       {event.archived && (
         <McAlert
           variant="default"
@@ -349,7 +335,7 @@ function EventDetail({
         onOpenChange={setIsEditing}
         phases={phases}
         event={event}
-        onSaved={() => setNotice('The changes are saved.')}
+        onSaved={() => toast.success('The changes are saved.')}
       />
       <ConfirmDialog
         open={isArchiving}
@@ -361,6 +347,8 @@ function EventDetail({
         description="It leaves the active list and can no longer be edited, nor can its phase change. Archiving cannot be undone here."
         confirmLabel="Archive"
         onConfirm={archive}
+        // Once archived, the Archive button is gone: focus lands on the heading instead.
+        finalFocus={() => (archived.current ? headingRef.current : true)}
         isPending={archiveEvent.isPending}
         error={
           archiveEvent.isError

@@ -9,13 +9,14 @@ import {
 import type { ReactNode } from 'react'
 import type { EventPermission } from '@hr-event/contracts'
 import { AccessProvider } from '@/shared/components/common/AccessProvider'
+import McSonner from '@/shared/components/ui/mc-sonner'
 
 interface RenderOptions {
   permissions?: EventPermission[]
 }
 
 // Components that render router links need a router: the UI is mounted as the root of a minimal in-memory one,
-// with a fresh Query client (no retries) and the member's permissions.
+// with a fresh Query client (no retries), the member's permissions and the toaster the root layout mounts.
 export async function renderWithRouter(
   ui: ReactNode,
   { permissions = [] }: RenderOptions = {},
@@ -25,7 +26,10 @@ export async function renderWithRouter(
   })
   const rootRoute = createRootRoute({
     component: () => (
-      <AccessProvider permissions={permissions}>{ui}</AccessProvider>
+      <AccessProvider permissions={permissions}>
+        {ui}
+        <McSonner />
+      </AccessProvider>
     ),
   })
   const router = createRouter({

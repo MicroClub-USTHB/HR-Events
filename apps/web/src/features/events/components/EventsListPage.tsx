@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { EmptyState } from '@/shared/components/common/EmptyState'
 import { McAlert } from '@/shared/components/ui/mc-alert'
 import { McButton } from '@/shared/components/ui/mc-button'
+import { toast } from '@/shared/components/ui/mc-sonner'
 import { useCan } from '@/shared/hooks/use-can'
 import { cn } from '@/shared/lib/utils'
 import { toEventError } from '../api/mappers'
@@ -79,7 +80,10 @@ export function EventsListPage({
         open={isCreating}
         onOpenChange={setIsCreating}
         phases={phases.data}
-        onSaved={onEventCreated}
+        onSaved={(event) => {
+          toast.success(`“${event.name}” created.`)
+          onEventCreated(event)
+        }}
       />
 
       <EventsToolbar

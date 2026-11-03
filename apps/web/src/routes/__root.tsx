@@ -5,6 +5,7 @@ import {
 } from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { TanStackDevtools } from '@tanstack/react-devtools'
+import McSonner from '@/shared/components/ui/mc-sonner'
 import { THEME_INIT_SCRIPT } from '@/shared/lib/theme'
 
 import TanStackQueryDevtools from '../integrations/tanstack-query/devtools'
@@ -50,6 +51,8 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       </head>
       <body className="bg-background text-foreground antialiased">
         {children}
+        {/* The one place success toasts show; features call `toast` from mc-sonner. */}
+        <McSonner />
         <TanStackDevtools
           config={{
             position: 'bottom-right',

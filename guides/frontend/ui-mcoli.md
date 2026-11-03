@@ -34,6 +34,9 @@ Theme `primary` is installed (blue-led, purple accents); the palette is the them
 - Small and typed: props interface, named export, one component per file (PascalCase file).
 - Every async view has **loading** (skeleton), **empty** (`EmptyState`), and **error** states.
 - Destructive actions use a confirmation (`ConfirmDialog`) and name what will be lost.
+- Success feedback is a toast: `toast.success(...)` from `shared/components/ui/mc-sonner` (sonner). The toaster is mounted once in
+  `__root.tsx`; failures stay inline, next to what failed. When the action removes the control that had focus (archive, delete),
+  move focus somewhere meaningful (`ConfirmDialog`'s `finalFocus`), since a toast never takes focus.
 - Forms: native `<form>` + controlled inputs (`McInput` with `label`, `description`, `error` props), zod
   validation on submit, field errors from a 422 `errors[]`. No form library is in the stack; if complexity demands
   one (form builder, F3) **ask** (TanStack Form is the natural fit) before adding.
