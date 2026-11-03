@@ -150,15 +150,18 @@ function PhaseEditor({ phases }: { phases: EventPhase[] }) {
         button: edge ? (button === 'up' ? 'down' : 'up') : button,
       })
     }
+    setNotice(undefined)
+    // Announced once the API has kept the order, never next to "The order was not saved".
     reorder.mutate(moveId(phases, phase.id, index), {
+      onSuccess: () =>
+        setNotice(
+          `“${phase.name}” moved to position ${index + 1} of ${phases.length}.`,
+        ),
       onError: (error) => {
         setFocusRequest(undefined)
         setReorderError(toEventError(error).message)
       },
     })
-    setNotice(
-      `“${phase.name}” moved to position ${index + 1} of ${phases.length}.`,
-    )
   }
 
   function endDrag() {
