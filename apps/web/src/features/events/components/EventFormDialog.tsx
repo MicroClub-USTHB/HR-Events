@@ -21,7 +21,7 @@ import {
   McSelectValue,
 } from '@/shared/components/ui/mc-select'
 import { McTextarea } from '@/shared/components/ui/mc-textarea'
-import { fromDateTimeInputValue, toDateTimeInputValue } from '@/shared/lib/date'
+import { fromDateTimeInputValue, toDateTimeInputValue } from '../lib/date'
 import { toEventError } from '../api/mappers'
 import { useCreateEvent, useUpdateEvent } from '../api/mutations'
 import type {

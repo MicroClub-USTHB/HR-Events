@@ -32,6 +32,7 @@ src/
 │   ├── components/ (+ index.ts)
 │   ├── types/index.ts
 │   ├── stores/                optional, feature-local Zustand
+│   ├── lib/                   optional, helpers only this feature uses (e.g. events/lib/date.ts)
 │   └── index.ts               public barrel
 ├── shared/
 │   ├── components/ui/         mcoli-ui primitives (mc-*), added only by the mcoli CLI
@@ -75,6 +76,7 @@ e2e/                           Playwright (planned)
 | a component used by 2+ features | `shared/components/common` |
 | UI-only state shared across features | `shared/stores/<name>-store.ts` |
 | UI-only state of one feature | `features/<f>/stores/<name>-store.ts` |
+| a helper used by one feature | `features/<f>/lib` |
 | a helper used by 2+ features | `shared/lib` |
 | a new design-system primitive | `npx mcoli-ui@latest add <name>` (never by hand) |
 

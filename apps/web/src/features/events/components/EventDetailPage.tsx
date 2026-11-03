@@ -21,7 +21,7 @@ import {
   McTabsTrigger,
 } from '@/shared/components/ui/mc-tabs'
 import { usePermissions } from '@/shared/hooks/use-can'
-import { formatDateTime } from '@/shared/lib/date'
+import { formatDateTime } from '../lib/date'
 import { toEventError } from '../api/mappers'
 import { useArchiveEvent, useUpdateEvent } from '../api/mutations'
 import { useEvent, usePhases } from '../api/queries'
