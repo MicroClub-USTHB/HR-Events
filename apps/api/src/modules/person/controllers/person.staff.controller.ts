@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Put } from '@nestjs/common';
+import { Controller, Get, HttpStatus, Post, Put } from '@nestjs/common';
 import {
     Body,
     Param,
@@ -33,7 +33,10 @@ export class PersonStaffController {
     @Get('/list')
     @RequireAnyPermission([...DashboardEventPermissions])
     async list(
-        @Query({ schema: PersonTypeStaffListRequestSchema })
+        @Query({
+            schema: PersonTypeStaffListRequestSchema,
+            httpStatus: HttpStatus.BAD_REQUEST,
+        })
         query: PersonTypeStaffListRequestDto,
     ): Promise<IResponsePaginationReturn<PersonTypeDto>> {
         return this.personTypeHttpService.getListOffsetByStaff(query);
@@ -42,7 +45,10 @@ export class PersonStaffController {
     @Get('/get/:id')
     @RequireAnyPermission([...DashboardEventPermissions])
     async get(
-        @Param({ schema: PersonTypeGetRequestSchema })
+        @Param({
+            schema: PersonTypeGetRequestSchema,
+            httpStatus: HttpStatus.BAD_REQUEST,
+        })
         params: PersonTypeGetRequestDto,
     ): Promise<IResponseReturn<PersonTypeDto>> {
         return this.personTypeHttpService.getOneById(params);
@@ -51,7 +57,10 @@ export class PersonStaffController {
     @Post('/create')
     @RequirePermission('events.create')
     async create(
-        @Body({ schema: PersonTypeCreateRequestSchema })
+        @Body({
+            schema: PersonTypeCreateRequestSchema,
+            httpStatus: HttpStatus.BAD_REQUEST,
+        })
         body: PersonTypeCreateRequestDto,
     ): Promise<IResponseReturn<PersonTypeDto>> {
         return this.personTypeHttpService.create(body);
@@ -60,9 +69,15 @@ export class PersonStaffController {
     @Put('/update/:id')
     @RequirePermission('events.create')
     async update(
-        @Param({ schema: PersonTypeGetRequestSchema })
+        @Param({
+            schema: PersonTypeGetRequestSchema,
+            httpStatus: HttpStatus.BAD_REQUEST,
+        })
         params: PersonTypeGetRequestDto,
-        @Body({ schema: PersonTypeUpdateRequestSchema })
+        @Body({
+            schema: PersonTypeUpdateRequestSchema,
+            httpStatus: HttpStatus.BAD_REQUEST,
+        })
         body: PersonTypeUpdateRequestDto,
     ): Promise<IResponseReturn<PersonTypeDto>> {
         return this.personTypeHttpService.update(params, body);
@@ -71,7 +86,10 @@ export class PersonStaffController {
     @Post('/archive/:id')
     @RequirePermission('events.create')
     async archive(
-        @Param({ schema: PersonTypeGetRequestSchema })
+        @Param({
+            schema: PersonTypeGetRequestSchema,
+            httpStatus: HttpStatus.BAD_REQUEST,
+        })
         params: PersonTypeGetRequestDto,
     ): Promise<IResponseReturn<PersonTypeDto>> {
         return this.personTypeHttpService.archive(params);
