@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { count, eq, sql } from 'drizzle-orm';
+import { and, count, eq, isNull, sql } from 'drizzle-orm';
 import { DatabaseService } from '@common/database/services/database.service';
 import type { IPaginationOffsetParams } from '@common/pagination/interfaces/pagination.interface';
 import { PaginationService } from '@common/pagination/services/pagination.service';
@@ -70,7 +70,13 @@ export class PersonTypeRepository implements IPersonTypeRepository {
         const rows = await this.databaseService.client
             .update(personTypeTable)
             .set({ name, updatedAt: new Date() })
-            .where(eq(personTypeTable.id, id))
+            .where(
+                and(
+                    eq(personTypeTable.id, id),
+                    eq(personTypeTable.isBuiltin, false),
+                    isNull(personTypeTable.archivedAt),
+                ),
+            )
             .returning();
 
         return rows[0] ?? null;
@@ -81,7 +87,12 @@ export class PersonTypeRepository implements IPersonTypeRepository {
         const rows = await this.databaseService.client
             .update(personTypeTable)
             .set({ archivedAt: now, updatedAt: now })
-            .where(eq(personTypeTable.id, id))
+            .where(
+                and(
+                    eq(personTypeTable.id, id),
+                    eq(personTypeTable.isBuiltin, false),
+                ),
+            )
             .returning();
 
         return rows[0] ?? null;

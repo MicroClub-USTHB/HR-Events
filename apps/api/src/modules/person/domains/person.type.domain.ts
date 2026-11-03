@@ -84,6 +84,7 @@ export class PersonTypeDomain {
         }
 
         const renamed = await this.renameWithUniqueGuard(id, dto.name);
+        // ponytail: the repository refuses built-in/archived rows, so a concurrent archive answers 404; re-check if the code matters.
         if (!renamed) {
             throw new PersonTypeNotFoundException();
         }

@@ -132,4 +132,25 @@ describe('PersonTypeRepository', () => {
             expect(found?.archivedAt).toBeInstanceOf(Date);
         });
     });
+
+    it('never renames or archives a built-in, and never renames an archived type', async () => {
+        await withIsolatedDatabase(async database => {
+            const repository = buildRepository(database);
+            const [builtin, archived] = await database.client
+                .insert(personTypeTable)
+                .values([
+                    { name: 'staff', position: 1, isBuiltin: true },
+                    { name: 'old', position: 2, archivedAt: new Date() },
+                ])
+                .returning();
+
+            expect(await repository.updateNameById(builtin.id, 'x')).toBeNull();
+            expect(await repository.archiveById(builtin.id)).toBeNull();
+            expect(
+                await repository.updateNameById(archived.id, 'y'),
+            ).toBeNull();
+            expect(await repository.findOneById(builtin.id)).toEqual(builtin);
+            expect(await repository.findOneById(archived.id)).toEqual(archived);
+        });
+    });
 });
