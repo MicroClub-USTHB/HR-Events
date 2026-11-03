@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { renderHook, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import type { ReactNode } from 'react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   eventDetailOptions,
   eventListOptions,
@@ -137,6 +137,54 @@ describe('phase mutations', () => {
     expect(result.current.isPending).toBe(true)
     answer()
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
+  })
+
+  it('sends quick reorders one at a time, in order, and refreshes only after the last', async () => {
+    const { queryClient, wrapper } = setup()
+    await queryClient.fetchQuery(phaseListOptions())
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
+    const received: string[][] = []
+    let releaseFirst = () => {}
+    const firstHeld = new Promise<void>((resolve) => {
+      releaseFirst = resolve
+    })
+    server.use(
+      http.put(
+        `${apiUrl}/v1/staff/event-phase/reorder`,
+        async ({ request }) => {
+          const { phases } = (await request.json()) as { phases: string[] }
+          received.push(phases)
+          if (received.length === 1) {
+            await firstHeld
+          }
+          return HttpResponse.json({ data: [] }, { headers: corsHeaders })
+        },
+      ),
+    )
+    const { result } = renderHook(() => useReorderPhases(), { wrapper })
+
+    result.current.mutate([secondPhaseDto.id, phaseDto.id])
+    result.current.mutate([phaseDto.id, secondPhaseDto.id])
+
+    // The second move waits for the first on the wire, but already shows on screen.
+    await waitFor(() =>
+      expect(queryClient.getQueryData(phaseKey)).toEqual([
+        { ...phaseDto, position: 1 },
+        { ...secondPhaseDto, position: 2 },
+      ]),
+    )
+    await waitFor(() => expect(received).toHaveLength(1))
+    // Unqueued, the second request would arrive meanwhile.
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(received).toHaveLength(1)
+    releaseFirst()
+
+    await waitFor(() => expect(queryClient.isMutating()).toBe(0))
+    expect(received).toEqual([
+      [secondPhaseDto.id, phaseDto.id],
+      [phaseDto.id, secondPhaseDto.id],
+    ])
+    expect(invalidate).toHaveBeenCalledTimes(1)
   })
 
   it('puts the previous order back when the API refuses the reorder', async () => {
