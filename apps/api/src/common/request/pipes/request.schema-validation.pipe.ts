@@ -1,10 +1,13 @@
-import type { PipeTransform } from '@nestjs/common';
+import type { HttpStatus, PipeTransform } from '@nestjs/common';
 import type { ZodType } from 'zod';
 import { RequestValidationException } from '@common/request/exceptions/request.validation.exception';
 
 /** Parses the incoming value with a zod schema and returns the parsed output. */
 export class RequestSchemaValidationPipe implements PipeTransform {
-    constructor(private readonly schema: ZodType) {}
+    constructor(
+        private readonly schema: ZodType,
+        private readonly httpStatus?: HttpStatus,
+    ) {}
 
     transform(value: unknown): unknown {
         const result = this.schema.safeParse(value);
@@ -13,7 +16,7 @@ export class RequestSchemaValidationPipe implements PipeTransform {
                 path: issue.path.join('.'),
                 message: issue.message,
             }));
-            throw new RequestValidationException(errors);
+            throw new RequestValidationException(errors, this.httpStatus);
         }
 
         return result.data;

@@ -221,3 +221,19 @@ export const McidDiscordCreatedEntitySchema = z.object({
 export type McidDiscordCreatedEntityDto = z.infer<
     typeof McidDiscordCreatedEntitySchema
 >;
+
+/**
+ * Invite from POST /api/servers/:serverId/channels/:channelId/invites
+ * @public
+ */
+export const McidDiscordInviteSchema = z.object({
+    code: z.string(),
+    url: z.string(),
+    expiresAt: z.string().nullish(),
+});
+
+/**
+ * Inferred type of McidDiscordInviteSchema.
+ * @public
+ */
+export type McidDiscordInviteDto = z.infer<typeof McidDiscordInviteSchema>;

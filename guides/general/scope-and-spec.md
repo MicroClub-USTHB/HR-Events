@@ -102,8 +102,9 @@ Everything else about a type is decided by the workflow HR builds, the form HR b
 
 HR and executives are resolved from MCID's answer about the signed-in member; this repo stores no users or roles. Existing names from the spec:
 `events.create`, `events.responses.read`, `events.email.send`, `events.review`, `events.checkin`, `events.templates.manage`.
-HR **and** executives edit email templates, layout templates, the event phase list, the person-type list and workflows. Permission names for capabilities the spec
-does not name (staff management, phase editing) are **not invented here**: ask the owner, they are agreed with MCID.
+HR **and** executives edit email templates, layout templates, the event phase list, the person-type list and workflows. Editing the event phase list needs
+`events.create` (owner decision, issue #7). Permission names for capabilities the spec does not name (staff management) are **not invented here**:
+ask the owner, they are agreed with MCID.
 
 ## Boundaries with MCID (three rules, unchanged)
 
@@ -134,4 +135,4 @@ local outbox, new sign-ins fail, review and template actions fail **closed**, ch
 
 #2 email provider (Gmail API expected: keep it behind an interface), #5 offline check-in, #9 retention/deletion/consent text (before the first public event, now also
 covering the global person), #13 HR access when MCID is down. Also open: how departments are derived from MCID roles; the seed content of the default phase list and
-default workflows; permission names for new capabilities (person types, workflows, phases). (Decision #11 is closed: one webhook per form. Decision #12 is deferred with the rules engine.)
+default workflows; permission names for new capabilities (person types, workflows). (Decision #11 is closed: one webhook per form. Decision #12 is deferred with the rules engine.)

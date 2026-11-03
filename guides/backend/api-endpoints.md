@@ -19,7 +19,7 @@ Permission shorthand (names from MCID): **create** = `events.create`, **read** =
 | Method and path | Permission | Purpose |
 | --- | --- | --- |
 | `GET /v1/public/auth/login` | public | redirect to MCID's SSO with a signed one-time `state` cookie |
-| `GET /v1/public/auth/callback` | public | verify state, exchange the code, check dashboard access, set the session cookie, redirect to the web app |
+| `GET /v1/public/auth/callback` | public | verify state, exchange the code, check dashboard access, then set the session cookie and redirect to the web app, or redirect to its `/no-access` page with no cookie |
 | `GET /v1/staff/auth/me` | any | Discord ID, display name, permission list (the web uses it for route access only) |
 | `POST /v1/staff/auth/logout` | any | clear the session cookie |
 

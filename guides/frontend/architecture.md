@@ -6,7 +6,7 @@ TanStack Start (React 19, Vite) staff panel. **Feature-based**, with thin routes
 
 React 19 · TanStack Start · TanStack Router (file-based) · TanStack Query v5 · TanStack Table **v9** · TanStack
 Intent (agent skills) · Zustand · axios (one instance) · Zod · Tailwind v4 · mcoli-ui (shadcn registry on Base UI)
-· lucide-react · TypeScript strict · Vitest + React Testing Library + MSW · oxlint + Prettier.
+· lucide-react · sonner (toasts, only through mcoli-ui `mc-sonner`) · TypeScript strict · Vitest + React Testing Library + MSW · oxlint + Prettier.
 Forbidden alternatives (checked by `check:arch`): Redux, SWR, MobX, Jotai/Recoil/Valtio, styled-components/emotion, Next.js,
 react-router-dom, MUI/Chakra/antd, moment.
 
@@ -24,19 +24,22 @@ src/
 ├── routes/                    thin file-based routes: loader + component only
 │   ├── __root.tsx             <html>, theme init script, devtools (header/footer belong to the landing page)
 │   ├── index.tsx              landing
-│   ├── _auth/                 (planned) pathless layout: login.tsx, callback.tsx
-│   └── dashboard/             (planned) route.tsx = shell + beforeLoad auth/access guard; <feature>.tsx, <feature>.$id.tsx
+│   ├── _auth/                 pathless layout: login.tsx, no-access.tsx (the MCID callback is the API's)
+│   └── dashboard/             route.tsx = shell + beforeLoad auth/access guard; <feature>.tsx, or with a detail page
+│                              <feature>.index.tsx (the list) + <feature>.$id.tsx (e.g. events.index.tsx, events.$eventId.tsx)
 ├── features/<feature>/        self-contained; NO cross-feature imports
 │   ├── api/{keys,service,mappers,queries,mutations}.ts
 │   ├── components/ (+ index.ts)
 │   ├── types/index.ts
 │   ├── stores/                optional, feature-local Zustand
+│   ├── lib/                   optional, helpers only this feature uses (e.g. events/lib/date.ts)
 │   └── index.ts               public barrel
 ├── shared/
 │   ├── components/ui/         mcoli-ui primitives (mc-*), added only by the mcoli CLI
-│   ├── components/common/     DataTable, ThemeToggle, Header, Footer, LandingHero, AppSidebar, DashboardTopBar, MobileNav, UserMenu, ErrorBoundary, EmptyState, ConfirmDialog, ...
-│   ├── hooks/  stores/        cross-feature only
-│   ├── lib/                   api-client.ts, env.ts, theme.ts, utils.ts (cn), planned route-access/access/use-access/cookies
+│   ├── components/common/     DataTable, ThemeToggle, Header, Footer, LandingHero, AppSidebar, DashboardTopBar, MobileNav, UserMenu,
+│   │                          AccessProvider, DashboardSkeleton, DashboardError, TerminalPanel, ScanlineBackdrop, ErrorBoundary, EmptyState, ...
+│   ├── hooks/  stores/        cross-feature only (use-can.ts: useCan, usePermissions)
+│   ├── lib/                   api-client.ts, env.ts, theme.ts, utils.ts (cn), route-access.ts, access.ts, hard-redirect.ts
 │   ├── styles/globals.css     Tailwind v4 + mcoli-ui light/dark tokens
 │   └── types/index.ts         ApiResponse, PaginatedResponse (from contracts), ApiError
 ├── integrations/tanstack-query/   CLI-generated provider + devtools (default exports allowed here)
@@ -73,6 +76,7 @@ e2e/                           Playwright (planned)
 | a component used by 2+ features | `shared/components/common` |
 | UI-only state shared across features | `shared/stores/<name>-store.ts` |
 | UI-only state of one feature | `features/<f>/stores/<name>-store.ts` |
+| a helper used by one feature | `features/<f>/lib` |
 | a helper used by 2+ features | `shared/lib` |
 | a new design-system primitive | `npx mcoli-ui@latest add <name>` (never by hand) |
 

@@ -1,7 +1,22 @@
 import { http, HttpResponse } from 'msw'
-import type { EventDto } from '@hr-event/contracts'
+import type {
+  CreateEventDto,
+  CreateEventPhaseDto,
+  EventDto,
+  EventPhaseDto,
+  IAuthMeResponse,
+  ReorderEventPhasesDto,
+  UpdateEventDto,
+  UpdateEventPhaseDto,
+} from '@hr-event/contracts'
 
 export const apiUrl = 'http://localhost:4000'
+
+// The API allows the web origin with credentials; jsdom enforces CORS, so mocked responses must carry the same headers.
+export const corsHeaders = {
+  'Access-Control-Allow-Origin': 'http://localhost:3000',
+  'Access-Control-Allow-Credentials': 'true',
+}
 
 export const eventDto: EventDto = {
   id: '0b0b8b6e-8f0f-4a53-9a43-2a5f3f2d9e11',
@@ -15,8 +30,136 @@ export const eventDto: EventDto = {
   archivedAt: null,
 }
 
+export const phaseDto: EventPhaseDto = {
+  id: '6b1f0b0e-2a56-4a54-9b0f-0c1d9f3a7a10',
+  name: 'Planning',
+  position: 1,
+}
+
+export const secondPhaseDto: EventPhaseDto = {
+  id: '9d2c4e1a-7b3f-4c8d-a1e5-3f6b8c0d2e47',
+  name: 'Registration',
+  position: 2,
+}
+
+export const meDto: IAuthMeResponse = {
+  discordId: '123456789012345678',
+  displayName: 'Sara B.',
+  permissions: ['events.create', 'events.responses.read', 'events.email.send'],
+}
+
 export const handlers = [
+  // jsdom sends a CORS preflight before a PUT or DELETE; answered like the API's enableCors defaults.
+  http.options(
+    `${apiUrl}/*`,
+    ({ request }) =>
+      new HttpResponse(null, {
+        status: 204,
+        headers: {
+          ...corsHeaders,
+          'Access-Control-Allow-Methods': 'GET,HEAD,PUT,PATCH,POST,DELETE',
+          'Access-Control-Allow-Headers':
+            request.headers.get('Access-Control-Request-Headers') ?? '',
+        },
+      }),
+  ),
   http.get(`${apiUrl}/v1/staff/event/list`, () =>
-    HttpResponse.json({ data: [eventDto], total: 1, page: 1, pageSize: 20 }),
+    HttpResponse.json(
+      { data: [eventDto], total: 1, page: 1, pageSize: 20 },
+      { headers: corsHeaders },
+    ),
+  ),
+  http.get(`${apiUrl}/v1/staff/event/get/:id`, () =>
+    HttpResponse.json({ data: eventDto }, { headers: corsHeaders }),
+  ),
+  http.post<never, CreateEventDto>(
+    `${apiUrl}/v1/staff/event/create`,
+    async ({ request }) => {
+      const body = await request.json()
+      return HttpResponse.json(
+        { data: { ...eventDto, ...body, phaseId: body.phaseId ?? null } },
+        { status: 201, headers: corsHeaders },
+      )
+    },
+  ),
+  // Like the API: answers with the event after the change.
+  http.put<{ id: string }, UpdateEventDto>(
+    `${apiUrl}/v1/staff/event/update/:id`,
+    async ({ request, params }) =>
+      HttpResponse.json(
+        { data: { ...eventDto, ...(await request.json()), id: params.id } },
+        { headers: corsHeaders },
+      ),
+  ),
+  http.post<{ id: string }>(
+    `${apiUrl}/v1/staff/event/archive/:id`,
+    ({ params }) =>
+      HttpResponse.json(
+        {
+          data: {
+            ...eventDto,
+            id: params.id,
+            archivedAt: '2026-11-02T10:00:00.000Z',
+          },
+        },
+        { headers: corsHeaders },
+      ),
+  ),
+  http.get(`${apiUrl}/v1/staff/event-phase/list`, () =>
+    HttpResponse.json(
+      { data: [phaseDto, secondPhaseDto] },
+      { headers: corsHeaders },
+    ),
+  ),
+  http.post<never, CreateEventPhaseDto>(
+    `${apiUrl}/v1/staff/event-phase/create`,
+    async ({ request }) =>
+      HttpResponse.json(
+        { data: { ...secondPhaseDto, ...(await request.json()), position: 3 } },
+        { status: 201, headers: corsHeaders },
+      ),
+  ),
+  http.put<{ id: string }, UpdateEventPhaseDto>(
+    `${apiUrl}/v1/staff/event-phase/update/:id`,
+    async ({ request, params }) =>
+      HttpResponse.json(
+        { data: { ...phaseDto, ...(await request.json()), id: params.id } },
+        { headers: corsHeaders },
+      ),
+  ),
+  // Like the API: positions 1..N follow the order of the ids sent.
+  http.put<never, ReorderEventPhasesDto>(
+    `${apiUrl}/v1/staff/event-phase/reorder`,
+    async ({ request }) => {
+      const { phases } = await request.json()
+      const byId = new Map(
+        [phaseDto, secondPhaseDto].map((phase) => [phase.id, phase]),
+      )
+      return HttpResponse.json(
+        {
+          data: phases.map((id, index) => ({
+            ...(byId.get(id) ?? phaseDto),
+            id,
+            position: index + 1,
+          })),
+        },
+        { headers: corsHeaders },
+      )
+    },
+  ),
+  http.delete<{ id: string }>(
+    `${apiUrl}/v1/staff/event-phase/delete/:id`,
+    ({ params }) =>
+      HttpResponse.json(
+        { data: { ...phaseDto, id: params.id } },
+        { headers: corsHeaders },
+      ),
+  ),
+  http.get(`${apiUrl}/v1/staff/auth/me`, () =>
+    HttpResponse.json({ data: meDto }, { headers: corsHeaders }),
+  ),
+  http.post(
+    `${apiUrl}/v1/staff/auth/logout`,
+    () => new HttpResponse(null, { status: 204, headers: corsHeaders }),
   ),
 ]

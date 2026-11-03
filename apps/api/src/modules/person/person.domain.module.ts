@@ -1,12 +1,12 @@
 import { Module } from '@nestjs/common';
-import { PersonDomain } from '@modules/person/domains/person.domain';
+import { PersonTypeDomain } from '@modules/person/domains/person.type.domain';
 import { PersonRepositoryModule } from '@modules/person/person.repository.module';
-import { PersonUtil } from '@modules/person/utils/person.util';
+import { PersonTypeUtil } from '@modules/person/utils/person.type.util';
 
 @Module({
     controllers: [],
-    providers: [PersonDomain, PersonUtil],
-    exports: [PersonDomain, PersonUtil],
+    providers: [PersonTypeDomain, PersonTypeUtil],
+    exports: [PersonTypeDomain, PersonTypeUtil],
     imports: [PersonRepositoryModule],
 })
 export class PersonDomainModule {}

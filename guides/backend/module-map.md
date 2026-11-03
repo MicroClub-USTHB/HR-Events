@@ -106,7 +106,7 @@ an already checked-in event person is a flagged success; otherwise one condition
 - **Webhook signing secrets** are encrypted with AES-256-GCM (`node:crypto`) before they reach `forms`; the key is an environment variable.
 - **Login:** `GET /v1/public/auth/login` redirects to MCID's `/api/auth/sso/authorize` with a signed one-time `state` cookie;
   `GET /v1/public/auth/callback` verifies it, exchanges the code (`POST /api/auth/token`), asks MCID's batch permission check about the six event
-  permissions, refuses a member who holds none (403, no cookie), and sets **our own** signed, httpOnly, Secure, SameSite cookie (Discord ID, expiry,
+  permissions (MCID returns the names uppercased; the client lowercases them), refuses a member who holds none (no cookie; the browser is redirected to the web app's `/no-access`, not shown an error), and sets **our own** signed, httpOnly, Secure, SameSite cookie (Discord ID, expiry,
   cached check-in grant). No user table, no database session.
 - **Permissions:** every staff route carries `@RequirePermission(...)` (or the any-of form); a staff route without one is denied and `check:arch`
   flags it. The check is live with a short in-memory cache and **fails closed**; `events.checkin` may use the cached grant while MCID is down.

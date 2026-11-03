@@ -34,7 +34,7 @@ development; production must set the real value.
 | `MCID_API_KEY` | `dev_mcid_api_key` | **required**, boot fails with the dev value | `X-API-Key` header of every MCID call |
 | `MCID_PROJECT_ID` | `dev_mcid_project_id` | the registered project id | SSO authorize URL, code exchange |
 | `MCID_SERVER_ID` | `dev_mcid_server_id` | the main server id | permission checks, member lookup |
-| `MCID_REDIRECT_URI` | `http://localhost:3000/auth/callback` | the registered callback | SSO authorize URL, code exchange |
+| `MCID_REDIRECT_URI` | `http://localhost:4000/v1/public/auth/callback` | the registered callback | SSO authorize URL, code exchange |
 | `SECRETS_ENCRYPTION_KEY` | a public 64-hex key | **required**, 64 hex characters, boot fails with the dev value | AES-256-GCM for webhook signing secrets |
 | `WORKERS_ENABLED` | `true` | `false` (or `0`) turns every interval job off; any other value leaves them on | `common/worker` |
 | `QUEUE_INTERVAL_SECONDS` | `10` | tune per environment | the email queue job (not built yet) |

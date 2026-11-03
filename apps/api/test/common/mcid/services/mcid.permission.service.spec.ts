@@ -60,4 +60,15 @@ describe('McidPermissionService', () => {
         expect(permissions).toContain('events.create');
         expect(permissions).toContain('events.review');
     });
+
+    it('lowercases the names MCID returns, which are uppercased there', async () => {
+        server.setOverride(200, {
+            permissions: ['EVENTS.CHECKIN', 'MANAGE_GUILD'],
+        });
+
+        const permissions =
+            await permissionService.getMemberPermissions('123456789012345678');
+
+        expect(permissions).toEqual(['events.checkin', 'manage_guild']);
+    });
 });

@@ -22,6 +22,8 @@ export class EventNotFoundException extends AppBaseException {
 - **One exception per file**, in `exceptions/`, named `<Module><Descriptor>Exception`.
 - `statusCodeKey` is **always** the reverse lookup on the same enum member (never a hand-typed string).
 - A status code is **never a numeric literal** in code: reference the enum member.
+- A block the web reads to word refusals is defined in `@hr-event/contracts` and re-exported from the module's
+  `enums/` file (e.g. `EnumEventStatusCodeError`), so the API and the web share one list.
 - `module` equals the module folder name.
 - Interpolated data goes in explicit constructor params stored in `metadata`, never concatenated user input in `message`.
 
@@ -54,14 +56,14 @@ each enum owns one **hundred block**; members run contiguously from the block ba
 | `50200`-`50204` | `src/common/mcid` (`unavailable`, `badResponse`, `unauthorized`, `secretTampered`, `responseError`) |
 | `51000`-`51007` | `modules/event` (`notFound`, `invalidDates`, `archived`, `phaseNotFound`, `phaseNameTaken`, `phaseInUse`, `phaseReorderInvalid`, `phaseListFull`) |
 | `51100`-`51103` | `modules/team` (`notFound`, `nameTaken`, `archived`, `kindLocked`) |
-| `51200` | `modules/person` (`notFound`) |
+| `51200`-`51203` | `modules/person` (`notFound`, `nameTaken`, `builtinLocked`, `archived`) |
 | `51300` | `modules/workflow` (`notFound`) |
 | `51400` | `modules/form` (`notFound`) |
 | `51500` | `modules/submission` (`notFound`) |
 | `51600` | `modules/checkin` (`notFound`) |
 | `51700` | `modules/review` (`notFound`) |
 | `51800` | `modules/email` (`notFound`) |
-| `51900` | `modules/discord` (`notFound`) |
+| `51900`-`51905` | `modules/discord` (`notFound`, `notLinked`, `alreadyProvisioned`, `layoutNotFound`, `layoutNameTaken`, `mcidEndpointUnavailable`) |
 | `52000`-`52002` | `modules/auth` (`invalidState`, `noDashboardAccess`, `sessionExpired`) |
 | `52100` onward | next feature (take the next free hundred) |
 

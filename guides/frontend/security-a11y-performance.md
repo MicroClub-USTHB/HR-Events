@@ -5,7 +5,7 @@
 1. **No secrets in the bundle.** Only `VITE_*` (public) variables; validated in `shared/lib/env.ts`. The MCID API key,
    webhook secrets and email credentials live in the API only.
 2. **Session = HttpOnly cookie** issued by the API. No tokens in `localStorage`/JS. `apiClient` sends credentials.
-3. **UI permissions are cosmetic.** Hiding a button never replaces a server check. Use `useCan`/`<Can>` to adapt;
+3. **UI permissions are cosmetic.** Hiding a button never replaces a server check. Use `useCan` to adapt;
    the API returns 401/403 and the UI must handle it.
 4. **XSS**: React escapes by default. No `dangerouslySetInnerHTML` (only the theme init script). Render user-submitted
    form answers as text, never as HTML. Validate/encode URLs before using them in `href` (`https:` only).

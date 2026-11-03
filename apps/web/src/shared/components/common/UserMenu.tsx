@@ -10,12 +10,24 @@ import {
   McDropdownMenuTrigger,
 } from '@/shared/components/ui/mc-dropdown-menu'
 
-// Layout only: the real identity and sign-out arrive with the auth feature.
-export function UserMenu() {
+interface UserMenuProps {
+  displayName: string
+  onSignOut: () => void
+  isSigningOut?: boolean
+  signOutFailed?: boolean
+}
+
+// Presentational: the auth feature supplies the member and the sign-out action.
+export function UserMenu({
+  displayName,
+  onSignOut,
+  isSigningOut = false,
+  signOutFailed = false,
+}: UserMenuProps) {
   return (
     <McDropdownMenu>
       <McDropdownMenuTrigger
-        aria-label="Open account menu"
+        aria-label={`Open account menu for ${displayName}`}
         className="flex min-h-11 min-w-11 items-center justify-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
       >
         <McAvatar>
@@ -26,10 +38,17 @@ export function UserMenu() {
       </McDropdownMenuTrigger>
       <McDropdownMenuContent align="end">
         <McDropdownMenuGroup>
-          <McDropdownMenuLabel>Account</McDropdownMenuLabel>
+          <McDropdownMenuLabel>{displayName}</McDropdownMenuLabel>
         </McDropdownMenuGroup>
         <McDropdownMenuSeparator />
-        <McDropdownMenuItem disabled>Sign out</McDropdownMenuItem>
+        {/* Stays open: success reloads the page, and a failure must stay visible to offer the retry. */}
+        <McDropdownMenuItem
+          closeOnClick={false}
+          disabled={isSigningOut}
+          onClick={onSignOut}
+        >
+          {signOutFailed ? 'Sign out failed, retry' : 'Sign out'}
+        </McDropdownMenuItem>
       </McDropdownMenuContent>
     </McDropdownMenu>
   )

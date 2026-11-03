@@ -1,7 +1,10 @@
 import { Module } from '@nestjs/common';
 import { AuthStaffController } from '@modules/auth/controllers/auth.staff.controller';
 import { AuthHttpModule } from '@modules/auth/auth.http.module';
-import { DiscordStaffController } from '@modules/discord/controllers/discord.staff.controller';
+import {
+    DiscordLayoutStaffController,
+    DiscordStaffController,
+} from '@modules/discord/controllers/discord.staff.controller';
 import { DiscordHttpModule } from '@modules/discord/discord.http.module';
 import { EmailStaffController } from '@modules/email/controllers/email.staff.controller';
 import { EmailHttpModule } from '@modules/email/email.http.module';
@@ -39,6 +42,7 @@ import { EventHttpModule } from '@modules/event/event.http.module';
         ReviewStaffController,
         EmailStaffController,
         DiscordStaffController,
+        DiscordLayoutStaffController,
     ],
     imports: [
         AuthHttpModule,
