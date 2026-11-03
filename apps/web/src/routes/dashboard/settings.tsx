@@ -3,8 +3,8 @@ import {
   EventPhasesSettings,
   EventPhasesSkeleton,
   phaseListOptions,
+  EventsLoadError,
 } from '@/features/events'
-import { DashboardError } from '@/shared/components/common/DashboardError'
 
 export const Route = createFileRoute('/dashboard/settings')({
   loader: ({ context }) =>
@@ -17,7 +17,11 @@ export const Route = createFileRoute('/dashboard/settings')({
 function SettingsErrorBoundary({ error }: { error: unknown }) {
   const router = useRouter()
   return (
-    <DashboardError error={error} onRetry={() => void router.invalidate()} />
+    <EventsLoadError
+      title="The settings could not be loaded"
+      error={error}
+      onRetry={() => void router.invalidate()}
+    />
   )
 }
 

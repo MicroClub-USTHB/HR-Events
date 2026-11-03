@@ -9,8 +9,8 @@ import {
   EventsListSkeleton,
   eventListOptions,
   phaseListOptions,
+  EventsLoadError,
 } from '@/features/events'
-import { DashboardError } from '@/shared/components/common/DashboardError'
 
 const defaultSearch = { page: 1, pageSize: 20, includeArchived: false }
 
@@ -50,7 +50,11 @@ export const Route = createFileRoute('/dashboard/events/')({
 function EventsErrorBoundary({ error }: { error: unknown }) {
   const router = useRouter()
   return (
-    <DashboardError error={error} onRetry={() => void router.invalidate()} />
+    <EventsLoadError
+      title="The events could not be loaded"
+      error={error}
+      onRetry={() => void router.invalidate()}
+    />
   )
 }
 
