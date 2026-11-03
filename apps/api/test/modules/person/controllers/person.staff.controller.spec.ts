@@ -2,6 +2,11 @@ import { HttpStatus } from '@nestjs/common';
 import type { PipeTransform } from '@nestjs/common';
 import { ROUTE_ARGS_METADATA } from '@nestjs/common/constants';
 import { RequestValidationException } from '@common/request/exceptions/request.validation.exception';
+import {
+    AuthRequireAnyPermissionMetaKey,
+    AuthRequirePermissionMetaKey,
+    DashboardEventPermissions,
+} from '@modules/auth/constants/auth.constant';
 import { PersonStaffController } from '@modules/person/controllers/person.staff.controller';
 
 const handlers = ['list', 'get', 'create', 'update', 'archive'] as const;
@@ -40,4 +45,28 @@ describe('PersonStaffController', () => {
             );
         }
     });
+
+    it.each(['create', 'update', 'archive'] as const)(
+        'requires events.create on %s',
+        handler => {
+            expect(
+                Reflect.getMetadata(
+                    AuthRequirePermissionMetaKey,
+                    PersonStaffController.prototype[handler],
+                ),
+            ).toBe('events.create');
+        },
+    );
+
+    it.each(['list', 'get'] as const)(
+        'lets any dashboard permission read on %s',
+        handler => {
+            expect(
+                Reflect.getMetadata(
+                    AuthRequireAnyPermissionMetaKey,
+                    PersonStaffController.prototype[handler],
+                ),
+            ).toEqual([...DashboardEventPermissions]);
+        },
+    );
 });
