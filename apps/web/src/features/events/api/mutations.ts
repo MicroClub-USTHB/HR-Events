@@ -92,10 +92,16 @@ export function useDeletePhase() {
 
 // Optimistic: a dragged row must land at once. The new order is shown before the API answers,
 // and the previous one comes back if it refuses. Takes every phase id in the new order.
+const reorderKey = [...phaseKeys.all, 'reorder'] as const
+
 export function useReorderPhases() {
   const queryClient = useQueryClient()
   const { queryKey } = phaseListOptions()
   return useMutation({
+    mutationKey: reorderKey,
+    // Quick moves queue instead of racing: the server applies them in order, so the last move wins.
+    // onMutate still runs at once, so each row moves without waiting.
+    scope: { id: reorderKey.join('.') },
     mutationFn: (ids: string[]) =>
       eventPhasesService
         .reorder({ phases: ids })
@@ -121,7 +127,11 @@ export function useReorderPhases() {
         queryClient.setQueryData(queryKey, onMutateResult.previous)
       }
     },
-    // Success or not, the server's list is the truth.
-    onSettled: () => refreshPhases(queryClient),
+    // Success or not, the server's list is the truth, once the last queued move has settled
+    // (this one still counts as pending here): an earlier refresh would undo the later moves on screen.
+    onSettled: () =>
+      queryClient.isMutating({ mutationKey: reorderKey }) === 1
+        ? refreshPhases(queryClient)
+        : undefined,
   })
 }
