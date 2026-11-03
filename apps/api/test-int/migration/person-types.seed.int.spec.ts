@@ -78,4 +78,24 @@ describe('person-types seed', () => {
             expect(rows).toHaveLength(7);
         });
     });
+
+    it('un-archives a pre-existing archived staff row, but keeps other archived types archived', async () => {
+        await withIsolatedDatabase(async database => {
+            const archivedAt = new Date();
+            await database.client.insert(personTypeTable).values([
+                { name: 'staff', position: 9, archivedAt },
+                { name: 'jury', position: 10, archivedAt },
+            ]);
+
+            await seedPersonTypes(database.client);
+
+            const rows = await database.client.select().from(personTypeTable);
+            const staff = rows.find(row => row.name === 'staff');
+            const jury = rows.find(row => row.name === 'jury');
+
+            expect(staff?.isBuiltin).toBe(true);
+            expect(staff?.archivedAt).toBeNull();
+            expect(jury?.archivedAt).toEqual(archivedAt);
+        });
+    });
 });

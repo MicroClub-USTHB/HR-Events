@@ -21,7 +21,14 @@ export async function seedPersonTypes(
             .values(row)
             .onConflictDoUpdate({
                 target: personTypeTable.name,
-                set: { isBuiltin: row.isBuiltin, position: row.position },
+                // A built-in can never be archived again (it is locked), so the seed un-archives it.
+                set: row.isBuiltin
+                    ? {
+                          isBuiltin: true,
+                          position: row.position,
+                          archivedAt: null,
+                      }
+                    : { isBuiltin: false, position: row.position },
             });
     }
 }
