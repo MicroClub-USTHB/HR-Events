@@ -68,7 +68,7 @@ pnpm exec intent list   # TanStack skills (run from the repo root)
 | api | `MCID_API_KEY` | `dev_mcid_api_key` |
 | api | `MCID_PROJECT_ID` | `dev_mcid_project_id` |
 | api | `MCID_SERVER_ID` | `dev_mcid_server_id` |
-| api | `MCID_REDIRECT_URI` | `http://localhost:3000/auth/callback` |
+| api | `MCID_REDIRECT_URI` | `http://localhost:4000/v1/public/auth/callback` |
 | api | `SECRETS_ENCRYPTION_KEY` | `0123456789abcdef...` (64 hex characters) |
 | api | `WORKERS_ENABLED` | `true` (`true` / `false`) |
 | api | `QUEUE_INTERVAL_SECONDS` | `10` |
@@ -101,7 +101,7 @@ Details and how to change any of it without contradictions: [guides/general/ai-w
 - Run `intent` from the repo root; inside `apps/web` a same-named binary from `@tanstack/devtools-vite` shadows it and crashes.
 - Table is **v9** (`useTable`, `tableFeatures`); web tests stub `@tanstack/react-start/server` (no Start request context in unit tests).
 - `@hr-event/contracts` is compiled: rebuild it (`pnpm --filter @hr-event/contracts build`) after changing it; turbo does this before dependents.
-- Nothing under `dashboard/` ships without the auth guard (F11 is not built yet; the API is default-deny until then).
+- Nothing under `dashboard/` ships without the auth guard (`routes/dashboard/route.tsx`; add every new area to `route-access.ts`).
 - No ESLint (oxlint instead), no Playwright yet. PostgreSQL runs via `docker compose up -d` (or bring your own).
 - Differences from MCID: Nest 12 (ESM, SWC, Vitest, oxlint) vs Nest 11 (CJS, Jest, ESLint).
 

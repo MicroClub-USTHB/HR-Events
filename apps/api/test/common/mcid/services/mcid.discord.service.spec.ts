@@ -31,7 +31,7 @@ describe('McidDiscordService', () => {
         expect(result.id).toBe('cat_123');
         expect(mockHttp.post).toHaveBeenCalledWith(
             '/api/servers/server_1/categories',
-            { name: 'Events', idempotencyKey: 'idem_key_1' },
+            { name: 'Events' },
             expect.anything(),
             { 'Idempotency-Key': 'idem_key_1' },
         );
@@ -42,10 +42,31 @@ describe('McidDiscordService', () => {
 
         const result = await service.createChannel('server_1', {
             name: 'general',
+            type: 'text',
             parentId: 'cat_123',
+            idempotencyKey: 'idem_key_2',
         });
 
         expect(result.id).toBe('chan_123');
+        expect(mockHttp.post).toHaveBeenCalledWith(
+            '/api/servers/server_1/channels',
+            { name: 'general', type: 'text', parentId: 'cat_123' },
+            expect.anything(),
+            { 'Idempotency-Key': 'idem_key_2' },
+        );
+    });
+
+    it('sends no idempotency header when no key is given', async () => {
+        mockHttp.post.mockResolvedValue({ id: 'cat_1' });
+
+        await service.createCategory('server_1', { name: 'Events' });
+
+        expect(mockHttp.post).toHaveBeenCalledWith(
+            '/api/servers/server_1/categories',
+            { name: 'Events' },
+            expect.anything(),
+            undefined,
+        );
     });
 
     it('creates a role', async () => {
@@ -67,10 +88,37 @@ describe('McidDiscordService', () => {
 
         const result = await service.createScheduledEvent('server_1', {
             name: 'Hackathon',
-            scheduledStartTime: '2026-11-01T10:00:00.000Z',
+            startsAt: '2026-11-01T10:00:00.000Z',
+            idempotencyKey: 'idem_key_3',
         });
 
         expect(result.id).toBe('event_123');
+        expect(mockHttp.post).toHaveBeenCalledWith(
+            '/api/servers/server_1/scheduled-events',
+            { name: 'Hackathon', startsAt: '2026-11-01T10:00:00.000Z' },
+            expect.anything(),
+            { 'Idempotency-Key': 'idem_key_3' },
+        );
+    });
+
+    it('creates an invite for a channel', async () => {
+        mockHttp.post.mockResolvedValue({
+            code: 'abc123',
+            url: 'https://discord.gg/abc123',
+        });
+
+        const result = await service.createInvite('server_1', 'chan_1', {
+            maxAgeSeconds: 604800,
+            idempotencyKey: 'idem_key_4',
+        });
+
+        expect(result.url).toBe('https://discord.gg/abc123');
+        expect(mockHttp.post).toHaveBeenCalledWith(
+            '/api/servers/server_1/channels/chan_1/invites',
+            { maxAgeSeconds: 604800 },
+            expect.anything(),
+            { 'Idempotency-Key': 'idem_key_4' },
+        );
     });
 
     it('assigns and removes roles', async () => {

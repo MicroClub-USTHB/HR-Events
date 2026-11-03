@@ -24,8 +24,8 @@ src/
 ├── routes/                    thin file-based routes: loader + component only
 │   ├── __root.tsx             <html>, theme init script, devtools (header/footer belong to the landing page)
 │   ├── index.tsx              landing
-│   ├── _auth/                 (planned) pathless layout: login.tsx, callback.tsx
-│   └── dashboard/             (planned) route.tsx = shell + beforeLoad auth/access guard; <feature>.tsx, <feature>.$id.tsx
+│   ├── _auth/                 pathless layout: login.tsx, no-access.tsx (the MCID callback is the API's)
+│   └── dashboard/             route.tsx = shell + beforeLoad auth/access guard; <feature>.tsx, <feature>.$id.tsx
 ├── features/<feature>/        self-contained; NO cross-feature imports
 │   ├── api/{keys,service,mappers,queries,mutations}.ts
 │   ├── components/ (+ index.ts)
@@ -34,9 +34,10 @@ src/
 │   └── index.ts               public barrel
 ├── shared/
 │   ├── components/ui/         mcoli-ui primitives (mc-*), added only by the mcoli CLI
-│   ├── components/common/     DataTable, ThemeToggle, Header, Footer, LandingHero, AppSidebar, DashboardTopBar, MobileNav, UserMenu, ErrorBoundary, EmptyState, ConfirmDialog, ...
-│   ├── hooks/  stores/        cross-feature only
-│   ├── lib/                   api-client.ts, env.ts, theme.ts, utils.ts (cn), planned route-access/access/use-access/cookies
+│   ├── components/common/     DataTable, ThemeToggle, Header, Footer, LandingHero, AppSidebar, DashboardTopBar, MobileNav, UserMenu,
+│   │                          AccessProvider, DashboardSkeleton, DashboardError, TerminalPanel, ScanlineBackdrop, ErrorBoundary, EmptyState, ...
+│   ├── hooks/  stores/        cross-feature only (use-can.ts: useCan, usePermissions)
+│   ├── lib/                   api-client.ts, env.ts, theme.ts, utils.ts (cn), route-access.ts, access.ts, hard-redirect.ts
 │   ├── styles/globals.css     Tailwind v4 + mcoli-ui light/dark tokens
 │   └── types/index.ts         ApiResponse, PaginatedResponse (from contracts), ApiError
 ├── integrations/tanstack-query/   CLI-generated provider + devtools (default exports allowed here)

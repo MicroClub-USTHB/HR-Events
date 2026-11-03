@@ -5,5 +5,5 @@ export const Route = createFileRoute('/dashboard/check-in')({
 })
 
 function CheckinPage() {
-  return <h1 className="header-md text-foreground">Check-in</h1>
+  return <h1 className="header-xs sm:header-sm text-foreground">Check-in</h1>
 }

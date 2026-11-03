@@ -41,7 +41,8 @@ export class AuthHttpService {
         cookieHeader?: string,
     ): Promise<{
         redirectUrl: string;
-        sessionToken: string;
+        /** `null` when the member holds no event permission: no session is issued. */
+        sessionToken: string | null;
         maxAgeSeconds: number;
         isProduction: boolean;
     }> {
@@ -63,7 +64,21 @@ export class AuthHttpService {
             this.config.permissionCacheTtlSeconds * 1000,
         );
 
-        this.authDomain.validateDashboardAccess(permissions);
+        const isProduction =
+            this.configService.get<string>('app.env') === 'production';
+
+        // The browser is waiting on this redirect, so a member without access goes to the web app's page for it.
+        if (!this.authDomain.hasDashboardAccess(permissions)) {
+            return {
+                redirectUrl: new URL(
+                    '/no-access',
+                    this.config.webLoginRedirect,
+                ).toString(),
+                sessionToken: null,
+                maxAgeSeconds: 0,
+                isProduction,
+            };
+        }
 
         const cachedCheckinGrant = permissions.includes('events.checkin');
         const now = Math.floor(Date.now() / 1000);
@@ -72,9 +87,6 @@ export class AuthHttpService {
             expiresAt: now + this.config.sessionTtlSeconds,
             cachedCheckinGrant,
         });
-
-        const isProduction =
-            this.configService.get<string>('app.env') === 'production';
 
         return {
             redirectUrl: this.config.webLoginRedirect,

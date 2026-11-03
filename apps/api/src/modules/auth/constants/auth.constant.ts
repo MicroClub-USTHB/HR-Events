@@ -1,24 +1,19 @@
+import { EVENT_PERMISSIONS, type EventPermission } from '@hr-event/contracts';
+
 /**
  * The 6 club-level event permissions recognized by HR Events.
+ * Defined once in `@hr-event/contracts`, so the API and the web app share one list.
  *
  * @public
  */
-export const DashboardEventPermissions = [
-    'events.create',
-    'events.responses.read',
-    'events.email.send',
-    'events.review',
-    'events.checkin',
-    'events.templates.manage',
-] as const;
+export const DashboardEventPermissions = EVENT_PERMISSIONS;
 
 /**
  * Union of the 6 club-level event permissions recognized by HR Events.
  *
  * @public
  */
-export type DashboardEventPermission =
-    (typeof DashboardEventPermissions)[number];
+export type DashboardEventPermission = EventPermission;
 
 /**
  * Cookie name used for the session token.
