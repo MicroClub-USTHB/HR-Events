@@ -12,8 +12,8 @@ import {
   EventNotFound,
   eventDetailOptions,
   phaseListOptions,
+  EventsLoadError,
 } from '@/features/events'
-import { DashboardError } from '@/shared/components/common/DashboardError'
 import { ApiError } from '@/shared/types'
 
 const defaultSearch = { tab: EVENT_TABS[0] }
@@ -52,7 +52,11 @@ export const Route = createFileRoute('/dashboard/events/$eventId')({
 function EventErrorBoundary({ error }: { error: unknown }) {
   const router = useRouter()
   return (
-    <DashboardError error={error} onRetry={() => void router.invalidate()} />
+    <EventsLoadError
+      title="The event could not be loaded"
+      error={error}
+      onRetry={() => void router.invalidate()}
+    />
   )
 }
 

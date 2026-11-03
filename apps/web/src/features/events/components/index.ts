@@ -1,6 +1,7 @@
 export { EventDetailPage } from './EventDetailPage'
 export { EventDetailSkeleton } from './EventDetailSkeleton'
 export { EventNotFound } from './EventNotFound'
+export { EventsLoadError } from './EventsLoadError'
 export { EventPhasesSettings, EventPhasesSkeleton } from './EventPhasesSettings'
 export { EventsListPage } from './EventsListPage'
 export { EventsListSkeleton } from './EventsListSkeleton'
