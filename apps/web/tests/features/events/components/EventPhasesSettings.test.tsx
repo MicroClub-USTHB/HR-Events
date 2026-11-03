@@ -181,6 +181,8 @@ describe('EventPhasesSettings', () => {
         'The phase list changed meanwhile. Reload it, then try again.',
       ),
     ).toBeVisible()
+    // No success message next to the failure.
+    expect(screen.queryByText(/moved to position/)).not.toBeInTheDocument()
   })
 
   it('renames a phase in place', async () => {
