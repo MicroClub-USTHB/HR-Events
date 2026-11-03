@@ -76,7 +76,14 @@ export class TeamDomain {
             name: dto.name,
             description: dto.description,
         };
-        const updated = await this.teamRepository.updateById(id, data);
+        const updated = await this.teamRepository
+            .updateById(id, data)
+            .catch((error: unknown) => {
+                if (this.databaseUtil.isUniqueViolation(error)) {
+                    throw new TeamNameTakenException();
+                }
+                throw new AppUnknownException(error);
+            });
         if (!updated) {
             throw new TeamArchivedException();
         }

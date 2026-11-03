@@ -242,6 +242,30 @@ describe('TeamDomain', () => {
         ).rejects.toBeInstanceOf(TeamArchivedException);
     });
 
+    it('throws TeamNameTakenException when renaming to a name used in the event', async () => {
+        const team = buildTeam();
+        teamRepository.findOneById.mockResolvedValue(team);
+        eventDomain.getOneById.mockResolvedValue(buildEvent());
+        teamRepository.updateById.mockRejectedValue(new Error('duplicate'));
+        databaseUtil.isUniqueViolation.mockReturnValue(true);
+
+        await expect(
+            domain.update(team.id, { name: 'Sponsors' }),
+        ).rejects.toBeInstanceOf(TeamNameTakenException);
+    });
+
+    it('wraps an unknown update failure in AppUnknownException', async () => {
+        const team = buildTeam();
+        teamRepository.findOneById.mockResolvedValue(team);
+        eventDomain.getOneById.mockResolvedValue(buildEvent());
+        teamRepository.updateById.mockRejectedValue(new Error('boom'));
+        databaseUtil.isUniqueViolation.mockReturnValue(false);
+
+        await expect(
+            domain.update(team.id, { name: 'Sponsors' }),
+        ).rejects.toBeInstanceOf(AppUnknownException);
+    });
+
     it('archives an active team', async () => {
         const team = buildTeam();
         const archived = buildTeam({
