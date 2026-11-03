@@ -434,8 +434,9 @@
   --popover: #ffffff;
   --popover-foreground: #440b6d;
   --muted: #fef7ff;
-  /* The theme ships #c4b5fd (1.8:1 on white, unreadable); purple-secondary-600 gives 9.2:1. */
-  --muted-foreground: #6a0dad;
+  /* The theme ships #c4b5fd (1.8:1 on white, unreadable). gray-blue-100 gives 4.8:1 on white (4.6:1 on --muted)
+     and stays distinct from --primary, so secondary text never reads as an action (owner-approved, see ui-mcoli.md). */
+  --muted-foreground: var(--gray-blue-100);
   --surface: #fef7ff;
   --surface-foreground: #370958;
   --success: #22c55e;
