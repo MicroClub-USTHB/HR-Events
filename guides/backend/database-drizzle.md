@@ -44,6 +44,22 @@ never appears in the schema or in a snapshot, so:
 3. Never run `db:push` against a migrated database: push derives its diff from the files, so it would
    silently drop the FK and its index. Migrations own the database state.
 
+## Seeding
+
+Default rows (the person types today) ship as Drizzle seed scripts under `src/migration/`, run by a script and
+never at boot:
+
+```bash
+pnpm --filter @hr-event/api db:seed   # builds, then runs apps/api/scripts/db-seed.mjs (needs DATABASE_URL)
+```
+
+- The seed function (`src/migration/<name>.util.ts`) takes an `IDatabaseClient` and only touches tables; the
+  runner (`apps/api/scripts/db-seed.mjs`) owns the pool, the connection string and the process output.
+- Seeds are idempotent: insert with `onConflictDoUpdate` on the unique key, setting only the columns the seed
+  owns (e.g. `is_builtin`), so a row created earlier through the API is brought in line and a second run changes
+  nothing (`test-int/migration/` proves it).
+- Never seed at application boot; seeding is an explicit operator step.
+
 ## Table conventions
 
 - Table name: plural `snake_case` (`events`); TS symbol `eventTable`; columns `snake_case` in the DB, camelCase in TS.

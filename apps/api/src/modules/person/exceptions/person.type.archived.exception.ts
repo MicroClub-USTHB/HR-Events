@@ -3,16 +3,16 @@ import { AppBaseException } from '@app/exceptions/app.base.exception';
 import { EnumPersonStatusCodeError } from '@modules/person/enums/person.status-code.enum';
 
 /**
- * Raised when the requested person does not exist.
+ * Raised when an archived person type would be used for something new.
  * @public
  */
-export class PersonNotFoundException extends AppBaseException {
+export class PersonTypeArchivedException extends AppBaseException {
     readonly module = 'person';
-    readonly statusCode = EnumPersonStatusCodeError.notFound;
+    readonly statusCode = EnumPersonStatusCodeError.archived;
     readonly statusCodeKey = EnumPersonStatusCodeError[this.statusCode];
-    readonly httpStatus = HttpStatus.NOT_FOUND;
+    readonly httpStatus = HttpStatus.CONFLICT;
 
     constructor() {
-        super('Person not found');
+        super('The person type is archived');
     }
 }
