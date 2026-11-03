@@ -37,3 +37,19 @@ export type UpdateEventPhaseDto = Pick<EventPhaseDto, 'name'>
 export interface ReorderEventPhasesDto {
   phases: string[]
 }
+
+/**
+ * `statusCode` in the error body of the event and event-phase endpoints (51000 block).
+ * Raised by the API's event exceptions and read by the web to word the refusal, so both use this one list.
+ * @public
+ */
+export enum EnumEventStatusCodeError {
+  notFound = 51000,
+  invalidDates = 51001,
+  archived = 51002,
+  phaseNotFound = 51003,
+  phaseNameTaken = 51004,
+  phaseInUse = 51005,
+  phaseReorderInvalid = 51006,
+  phaseListFull = 51007,
+}
