@@ -231,6 +231,32 @@ describe('TeamDomain', () => {
         expect(teamRepository.updateById).not.toHaveBeenCalled();
     });
 
+    it('throws TeamNameTakenException when a rename hits the unique violation', async () => {
+        const team = buildTeam();
+        teamRepository.findOneById.mockResolvedValue(team);
+        eventDomain.getOneById.mockResolvedValue(buildEvent());
+        databaseUtil.isUniqueViolation.mockReturnValue(true);
+        const duplicate = new Error('duplicate key');
+        teamRepository.updateById.mockRejectedValue(duplicate);
+
+        await expect(
+            domain.update(team.id, { name: 'Sponsors' }),
+        ).rejects.toBeInstanceOf(TeamNameTakenException);
+    });
+
+    it('wraps an unknown update failure in AppUnknownException', async () => {
+        const team = buildTeam();
+        teamRepository.findOneById.mockResolvedValue(team);
+        eventDomain.getOneById.mockResolvedValue(buildEvent());
+        databaseUtil.isUniqueViolation.mockReturnValue(false);
+        const failure = new Error('connection lost');
+        teamRepository.updateById.mockRejectedValue(failure);
+
+        await expect(
+            domain.update(team.id, { name: 'Sponsors' }),
+        ).rejects.toBeInstanceOf(AppUnknownException);
+    });
+
     it('falls back to TeamArchivedException when the update finds no active row', async () => {
         const team = buildTeam();
         teamRepository.findOneById.mockResolvedValue(team);
