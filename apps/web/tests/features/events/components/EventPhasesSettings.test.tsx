@@ -15,6 +15,7 @@ import type {
 } from '@hr-event/contracts'
 import { describe, expect, it } from 'vitest'
 import { EventPhasesSettings } from '@/features/events'
+import McSonner from '@/shared/components/ui/mc-sonner'
 import {
   apiUrl,
   corsHeaders,
@@ -30,6 +31,7 @@ async function renderSettings() {
   render(
     <QueryClientProvider client={queryClient}>
       <EventPhasesSettings />
+      <McSonner />
     </QueryClientProvider>,
   )
   await screen.findByText(phaseDto.name)
@@ -100,7 +102,7 @@ describe('EventPhasesSettings', () => {
     await waitFor(() =>
       expect(screen.getByLabelText('New phase')).toHaveValue(''),
     )
-    expect(screen.getByRole('status')).toHaveTextContent('“Sponsors” added.')
+    expect(await screen.findByText('“Sponsors” added.')).toBeVisible()
   })
 
   it('refuses an empty name, and a name the list already has', async () => {
@@ -133,9 +135,9 @@ describe('EventPhasesSettings', () => {
     await waitFor(() =>
       expect(sent).toEqual([{ phases: [secondPhaseDto.id, phaseDto.id] }]),
     )
-    expect(screen.getByRole('status')).toHaveTextContent(
-      `“${phaseDto.name}” moved to position 2 of 2.`,
-    )
+    expect(
+      await screen.findByText(`“${phaseDto.name}” moved to position 2 of 2.`),
+    ).toBeVisible()
     // Now last, its Move down is disabled, so focus stays on the row through Move up.
     await waitFor(() =>
       expect(
@@ -216,9 +218,7 @@ describe('EventPhasesSettings', () => {
         screen.queryByLabelText(`New name for ${phaseDto.name}`),
       ).not.toBeInTheDocument(),
     )
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Renamed to “Ideation”.',
-    )
+    expect(await screen.findByText('Renamed to “Ideation”.')).toBeVisible()
     // The mock list still answers the old name, so the row keeps it.
     await waitFor(() =>
       expect(
@@ -262,6 +262,27 @@ describe('EventPhasesSettings', () => {
         'This phase is used by an event, so it cannot be deleted.',
       ),
     ).toBeVisible()
+  })
+
+  it('deletes a phase after confirmation, says so and moves focus to the New phase field', async () => {
+    await renderSettings()
+
+    await userEvent.click(
+      screen.getByRole('button', { name: `Delete ${phaseDto.name}` }),
+    )
+    const dialog = await screen.findByRole('alertdialog')
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: 'Delete' }),
+    )
+
+    expect(await screen.findByText(`“${phaseDto.name}” deleted.`)).toBeVisible()
+    await waitFor(() =>
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument(),
+    )
+    // The deleted row took its Delete button with it.
+    await waitFor(() =>
+      expect(screen.getByLabelText('New phase')).toHaveFocus(),
+    )
   })
 
   it('offers to add the first phase when the list is empty', async () => {

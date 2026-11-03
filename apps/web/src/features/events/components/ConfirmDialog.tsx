@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react'
 import {
   McAlertDialog,
   McAlertDialogCancel,
@@ -22,6 +23,8 @@ interface ConfirmDialogProps {
   isPending?: boolean
   /** Why the last attempt failed; the dialog stays open so the member can retry or cancel. */
   error?: string
+  /** Where focus goes on close (Base UI `finalFocus`); by default back to the button that opened the dialog. */
+  finalFocus?: ComponentProps<typeof McAlertDialogContent>['finalFocus']
 }
 
 // The confirmation every destructive action goes through (ui-mcoli guide).
@@ -34,10 +37,11 @@ export function ConfirmDialog({
   onConfirm,
   isPending = false,
   error,
+  finalFocus,
 }: ConfirmDialogProps) {
   return (
     <McAlertDialog open={open} onOpenChange={onOpenChange}>
-      <McAlertDialogContent>
+      <McAlertDialogContent finalFocus={finalFocus}>
         <McAlertDialogHeader>
           <McAlertDialogTitle>{title}</McAlertDialogTitle>
           <McAlertDialogDescription>{description}</McAlertDialogDescription>

@@ -90,8 +90,10 @@ describe('EventDetailPage', () => {
     await waitFor(() =>
       expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument(),
     )
-    // The Archive button is gone, so focus lands on the notice.
-    await waitFor(() => expect(screen.getByRole('status')).toHaveFocus())
+    // The Archive button is gone, so focus lands on the page heading.
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { level: 1 })).toHaveFocus(),
+    )
   })
 
   it('explains phases that failed to load and retries them', async () => {

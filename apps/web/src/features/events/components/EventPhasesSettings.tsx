@@ -8,7 +8,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { DragEvent, FormEvent } from 'react'
+import type { DragEvent, FormEvent, RefObject } from 'react'
 import { z } from 'zod'
 import { ConfirmDialog } from './ConfirmDialog'
 import { EmptyState } from '@/shared/components/common/EmptyState'
@@ -16,6 +16,7 @@ import { McAlert } from '@/shared/components/ui/mc-alert'
 import { McButton } from '@/shared/components/ui/mc-button'
 import { McInput } from '@/shared/components/ui/mc-input'
 import { McSkeleton } from '@/shared/components/ui/mc-skeleton'
+import { toast } from '@/shared/components/ui/mc-sonner'
 import { cn } from '@/shared/lib/utils'
 import { toEventError } from '../api/mappers'
 import {
@@ -127,10 +128,11 @@ function PhaseEditor({ phases }: { phases: EventPhase[] }) {
   const [toDelete, setToDelete] = useState<EventPhase>()
   const [draggedId, setDraggedId] = useState<string>()
   const [dropIndex, setDropIndex] = useState<number>()
-  const [notice, setNotice] = useState<string>()
   const [reorderError, setReorderError] = useState<string>()
   const [focusRequest, setFocusRequest] = useState<FocusRequest>()
-  const noticeRef = useRef<HTMLOutputElement>(null)
+  // A deleted row takes the Delete button that opened the dialog with it: focus goes to the New phase field.
+  const addInputRef = useRef<HTMLInputElement>(null)
+  const deleted = useRef(false)
 
   /** `button` is the Move button used, if any: focus then stays on that row. */
   function moveTo(phase: EventPhase, index: number, button?: MoveButton) {
@@ -150,11 +152,10 @@ function PhaseEditor({ phases }: { phases: EventPhase[] }) {
         button: edge ? (button === 'up' ? 'down' : 'up') : button,
       })
     }
-    setNotice(undefined)
     // Announced once the API has kept the order, never next to "The order was not saved".
     reorder.mutate(moveId(phases, phase.id, index), {
       onSuccess: () =>
-        setNotice(
+        toast.success(
           `“${phase.name}” moved to position ${index + 1} of ${phases.length}.`,
         ),
       onError: (error) => {
@@ -184,10 +185,9 @@ function PhaseEditor({ phases }: { phases: EventPhase[] }) {
     }
     deletePhase.mutate(toDelete.id, {
       onSuccess: () => {
-        setNotice(`“${toDelete.name}” deleted.`)
+        toast.success(`“${toDelete.name}” deleted.`)
+        deleted.current = true
         setToDelete(undefined)
-        // The deleted row took the button that opened the dialog with it.
-        noticeRef.current?.focus()
       },
     })
   }
@@ -196,17 +196,9 @@ function PhaseEditor({ phases }: { phases: EventPhase[] }) {
     <div className="flex flex-col gap-4">
       <AddPhaseForm
         isFull={phases.length >= LIST_MAX}
-        onAdded={(name) => setNotice(`“${name}” added.`)}
+        inputRef={addInputRef}
+        onAdded={(name) => toast.success(`“${name}” added.`)}
       />
-
-      {/* Always mounted, so screen readers announce each new message; while empty it takes no space. */}
-      <output
-        ref={noticeRef}
-        tabIndex={-1}
-        className="self-start rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring empty:sr-only"
-      >
-        {notice && <McAlert variant="success" title={notice} role="none" />}
-      </output>
 
       {reorderError && (
         <McAlert
@@ -247,7 +239,7 @@ function PhaseEditor({ phases }: { phases: EventPhase[] }) {
               onDrop={(event) => dropOn(event, index)}
               onDragEnd={endDrag}
               onMove={(to, button) => moveTo(phase, to, button)}
-              onRenamed={(name) => setNotice(`Renamed to “${name}”.`)}
+              onRenamed={(name) => toast.success(`Renamed to “${name}”.`)}
               focusButton={
                 focusRequest?.id === phase.id && focusRequest.index === index
                   ? focusRequest.button
@@ -256,6 +248,7 @@ function PhaseEditor({ phases }: { phases: EventPhase[] }) {
               onFocused={() => setFocusRequest(undefined)}
               onDelete={() => {
                 deletePhase.reset()
+                deleted.current = false
                 setToDelete(phase)
               }}
             />
@@ -274,6 +267,7 @@ function PhaseEditor({ phases }: { phases: EventPhase[] }) {
         description="It leaves the phase list for good. A phase still used by an event cannot be deleted."
         confirmLabel="Delete"
         onConfirm={confirmDelete}
+        finalFocus={() => (deleted.current ? addInputRef.current : true)}
         isPending={deletePhase.isPending}
         error={
           deletePhase.isError
@@ -287,9 +281,11 @@ function PhaseEditor({ phases }: { phases: EventPhase[] }) {
 
 function AddPhaseForm({
   isFull,
+  inputRef,
   onAdded,
 }: {
   isFull: boolean
+  inputRef: RefObject<HTMLInputElement | null>
   onAdded: (name: string) => void
 }) {
   const createPhase = useCreatePhase()
@@ -320,6 +316,7 @@ function AddPhaseForm({
       className="flex flex-col gap-2 sm:flex-row sm:items-start"
     >
       <McInput
+        ref={inputRef}
         name="phaseName"
         label="New phase"
         placeholder="Sponsors"
