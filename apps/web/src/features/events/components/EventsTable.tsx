@@ -5,7 +5,7 @@ import {
   createDataTableColumns,
 } from '@/shared/components/common/DataTable'
 import { McBadge } from '@/shared/components/ui/mc-badge'
-import { formatDateTime } from '@/shared/lib/date'
+import { formatDateTime } from '../lib/date'
 import type { EventPhase, HrEvent } from '../types'
 
 // An event stores only its phase id; the row carries the name read from the phase list.

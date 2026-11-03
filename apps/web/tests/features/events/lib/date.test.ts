@@ -3,7 +3,7 @@ import {
   formatDateTime,
   fromDateTimeInputValue,
   toDateTimeInputValue,
-} from '@/shared/lib/date'
+} from '@/features/events/lib/date'
 
 describe('formatDateTime', () => {
   it('prints the date and time in Algiers time (UTC+1)', () => {
