@@ -1,3 +1,4 @@
+import { HttpStatus } from '@nestjs/common';
 import type { ArgumentsHost } from '@nestjs/common';
 import { AppValidationFilter } from '@app/filters/app.validation.filter';
 import { RequestValidationException } from '@common/request/exceptions/request.validation.exception';
@@ -18,5 +19,20 @@ describe('AppValidationFilter', () => {
 
         expect(status).toHaveBeenCalledWith(422);
         expect(json).toHaveBeenCalledWith(expect.objectContaining({ errors }));
+    });
+
+    it('answers the status the route asked for', () => {
+        const json = vi.fn();
+        const status = vi.fn().mockReturnValue({ json });
+        const host = {
+            switchToHttp: () => ({ getResponse: () => ({ status }) }),
+        } as unknown as ArgumentsHost;
+
+        new AppValidationFilter().catch(
+            new RequestValidationException([], HttpStatus.BAD_REQUEST),
+            host,
+        );
+
+        expect(status).toHaveBeenCalledWith(400);
     });
 });

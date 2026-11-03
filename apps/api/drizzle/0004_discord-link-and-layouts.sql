@@ -5,11 +5,28 @@ CREATE TABLE "checkins" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "discords" (
+CREATE TABLE "discord_layout_templates" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"name" text NOT NULL,
+	"definition" jsonb NOT NULL,
+	"updated_by" text NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
-	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "discord_layout_templates_name_unique" UNIQUE("name")
+);
+--> statement-breakpoint
+CREATE TABLE "event_discord" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"event_id" uuid NOT NULL,
+	"guild_id" text NOT NULL,
+	"invite_url" text,
+	"category_id" text,
+	"scheduled_event_id" text,
+	"resources" jsonb DEFAULT '{"categories":[],"roles":[]}'::jsonb NOT NULL,
+	"provisioned_at" timestamp with time zone,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "event_discord_event_id_unique" UNIQUE("event_id")
 );
 --> statement-breakpoint
 CREATE TABLE "emails" (
@@ -26,15 +43,11 @@ CREATE TABLE "forms" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "person_types" (
+CREATE TABLE "persons" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"name" text NOT NULL,
-	"position" integer NOT NULL,
-	"is_builtin" boolean DEFAULT false NOT NULL,
-	"archived_at" timestamp with time zone,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
-	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "person_types_name_unique" UNIQUE("name")
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE "reviews" (

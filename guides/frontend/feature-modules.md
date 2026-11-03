@@ -19,7 +19,7 @@ public surface in `index.ts`.
 7. **Barrel.** `index.ts` exports components, hooks, `queryOptions` factories (for route loaders), key factory and
    public types. **Never** `service.ts` or `mappers.ts`.
 8. **Route.** A thin file under `routes/dashboard/` (prefetch with `queryClient.ensureQueryData(...)` in the
-   loader; render a feature component). Add its entry to `route-access.ts` (once the guard exists: unlisted = denied).
+   loader; render a feature component). Add its entry to `route-access.ts` (unlisted = denied).
 9. **Tests** (`tests/features/<f>/...`): mappers (pure), service via MSW, components via RTL.
 10. `pnpm turbo run lint typecheck test build`.
 
@@ -30,7 +30,7 @@ public surface in `index.ts`.
 - call `fetch`/`axios`; put fetching in effects;
 - re-export wire types;
 - contain route definitions (`createFileRoute`) in `features/`;
-- gate permissions by hiding UI only (the API enforces; the UI adapts via `useCan` once F11 exists).
+- gate permissions by hiding UI only (the API enforces; the UI adapts via `useCan`).
 
 ## Cross-feature needs
 

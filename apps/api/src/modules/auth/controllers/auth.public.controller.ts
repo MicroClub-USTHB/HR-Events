@@ -45,13 +45,15 @@ export class AuthPublicController {
 
         res.clearCookie(AuthOauthStateCookieName, { path: '/' });
 
-        res.cookie(AuthSessionCookieName, result.sessionToken, {
-            httpOnly: true,
-            secure: result.isProduction,
-            sameSite: 'lax',
-            maxAge: result.maxAgeSeconds * 1000,
-            path: '/',
-        });
+        if (result.sessionToken) {
+            res.cookie(AuthSessionCookieName, result.sessionToken, {
+                httpOnly: true,
+                secure: result.isProduction,
+                sameSite: 'lax',
+                maxAge: result.maxAgeSeconds * 1000,
+                path: '/',
+            });
+        }
 
         res.redirect(302, result.redirectUrl);
     }

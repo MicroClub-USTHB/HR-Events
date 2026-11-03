@@ -1,7 +1,6 @@
 import type { ConfigService } from '@nestjs/config';
 import { AuthDomain } from '@modules/auth/domains/auth.domain';
 import { AuthInvalidStateException } from '@modules/auth/exceptions/auth.invalid-state.exception';
-import { AuthNoDashboardAccessException } from '@modules/auth/exceptions/auth.no-dashboard-access.exception';
 import { AuthSessionExpiredException } from '@modules/auth/exceptions/auth.session-expired.exception';
 
 describe('AuthDomain', () => {
@@ -21,23 +20,17 @@ describe('AuthDomain', () => {
         domain = new AuthDomain(mockConfigService);
     });
 
-    describe('validateDashboardAccess', () => {
+    describe('hasDashboardAccess', () => {
         it('allows member with at least one event permission', () => {
             expect(
-                domain.validateDashboardAccess(['other.perm', 'events.create']),
+                domain.hasDashboardAccess(['other.perm', 'events.create']),
             ).toBe(true);
-            expect(domain.validateDashboardAccess(['events.checkin'])).toBe(
-                true,
-            );
+            expect(domain.hasDashboardAccess(['events.checkin'])).toBe(true);
         });
 
-        it('throws AuthNoDashboardAccessException when member has no event permission', () => {
-            expect(() =>
-                domain.validateDashboardAccess(['unrelated.perm']),
-            ).toThrow(AuthNoDashboardAccessException);
-            expect(() => domain.validateDashboardAccess([])).toThrow(
-                AuthNoDashboardAccessException,
-            );
+        it('refuses a member with no event permission', () => {
+            expect(domain.hasDashboardAccess(['unrelated.perm'])).toBe(false);
+            expect(domain.hasDashboardAccess([])).toBe(false);
         });
     });
 

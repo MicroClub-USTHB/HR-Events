@@ -96,4 +96,36 @@ describe('AuthPublicController', () => {
             'http://localhost:3000/dashboard',
         );
     });
+
+    it('sets no session cookie and redirects when the member was refused', async () => {
+        authHttpService.handleCallback.mockResolvedValue({
+            redirectUrl: 'http://localhost:3000/no-access',
+            sessionToken: null,
+            maxAgeSeconds: 0,
+            isProduction: false,
+        });
+        const cookie = vi.fn();
+        const clearCookie = vi.fn();
+        const redirect = vi.fn();
+        const mockRes = {
+            cookie,
+            clearCookie,
+            redirect,
+        } as unknown as Response;
+
+        await controller.callback(
+            { code: 'oauth_code', state: 'state_123' },
+            'hr_oauth_state=state_123',
+            mockRes,
+        );
+
+        expect(clearCookie).toHaveBeenCalledWith('hr_oauth_state', {
+            path: '/',
+        });
+        expect(cookie).not.toHaveBeenCalled();
+        expect(redirect).toHaveBeenCalledWith(
+            302,
+            'http://localhost:3000/no-access',
+        );
+    });
 });

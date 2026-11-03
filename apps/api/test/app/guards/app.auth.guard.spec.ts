@@ -9,7 +9,10 @@ import { AuthStaffController } from '@modules/auth/controllers/auth.staff.contro
 import type { AuthDomain } from '@modules/auth/domains/auth.domain';
 import { AuthUtil } from '@modules/auth/utils/auth.util';
 import { CheckinStaffController } from '@modules/checkin/controllers/checkin.staff.controller';
-import { DiscordStaffController } from '@modules/discord/controllers/discord.staff.controller';
+import {
+    DiscordLayoutStaffController,
+    DiscordStaffController,
+} from '@modules/discord/controllers/discord.staff.controller';
 import { EmailStaffController } from '@modules/email/controllers/email.staff.controller';
 import { EventStaffController } from '@modules/event/controllers/event.staff.controller';
 import { FormStaffController } from '@modules/form/controllers/form.staff.controller';
@@ -115,6 +118,7 @@ describe('AppAuthGuard', () => {
             ReviewStaffController,
             EmailStaffController,
             DiscordStaffController,
+            DiscordLayoutStaffController,
         ];
 
         const EXPECTED_PINNED_PUBLIC_ROUTES = [
@@ -197,6 +201,7 @@ describe('AppAuthGuard', () => {
                 ReviewStaffController,
                 EmailStaffController,
                 DiscordStaffController,
+                DiscordLayoutStaffController,
             ];
 
             for (const ControllerClass of staffControllers) {

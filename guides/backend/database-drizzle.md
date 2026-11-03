@@ -2,13 +2,13 @@
 
 ## Where things live
 
-| Concern           | Place                                                                              |
-| ----------------- | ---------------------------------------------------------------------------------- |
+| Concern | Place |
+| --- | --- |
 | Table definitions | `src/modules/<f>/tables/<f>.table.ts` (`pgTable`), one table file per module table |
-| Pool + client     | `src/common/database/services/database.service.ts` (the only holder)               |
-| Migrations        | `apps/api/drizzle/*.sql`, generated, **committed**                                 |
-| Config            | `apps/api/drizzle.config.ts`; schema glob `./src/modules/*/tables/*.table.ts`      |
-| Connection string | `DATABASE_URL` (validated by `AppEnvSchema`)                                       |
+| Pool + client | `src/common/database/services/database.service.ts` (the only holder) |
+| Migrations | `apps/api/drizzle/*.sql`, generated, **committed** |
+| Config | `apps/api/drizzle.config.ts`; schema glob `./src/modules/*/tables/*.table.ts` |
+| Connection string | `DATABASE_URL` (validated by `AppEnvSchema`) |
 
 ## Workflow
 
@@ -55,8 +55,9 @@ pnpm --filter @hr-event/api db:seed   # builds, then runs apps/api/scripts/db-se
 
 - The seed function (`src/migration/<name>.util.ts`) takes an `IDatabaseClient` and only touches tables; the
   runner (`apps/api/scripts/db-seed.mjs`) owns the pool, the connection string and the process output.
-- Seeds are idempotent: insert with `onConflictDoNothing` on the unique key, so a second run changes nothing
-  (`test-int/migration/` proves it).
+- Seeds are idempotent: insert with `onConflictDoUpdate` on the unique key, setting only the columns the seed
+  owns (e.g. `is_builtin`), so a row created earlier through the API is brought in line and a second run changes
+  nothing (`test-int/migration/` proves it).
 - Never seed at application boot; seeding is an explicit operator step.
 
 ## Table conventions
@@ -69,7 +70,7 @@ pnpm --filter @hr-event/api db:seed   # builds, then runs apps/api/scripts/db-se
 - Timestamps are `withTimezone: true`. Money/precision-sensitive values use `numeric`, never float.
 - Archival: nullable `archived_at`. Real deletes only when the spec says data must be erased (retention).
 - Status columns: `text` typed with `$type<EnumX>()`, defaults via `sql\`'draft'\``. A table file imports
-**only** `drizzle-orm/*` at runtime (type-only imports of enums are fine): drizzle-kit loads the file alone.
+  **only** `drizzle-orm/*` at runtime (type-only imports of enums are fine): drizzle-kit loads the file alone.
 - Add indexes in the same migration as the query that needs them; unique constraints in the table, not just in code.
 - Idempotency is a schema concern: the spec requires a **unique key** for outbox entries, email sends and
   ingested submissions (`mcid_submission_id`). Use unique indexes, then `onConflictDoNothing`.

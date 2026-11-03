@@ -8,14 +8,14 @@ Every typed error is a class extending `AppBaseException` (`src/app/exceptions/a
 ```ts
 /** Raised when the requested event does not exist. @public */
 export class EventNotFoundException extends AppBaseException {
-  readonly module = "event";
-  readonly statusCode = EnumEventStatusCodeError.notFound;
-  readonly statusCodeKey = EnumEventStatusCodeError[this.statusCode];
-  readonly httpStatus = HttpStatus.NOT_FOUND;
+    readonly module = 'event';
+    readonly statusCode = EnumEventStatusCodeError.notFound;
+    readonly statusCodeKey = EnumEventStatusCodeError[this.statusCode];
+    readonly httpStatus = HttpStatus.NOT_FOUND;
 
-  constructor() {
-    super("Event not found");
-  }
+    constructor() {
+        super('Event not found');
+    }
 }
 ```
 
@@ -47,23 +47,23 @@ e.g. unknown route) -> validation (`RequestValidationException`, adds `errors`).
 An enum file `enums/<m>.status-code.enum.ts` exports `Enum<Module>StatusCodeError`. Values are **5 digits**;
 each enum owns one **hundred block**; members run contiguously from the block base; keys are camelCase.
 
-| Range           | Owner                                                                                               |
-| --------------- | --------------------------------------------------------------------------------------------------- |
-| `50000`-`50003` | `src/app` (`unknown`, `unauthorized`, `http`, `forbidden`)                                          |
-| `50100`         | `src/common/request` (`validation`)                                                                 |
+| Range | Owner |
+| --- | --- |
+| `50000`-`50003` | `src/app` (`unknown`, `unauthorized`, `http`, `forbidden`) |
+| `50100` | `src/common/request` (`validation`) |
 | `50200`-`50204` | `src/common/mcid` (`unavailable`, `badResponse`, `unauthorized`, `secretTampered`, `responseError`) |
 | `51000`-`51007` | `modules/event` (`notFound`, `invalidDates`, `archived`, `phaseNotFound`, `phaseNameTaken`, `phaseInUse`, `phaseReorderInvalid`, `phaseListFull`) |
-| `51100`         | `modules/team` (`notFound`)                                                                         |
-| `51200`-`51203` | `modules/person` (`notFound`, `nameTaken`, `builtinLocked`, `archived`)                             |
-| `51300`         | `modules/workflow` (`notFound`)                                                                     |
-| `51400`         | `modules/form` (`notFound`)                                                                         |
-| `51500`         | `modules/submission` (`notFound`)                                                                   |
-| `51600`         | `modules/checkin` (`notFound`)                                                                      |
-| `51700`         | `modules/review` (`notFound`)                                                                       |
-| `51800`         | `modules/email` (`notFound`)                                                                        |
-| `51900`         | `modules/discord` (`notFound`)                                                                      |
-| `52000`-`52002` | `modules/auth` (`invalidState`, `noDashboardAccess`, `sessionExpired`)                              |
-| `52100` onward  | next feature (take the next free hundred)                                                           |
+| `51100` | `modules/team` (`notFound`) |
+| `51200`-`51203` | `modules/person` (`notFound`, `nameTaken`, `builtinLocked`, `archived`) |
+| `51300` | `modules/workflow` (`notFound`) |
+| `51400` | `modules/form` (`notFound`) |
+| `51500` | `modules/submission` (`notFound`) |
+| `51600` | `modules/checkin` (`notFound`) |
+| `51700` | `modules/review` (`notFound`) |
+| `51800` | `modules/email` (`notFound`) |
+| `51900`-`51905` | `modules/discord` (`notFound`, `notLinked`, `alreadyProvisioned`, `layoutNotFound`, `layoutNameTaken`, `mcidEndpointUnavailable`) |
+| `52000`-`52002` | `modules/auth` (`invalidState`, `noDashboardAccess`, `sessionExpired`) |
+| `52100` onward | next feature (take the next free hundred) |
 
 Procedure:
 
