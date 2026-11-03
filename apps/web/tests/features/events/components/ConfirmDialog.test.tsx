@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { ConfirmDialog } from '@/shared/components/common/ConfirmDialog'
+import { ConfirmDialog } from '@/features/events/components/ConfirmDialog'
 
 function renderDialog(props: { isPending?: boolean; error?: string } = {}) {
   const onConfirm = vi.fn()
