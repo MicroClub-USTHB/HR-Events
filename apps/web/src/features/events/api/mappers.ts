@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { EnumEventStatusCodeError } from '@hr-event/contracts'
 import type {
   CreateEventDto,
   EventDto,
@@ -70,24 +71,42 @@ const errorBodySchema = z.object({
     .optional(),
 })
 
+interface EventErrorText {
+  message: string
+  field?: string
+}
+
 // Matched by statusCode, not HTTP status: four of these share 409. `field` puts the message under that form field.
-const EVENT_ERRORS: Record<number, { message: string; field?: string }> = {
-  51000: { message: 'This event no longer exists.' },
-  51001: { message: 'The end must be after the start.', field: 'endsAt' },
-  51002: { message: 'An archived event cannot be changed.' },
-  51003: { message: 'This phase no longer exists.', field: 'phaseId' },
-  51004: {
+// The codes come from @hr-event/contracts, the list the API raises; `satisfies` makes every code need a message.
+const EVENT_ERRORS: Partial<Record<number, EventErrorText>> = {
+  [EnumEventStatusCodeError.notFound]: {
+    message: 'This event no longer exists.',
+  },
+  [EnumEventStatusCodeError.invalidDates]: {
+    message: 'The end must be after the start.',
+    field: 'endsAt',
+  },
+  [EnumEventStatusCodeError.archived]: {
+    message: 'An archived event cannot be changed.',
+  },
+  [EnumEventStatusCodeError.phaseNotFound]: {
+    message: 'This phase no longer exists.',
+    field: 'phaseId',
+  },
+  [EnumEventStatusCodeError.phaseNameTaken]: {
     message: 'A phase with this name already exists.',
     field: 'name',
   },
-  51005: {
+  [EnumEventStatusCodeError.phaseInUse]: {
     message: 'This phase is used by an event, so it cannot be deleted.',
   },
-  51006: {
+  [EnumEventStatusCodeError.phaseReorderInvalid]: {
     message: 'The phase list changed meanwhile. Reload it, then try again.',
   },
-  51007: { message: 'The phase list is full (100 phases at most).' },
-}
+  [EnumEventStatusCodeError.phaseListFull]: {
+    message: 'The phase list is full (100 phases at most).',
+  },
+} satisfies Record<EnumEventStatusCodeError, EventErrorText>
 
 const FALLBACK = 'Something went wrong. Try again.'
 
