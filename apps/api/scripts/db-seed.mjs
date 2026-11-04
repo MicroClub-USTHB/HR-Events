@@ -26,6 +26,13 @@ try {
     const { seedPersonTypes } = await import(seedModule);
     await seedPersonTypes(drizzle(pool));
     writeSync(1, '[seed] person types ensured\n');
+
+    const templatesModule = pathToFileURL(
+        resolve(appRoot, 'dist/migration/email-templates.util.js'),
+    ).href;
+    const { seedEmailTemplates } = await import(templatesModule);
+    await seedEmailTemplates(drizzle(pool));
+    writeSync(1, '[seed] email templates ensured\n');
 } finally {
     await pool.end();
 }
