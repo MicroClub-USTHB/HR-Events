@@ -29,5 +29,5 @@ pnpm --filter @hr-event/api check:arch
 pnpm --filter @hr-event/api test
 pnpm --filter @hr-event/api db:generate    # migration from table changes (no DB needed)
 pnpm --filter @hr-event/api db:migrate     # applies migrations: the owner's step
-pnpm --filter @hr-event/api db:seed        # idempotent person-type seed (builds first)
+pnpm --filter @hr-event/api db:seed        # idempotent seed of person types and the default email templates (builds first)
 ```

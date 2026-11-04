@@ -46,7 +46,7 @@ never appears in the schema or in a snapshot, so:
 
 ## Seeding
 
-Default rows (the person types today) ship as Drizzle seed scripts under `src/migration/`, run by a script and
+Default rows (the person types and the default email templates) ship as Drizzle seed scripts under `src/migration/`, run by a script and
 never at boot:
 
 ```bash
