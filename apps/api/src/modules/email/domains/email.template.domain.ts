@@ -22,6 +22,7 @@ import { EmailTemplateRepository } from '@modules/email/repositories/email.templ
 import {
     allowedEmailVariables,
     findUnknownEmailVariables,
+    formatEmailEventDate,
     renderEmailTemplate,
 } from '@modules/email/utils/email.template.render.util';
 
@@ -165,7 +166,7 @@ export class EmailTemplateDomain {
             teamName: dto.sample?.teamName ?? EmailTemplateSample.teamName,
             eventName: event?.name ?? EmailTemplateSample.eventName,
             eventDate:
-                event?.startsAt.toISOString().slice(0, 10) ??
+                (event && formatEmailEventDate(event.startsAt)) ??
                 EmailTemplateSample.eventDate,
             eventLocation: event?.location ?? EmailTemplateSample.eventLocation,
             qrCode: EmailTemplateQrPreviewValue,

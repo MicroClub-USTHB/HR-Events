@@ -13,6 +13,21 @@ const HtmlEscapes: Record<string, string> = {
     "'": '&#39;',
 };
 
+// Club events happen in Algiers: print their time there, the way the web app does, whatever the server's zone.
+const EventDateFormat = new Intl.DateTimeFormat('en-GB', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone: 'Africa/Algiers',
+});
+
+/**
+ * `{{eventDate}}` text for an event start, in Algiers time.
+ * @public
+ */
+export function formatEmailEventDate(date: Date): string {
+    return EventDateFormat.format(date);
+}
+
 /**
  * Variables a template of this kind may use; only an acceptance carries the QR code.
  * @public
