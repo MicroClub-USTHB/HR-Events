@@ -82,7 +82,13 @@ describe('EmailTemplateRepository', () => {
                 .create({ ...data(null, null), kind: 'other' as 'accepted' })
                 .catch((caught: unknown) => caught);
 
-            expect(error).toBeInstanceOf(Error);
+            // 23514 = check_violation: the kind constraint fired, not some other failure.
+            expect(error).toMatchObject({
+                cause: {
+                    code: '23514',
+                    constraint: 'email_templates_kind_check',
+                },
+            });
         });
     });
 
