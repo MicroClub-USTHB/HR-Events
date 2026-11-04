@@ -1,3 +1,4 @@
+import type { z } from 'zod';
 import { EnumEmailStatusCodeError as ContractStatusCodes } from '@hr-event/contracts';
 import type {
     CreateEmailTemplateDto,
@@ -10,9 +11,7 @@ import type {
     EmailTemplateDto,
     EmailTemplatePreviewDto,
 } from '@modules/email/dtos/email.template.dto';
-import type { EmailTemplateCreateRequestDto } from '@modules/email/dtos/request/email.template.create.request.dto';
 import { EmailTemplateCreateRequestSchema } from '@modules/email/dtos/request/email.template.create.request.dto';
-import type { EmailTemplatePreviewRequestDto } from '@modules/email/dtos/request/email.template.preview.request.dto';
 import { EmailTemplatePreviewRequestSchema } from '@modules/email/dtos/request/email.template.preview.request.dto';
 import type { EmailTemplateUpdateRequestDto } from '@modules/email/dtos/request/email.template.update.request.dto';
 import { EnumEmailStatusCodeError } from '@modules/email/enums/email.status-code.enum';
@@ -22,13 +21,21 @@ describe('email template DTOs', () => {
         expectTypeOf<EmailTemplateDto>().toExtend<ContractEmailTemplateDto>();
         expectTypeOf<ContractEmailTemplateDto>().toExtend<EmailTemplateDto>();
         expectTypeOf<EmailTemplatePreviewDto>().toExtend<ContractEmailTemplatePreviewDto>();
+        // What the web sends must be what the API accepts, and the other way round.
         expectTypeOf<CreateEmailTemplateDto>().toExtend<
-            Partial<EmailTemplateCreateRequestDto>
+            z.input<typeof EmailTemplateCreateRequestSchema>
         >();
+        expectTypeOf<
+            z.input<typeof EmailTemplateCreateRequestSchema>
+        >().toExtend<CreateEmailTemplateDto>();
         expectTypeOf<EmailTemplateUpdateRequestDto>().toExtend<UpdateEmailTemplateDto>();
+        expectTypeOf<UpdateEmailTemplateDto>().toExtend<EmailTemplateUpdateRequestDto>();
         expectTypeOf<PreviewEmailTemplateDto>().toExtend<
-            Partial<EmailTemplatePreviewRequestDto>
+            z.input<typeof EmailTemplatePreviewRequestSchema>
         >();
+        expectTypeOf<
+            z.input<typeof EmailTemplatePreviewRequestSchema>
+        >().toExtend<PreviewEmailTemplateDto>();
     });
 
     it('share one status code list with the contracts', () => {
