@@ -56,10 +56,21 @@ describe('email template DTOs', () => {
         { kind: 'accepted', subject: '', body: 'b' },
         { kind: 'accepted', subject: 's', body: '   ' },
         { kind: 'accepted', subject: 's', body: 'b', eventId: 'nope' },
+        { kind: 'accepted', subject: 'Hi\r\nBcc: x@y.z', body: 'b' },
     ])('rejects %j', input => {
         expect(EmailTemplateCreateRequestSchema.safeParse(input).success).toBe(
             false,
         );
+    });
+
+    it('keeps a body on several lines', () => {
+        expect(
+            EmailTemplateCreateRequestSchema.safeParse({
+                kind: 'accepted',
+                subject: 's',
+                body: 'line 1\nline 2',
+            }).success,
+        ).toBe(true);
     });
 
     it('requires a kind, subject and body to preview', () => {

@@ -19,7 +19,13 @@ export const EmailTemplateCreateRequestSchema = z.object({
         .nullish()
         .transform(value => value ?? null),
     kind: z.enum(EMAIL_TEMPLATE_KINDS),
-    subject: z.string().trim().min(1).max(EmailTemplateSubjectMaxLength),
+    // One line: a subject is a mail header, so a line break could inject another header.
+    subject: z
+        .string()
+        .trim()
+        .min(1)
+        .max(EmailTemplateSubjectMaxLength)
+        .regex(/^[^\r\n]*$/, 'The subject must be one line'),
     body: z.string().trim().min(1).max(EmailTemplateBodyMaxLength),
 });
 
