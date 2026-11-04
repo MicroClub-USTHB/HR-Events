@@ -2,6 +2,7 @@ import {
     allowedEmailVariables,
     escapeHtml,
     findUnknownEmailVariables,
+    formatEmailEventDate,
     renderEmailTemplate,
 } from '@modules/email/utils/email.template.render.util';
 import type { IEmailTemplateVariables } from '@modules/email/interfaces/email.template.interface';
@@ -38,6 +39,12 @@ describe('email template rendering', () => {
     it('treats an empty or spaced placeholder as unknown', () => {
         expect(findUnknownEmailVariables(['{{}} {{a b}}'], 'accepted')).toEqual(
             ['', 'a b'],
+        );
+    });
+
+    it('prints the event date in Algiers time, even across midnight UTC', () => {
+        expect(formatEmailEventDate(new Date('2026-03-01T23:30:00Z'))).toBe(
+            '2 Mar 2026, 00:30',
         );
     });
 

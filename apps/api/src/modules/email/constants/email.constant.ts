@@ -31,6 +31,6 @@ export const EmailTemplateSample = {
     personType: 'participant',
     teamName: 'Sample Team',
     eventName: 'Sample Event',
-    eventDate: '2026-01-01',
+    eventDate: '1 Jan 2026, 10:00',
     eventLocation: 'Sample Location',
 } as const;

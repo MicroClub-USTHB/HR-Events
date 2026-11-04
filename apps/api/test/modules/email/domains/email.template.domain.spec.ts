@@ -273,7 +273,7 @@ describe('EmailTemplateDomain', () => {
             const result = await domain.preview({ ...dto, eventId: EventId });
 
             expect(result.subject).toBe('Hi Sample Person at Hack <Night>');
-            expect(result.body).toContain('2026-03-01 Room 1');
+            expect(result.body).toContain('1 Mar 2026, 11:00 Room 1');
         });
 
         it('rejects unknown variables before rendering', async () => {
