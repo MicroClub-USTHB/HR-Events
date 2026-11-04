@@ -43,6 +43,13 @@
       "when": 1793688995932,
       "tag": "0005_person-types",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1793831243607,
+      "tag": "0006_email-templates",
+      "breakpoints": true
     }
   ]
 }
