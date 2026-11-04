@@ -16,6 +16,7 @@ export const EMAIL_TEMPLATE_VARIABLES = [
 
 export type EmailTemplateVariable = (typeof EMAIL_TEMPLATE_VARIABLES)[number]
 
+/** `subject` and `body` are stored as plain text with `{{variables}}`; only a render turns the body into HTML. */
 export interface EmailTemplateDto {
   id: string
   /** null is the shared default */
@@ -49,7 +50,9 @@ export interface PreviewEmailTemplateDto {
 }
 
 export interface EmailTemplatePreviewDto {
+  /** plain text */
   subject: string
+  /** HTML, everything escaped; line breaks as `<br>` */
   body: string
 }
 

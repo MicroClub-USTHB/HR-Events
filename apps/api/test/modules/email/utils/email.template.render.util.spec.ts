@@ -69,6 +69,17 @@ describe('email template rendering', () => {
         });
     });
 
+    it('turns the plain-text body into html: its own markup escaped, line breaks kept', () => {
+        const result = renderEmailTemplate(
+            { subject: 's', body: 'Q&A <b>{{name}}</b>\r\nBye\n{{teamName}}' },
+            { ...variables, name: "O'Brien" },
+        );
+
+        expect(result.body).toBe(
+            'Q&amp;A &lt;b&gt;O&#39;Brien&lt;/b&gt;<br>\nBye<br>\nTeam A',
+        );
+    });
+
     it('keeps the subject free of line breaks and does not html-escape it', () => {
         const result = renderEmailTemplate(
             { subject: '{{eventName}}', body: 'x' },

@@ -133,7 +133,7 @@ Permission shorthand (names from MCID): **create** = `events.create`, **read** =
 | `POST /v1/staff/email-template/create` | create | create a default (no event) or an override |
 | `PUT /v1/staff/email-template/update/:id` | create | edit subject and body |
 | `DELETE /v1/staff/email-template/delete/:id` | create | remove a template; sends fall back to the next one in the lookup order |
-| `POST /v1/staff/email-template/preview` | create or email | render unsaved `kind`, `subject`, `body` for a sample event person (`eventId` fills the event variables, `sample` overrides name, personType, teamName); body values are HTML-escaped; unknown variables answer 400 with `unknown` and `allowed` in the error `metadata` |
+| `POST /v1/staff/email-template/preview` | create or email | render unsaved `kind`, `subject`, `body` for a sample event person (`eventId` fills the event variables, `sample` overrides name, personType, teamName); the rendered body is HTML (template text and values escaped, line breaks as `<br>`), the subject plain text; unknown variables answer 400 with `unknown` and `allowed` in the error `metadata` |
 | `POST /v1/staff/email/preview` | email | recipient count and a sample, by event, workflow and kind |
 | `POST /v1/staff/email/send` | email | queue the emails after the preview |
 | `GET /v1/staff/email/list` | email | sends with per-recipient status |
