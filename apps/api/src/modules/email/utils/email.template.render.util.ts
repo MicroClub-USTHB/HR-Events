@@ -82,8 +82,9 @@ function fill(
 }
 
 /**
- * Fills a template. The body is HTML-escaped; the subject is a plain header, so its values only lose line breaks
- * (no header injection).
+ * Fills a template. The body becomes HTML: the template text and the inserted values are both escaped (HR writes
+ * plain text, so its markup is shown, never run), and line breaks become `<br>`. The subject is a plain header, so
+ * its values only lose line breaks (no header injection).
  * @public
  */
 export function renderEmailTemplate(
@@ -94,6 +95,10 @@ export function renderEmailTemplate(
         subject: fill(template.subject, values, value =>
             value.replace(/[\r\n]+/g, ' '),
         ),
-        body: fill(template.body, values, escapeHtml),
+        // Escaping leaves `{{...}}` intact, so the tokens survive to be filled.
+        body: fill(escapeHtml(template.body), values, escapeHtml).replace(
+            /\r?\n/g,
+            '<br>\n',
+        ),
     };
 }
