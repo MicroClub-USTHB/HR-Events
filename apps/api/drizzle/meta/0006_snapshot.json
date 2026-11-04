@@ -1,5 +1,5 @@
 {
-  "id": "4de01e4a-b98a-4273-baef-5b979eef8384",
+  "id": "0835fb2a-3b43-47bd-b73c-5d932c108798",
   "prevId": "1eefbe9b-8a40-4cc7-a4cf-518cc2bfd888",
   "version": "7",
   "dialect": "postgresql",
@@ -189,8 +189,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.emails": {
-      "name": "emails",
+    "public.email_templates": {
+      "name": "email_templates",
       "schema": "",
       "columns": {
         "id": {
@@ -200,8 +200,38 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
-        "name": {
-          "name": "name",
+        "event_id": {
+          "name": "event_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "person_type_id": {
+          "name": "person_type_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "subject": {
+          "name": "subject",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "body": {
+          "name": "body",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updated_by": {
+          "name": "updated_by",
           "type": "text",
           "primaryKey": false,
           "notNull": true
@@ -224,9 +254,24 @@
       "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "email_templates_scope_kind_unique": {
+          "name": "email_templates_scope_kind_unique",
+          "nullsNotDistinct": true,
+          "columns": [
+            "event_id",
+            "person_type_id",
+            "kind"
+          ]
+        }
+      },
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "email_templates_kind_check": {
+          "name": "email_templates_kind_check",
+          "value": "\"email_templates\".\"kind\" in ('accepted', 'waitlisted', 'rejected')"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.event_phases": {
@@ -564,36 +609,11 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
-        "event_id": {
-          "name": "event_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
         "name": {
           "name": "name",
           "type": "text",
           "primaryKey": false,
           "notNull": true
-        },
-        "description": {
-          "name": "description",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "kind": {
-          "name": "kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "archived_at": {
-          "name": "archived_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
         },
         "created_at": {
           "name": "created_at",
@@ -613,16 +633,7 @@
       "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "teams_event_id_name_unique": {
-          "name": "teams_event_id_name_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "event_id",
-            "name"
-          ]
-        }
-      },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false

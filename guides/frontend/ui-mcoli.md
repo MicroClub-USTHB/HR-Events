@@ -34,6 +34,9 @@ Theme `primary` is installed (blue-led, purple accents); the palette is the them
 - Small and typed: props interface, named export, one component per file (PascalCase file).
 - Every async view has **loading** (skeleton), **empty** (`EmptyState`), and **error** states.
 - Destructive actions use a confirmation (`ConfirmDialog`) and name what will be lost.
+- Success feedback is a toast: `toast.success(...)` from `shared/components/ui/mc-sonner` (sonner). The toaster is mounted once in
+  `__root.tsx`; failures stay inline, next to what failed. When the action removes the control that had focus (archive, delete),
+  move focus somewhere meaningful (`ConfirmDialog`'s `finalFocus`), since a toast never takes focus.
 - Forms: native `<form>` + controlled inputs (`McInput` with `label`, `description`, `error` props), zod
   validation on submit, field errors from a 422 `errors[]`. No form library is in the stack; if complexity demands
   one (form builder, F3) **ask** (TanStack Form is the natural fit) before adding.
@@ -57,4 +60,6 @@ mcoli emits `.dark` before the light `:root` block, so with equal specificity th
 `ThemeToggle` is one icon button that cycles Light → Dark → System; its icon shows the current mode and its accessible name states
 the current and the next one (replaces the three-item menu; proposed with issue #5, pending owner approval). The sidebar is docked and
 full height (an owner-approved edit of `mc-sidebar.tsx`). `mc-button.tsx` adds a `focus-visible` ring to `buttonVariants`, which
-shipped with `outline-none` and no keyboard focus style (issue #5).
+shipped with `outline-none` and no keyboard focus style (issue #5). Two owner-approved token edits in `globals.css` (issue #7):
+the light `--muted-foreground` is `var(--gray-blue-100)` (the theme's `#c4b5fd` is 1.8:1 on white; never reuse `--primary` for
+muted text), and the `header-*` utilities set `font-weight: 700` (the theme sets none, so headings rendered at 400).
