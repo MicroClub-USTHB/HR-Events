@@ -54,8 +54,22 @@
     {
       "idx": 7,
       "version": "7",
-      "when": <generated>,
+      "when": 1793869143435,
       "tag": "0007_teams-table",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1793869177403,
+      "tag": "0008_teams-drop-kind",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1793869262719,
+      "tag": "0009_staff-table",
       "breakpoints": true
     }
   ]
