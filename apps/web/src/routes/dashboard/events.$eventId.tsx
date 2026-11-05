@@ -14,6 +14,13 @@ import {
   phaseListOptions,
   EventsLoadError,
 } from '@/features/events'
+import type { EventTabPanels } from '@/features/events'
+import {
+  TeamsCount,
+  TeamsPanel,
+  TeamsSummary,
+  teamListOptions,
+} from '@/features/teams'
 import { ApiError } from '@/shared/types'
 
 const defaultSearch = { tab: EVENT_TABS[0] }
@@ -32,6 +39,7 @@ export const Route = createFileRoute('/dashboard/events/$eventId')({
       throw notFound()
     }
     void context.queryClient.prefetchQuery(phaseListOptions())
+    void context.queryClient.prefetchQuery(teamListOptions(params.eventId))
     try {
       await context.queryClient.ensureQueryData(
         eventDetailOptions(params.eventId),
@@ -60,6 +68,19 @@ function EventErrorBoundary({ error }: { error: unknown }) {
   )
 }
 
+// The event page belongs to the events feature; the other tabs come from their own features.
+const panels: EventTabPanels = {
+  teams: {
+    render: (event) => (
+      <TeamsPanel eventId={event.id} eventArchived={event.archived} />
+    ),
+    badge: (event) => <TeamsCount eventId={event.id} />,
+    overview: (event, openTab) => (
+      <TeamsSummary eventId={event.id} onOpen={openTab} />
+    ),
+  },
+}
+
 function EventRoute() {
   const { eventId } = Route.useParams()
   const { tab } = Route.useSearch()
@@ -69,6 +90,7 @@ function EventRoute() {
       eventId={eventId}
       tab={tab}
       onTabChange={(next) => void navigate({ search: { tab: next } })}
+      panels={panels}
     />
   )
 }
