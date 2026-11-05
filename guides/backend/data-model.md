@@ -10,11 +10,11 @@ The platform's own PostgreSQL database, defined with Drizzle in each module's `t
 - A member is a **Discord ID stored as `text`**, with no foreign key and no copy of profile, roles or membership status.
 - **References between modules are plain `uuid` columns with no database foreign key** (shown as `ref` below and dashed in the diagram); the owning
   domain validates them. Foreign keys (`fk`) exist only between tables of the same module.
-- Nothing is hard-deleted across a module boundary: `archived_at` on events, teams, person types and forms.
+- Nothing is hard-deleted across a module boundary: `archived_at` on events, teams, event staff, person types and forms.
 - Enumerations are `text` columns with a check constraint, defined once as a TypeScript enum in the module.
 - Queue tables (`registration_outbox`, `email_sends`) share one shape: `status`, `attempts`, `next_attempt_at`, `locked_until`, `idempotency_key`
   (unique), `last_error` (never a payload).
-- No table for users, sessions, roles, departments, members, or the activity ledger (phase 2).
+- No table for users, sessions, roles, members, or the activity ledger (phase 2). Departments are a free-text label on `event_staff`, not a table.
 
 ## Tables
 
@@ -37,8 +37,17 @@ The platform's own PostgreSQL database, defined with Drizzle in each module's `t
 | `teams` | event_id    | uuid ref    | `events.id`                                                        |
 |         | name        | text        | unique per event                                                   |
 |         | description | text        | what the team is responsible for                                   |
-|         | kind        | text        | `staff` or `participant`; only event persons of that type can join |
 |         | archived_at | timestamptz | nullable                                                           |
+
+### `staff`
+
+| Table         | Column      | Type        | Notes                                                       |
+| ------------- | ----------- | ----------- | ----------------------------------------------------------- |
+| `event_staff` | event_id    | uuid ref    | `events.id`                                                 |
+|               | discord_id  | text        | the member, by reference only (MCID boundary rule 2), no FK |
+|               | department  | text        | free-text label, not null, at most 100 characters           |
+|               | archived_at | timestamptz | nullable                                                    |
+|               |             |             | unique (`event_id`, `discord_id`)                           |
 
 ### `person`
 
@@ -58,7 +67,7 @@ The platform's own PostgreSQL database, defined with Drizzle in each module's `t
 |                 | type_id              | uuid fk     | `person_types.id`; the person's type in this event                                                                       |
 |                 | workflow_id          | uuid ref    | `workflows.id`; its person type must equal `type_id`                                                                     |
 |                 | stage_id             | uuid ref    | current `workflow_stages.id`                                                                                             |
-|                 | team_id              | uuid ref    | nullable; `teams.id` (at most one team per event; the team's kind must match the type)                                   |
+|                 | team_id              | uuid ref    | nullable; `teams.id` (at most one team per event; participants only)                                   |
 |                 | source_submission_id | uuid ref    | nullable; `submissions.id`                                                                                               |
 |                 | added_by             | text        | nullable; Discord ID when HR added the person directly                                                                   |
 |                 |                      |             | unique (`event_id`, `person_id`)                                                                                         |
@@ -212,7 +221,13 @@ classDiagram
         +uuid eventId
         +text name
         +text description
-        +TeamKind kind
+        +timestamptz archivedAt
+    }
+    class EventStaff {
+        +uuid id
+        +uuid eventId
+        +text discordId
+        +text department
         +timestamptz archivedAt
     }
     class PersonType {
@@ -377,11 +392,6 @@ classDiagram
         +text updatedBy
     }
 
-    class TeamKind {
-        <<enumeration>>
-        staff
-        participant
-    }
     class StageKind {
         <<enumeration>>
         intake
@@ -469,7 +479,7 @@ classDiagram
     EmailSend ..> EmailTemplate : templateId
     EventDiscord ..> Event : eventId
 
-    Team ..> TeamKind
+    EventStaff ..> Event : eventId
     WorkflowStage ..> StageKind
     Form ..> FormPurpose
     Form ..> FormStatus
@@ -485,8 +495,9 @@ classDiagram
 
 - One `intake` stage per workflow; at least one `review` stage in workflows for `staff` and `participant`; a stage holding event persons is not deleted; a workflow's
   type is locked once it holds event persons; an event person's workflow must be of the event person's type.
-- A `staff` event person must be a club member (checked through MCID); a team of kind `staff` or `participant` only holds event persons of that type, and no other
-  type is ever in a team; one team per event person.
+- A `staff` event person must be a club member (checked through MCID); only `participant` event persons are in a team (no other type, `staff` included); one team per event person.
+- An event staff record is unique per event and Discord ID, its member is a club member (checked through MCID when it is created), it stores no profile data and
+  an archived record is not edited.
 - An event person reaches `accepted`, `waitlisted` or `rejected` only through a `review_decisions` row, and every stage change writes `stage_transitions`.
 - Check-in only for an event person at an `accepted` (or later) stage; the QR token is bound to one event.
 - The Discord ID of a person is never verified or confirmed in phase 1; it is stored as typed (confirmation is phase 2, with the ledger).

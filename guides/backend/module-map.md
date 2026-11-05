@@ -16,6 +16,7 @@ real swappable seam), `worker` (interval job harness, no tables). Features live 
 | `auth` | S1 | none | kit only |
 | `event` | S2, S3 | `events`, `event_phases` | none |
 | `team` | S6 | `teams` | event |
+| `staff` | S5, S6 | `event_staff` | event (+ kit `mcid` for the membership check) |
 | `person` | S5, S12 | `person_types`, `persons`, `event_persons` | event, team |
 | `workflow` | S11 | `workflows`, `workflow_stages`, `stage_transitions` | event, person |
 | `form` | S7 | `forms`, `form_fields` | event, workflow |
@@ -58,18 +59,19 @@ see [exceptions-status-codes.md](exceptions-status-codes.md)): `team`, `person`,
 
 1. **Cross-module references are plain `uuid` columns with no database foreign key**, validated by the owning domain. A feature never imports another
    feature's table, so Drizzle cannot declare the constraint. Foreign keys exist only between tables of the same feature.
-2. **Nothing is hard-deleted across a module boundary.** Teams, person types and forms are *archived* (`archived_at`), because the module that
+2. **Nothing is hard-deleted across a module boundary.** Teams, event staff records, person types and forms are *archived* (`archived_at`), because the module that
    would have to be asked "is it in use?" sits above the one that owns the row. Events are archived too. Workflows and stages can be deleted:
    `workflow` sits above `person` and can count event persons.
 3. **Type rules are few and live in code, keyed on the built-in `staff` and `participant` types** (the five rules in
    [../general/scope-and-spec.md](../general/scope-and-spec.md): staff must be club members, staff get the acceptance email only, their workflows need a
-   review stage, the Discord ID field is mandatory on their forms, teams are staff-only or participant-only). `person` owns the type list and the membership
+   review stage, the Discord ID field is mandatory on their forms, only `participant` event persons can be in a team). `person` owns the type list and the membership
    check. Every other type has no rule, and no module hardcodes any other type name. The type list itself is data that HR and executives expand.
 4. **Only `workflow` changes an event person's stage**, and it writes a `stage_transitions` row each time. `review`, `checkin` and `submission` ask it to move.
 5. **A person is matched, never merged silently**: Discord ID first, then normalised email. If the two point at different persons, the Discord ID wins and
    the mismatch is logged for HR.
 6. **An event person is unique per event and person.** It stores the person's type in that event, and its workflow must be a workflow of that type.
-   A team belongs to one event, has a kind (`staff` or `participant`), and an event person is in at most one team of its event.
+   A team belongs to one event, groups participants only (no kind), and an event person is in at most one team of its event.
+   Event staff are a separate record (`event_staff`: Discord ID and a free-text department label), not part of `team` or `person`.
 7. **Review is the only way to `accepted`, `waitlisted` or `rejected`.** "Add directly" (HR) is a review decision with source `direct_add`.
 8. **A workflow's person type cannot change** once the workflow holds event persons.
 9. Everything the domain does for a request it also does for a queued job; HTTP services throw nothing ([http-routing.md](http-routing.md)).
@@ -134,7 +136,7 @@ Environment variables to introduce (each added to `.env.example`, the AGENTS tab
 
 Each module owns one 100-code block ([exceptions-status-codes.md](exceptions-status-codes.md)); the kit's MCID failures get their own block.
 Rule exceptions are 409/422: stage still holds event persons, missing intake stage, required review stage, workflow type locked, decision
-required, invalid transition, wrong event, not accepted, form closed, answers invalid, member required, team kind mismatch, no recipients, template missing.
+required, invalid transition, wrong event, not accepted, form closed, answers invalid, member required, not a participant (team), no recipients, template missing.
 "Already checked in" is a flagged success, not an error. MCID being unreachable is 503.
 
 ## Testing
