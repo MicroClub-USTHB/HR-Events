@@ -21,6 +21,8 @@ export {
 export { EVENT_TABS } from './types'
 export type {
   EventTab,
+  EventTabPanel,
+  EventTabPanels,
   HrEvent,
   CreateEventInput,
   UpdateEventInput,
