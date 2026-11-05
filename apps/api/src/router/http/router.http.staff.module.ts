@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { StaffStaffController } from '@modules/staff/controllers/staff.staff.controller';
+import { StaffHttpModule } from '@modules/staff/staff.http.module';
 import { AuthStaffController } from '@modules/auth/controllers/auth.staff.controller';
 import { AuthHttpModule } from '@modules/auth/auth.http.module';
 import {
@@ -43,6 +45,7 @@ import { EventHttpModule } from '@modules/event/event.http.module';
         EmailStaffController,
         DiscordStaffController,
         DiscordLayoutStaffController,
+        StaffStaffController,
     ],
     imports: [
         AuthHttpModule,
@@ -56,6 +59,7 @@ import { EventHttpModule } from '@modules/event/event.http.module';
         ReviewHttpModule,
         EmailHttpModule,
         DiscordHttpModule,
+        StaffHttpModule,
     ],
     providers: [],
     exports: [],
