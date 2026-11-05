@@ -67,6 +67,20 @@ describe('StaffRepository', () => {
         });
     });
 
+    it('still rejects the same member on one event after the record is archived', async () => {
+        await withIsolatedDatabase(async database => {
+            const repository = buildRepository(database);
+            const staff = await repository.create(buildData());
+            await repository.archiveById(staff.id);
+
+            const error = await repository
+                .create(buildData())
+                .catch((caught: unknown) => caught);
+
+            expect(pgErrorCodeOf(error)).toBe('23505');
+        });
+    });
+
     it('accepts the same member on another event', async () => {
         await withIsolatedDatabase(async database => {
             const repository = buildRepository(database);
