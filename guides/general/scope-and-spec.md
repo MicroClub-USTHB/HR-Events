@@ -31,7 +31,7 @@ public forms are their only surface. This repo is the Event Platform: a separate
 - **Team**: belongs to one event and groups the **participants** of its competition (solo is allowed). A team has no kind; only `participant` event persons can be in a team,
   a person of any other type, `staff` included, never is.
 - **Staff** (event staff record): puts one club member on one event's staff with a **department label** (free text, e.g. "Logistics", "Design", "Sponsoring"; at most 100 characters).
-  It belongs to one event, identifies the member by **Discord ID only** (no profile data, no foreign key: MCID boundary rule 2), is unique per event and Discord ID, is refused for a non-member
+  It belongs to one event, identifies the member by **Discord ID only** (no profile data, no foreign key: MCID boundary rule 2), is unique per event and Discord ID **including archived records** (an archived member cannot be added again to the same event: 409, owner decision, issue #51), is refused for a non-member
   (checked through MCID, fail closed) and is archived, never deleted. It is separate from the `staff` event person, which still goes through forms, a workflow and check-in;
   linking the two is not built yet.
 - **Form**: a schema owned by this platform and mirrored as an **MCID inbound webhook** (one webhook per form). It has a **purpose** (`registration`, or `other` such as feedback), targets one workflow (required for `registration`, optional otherwise) and has its own open/closed state.
@@ -107,8 +107,8 @@ Everything else about a type is decided by the workflow HR builds, the form HR b
 HR and executives are resolved from MCID's answer about the signed-in member; this repo stores no users or roles. Existing names from the spec:
 `events.create`, `events.responses.read`, `events.email.send`, `events.review`, `events.checkin`, `events.templates.manage`.
 HR **and** executives edit email templates, layout templates, the event phase list, the person-type list and workflows. Editing the event phase list needs
-`events.create` (owner decision, issue #7). Permission names for capabilities the spec does not name (staff management) are **not invented here**:
-ask the owner, they are agreed with MCID.
+`events.create` (owner decision, issue #7). Writing staff records (add, edit, archive) needs `events.create` (owner decision, issue #51); reading needs any dashboard permission.
+Permission names for other capabilities the spec does not name are **not invented here**: ask the owner, they are agreed with MCID.
 
 ## Boundaries with MCID (three rules, unchanged)
 

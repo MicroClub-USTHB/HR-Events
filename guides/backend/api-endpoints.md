@@ -58,7 +58,7 @@ Event staff records: a club member on one event's staff with a free-text departm
 | `GET /v1/staff/staff/get/:id` | any | one staff record |
 | `POST /v1/staff/staff/create` | create | add a club member (`eventId`, `discordId`, `department`); 422 if not a club member, 409 if already on this event's staff, 503 if MCID is down |
 | `PUT /v1/staff/staff/update/:id` | create | change the department (409 once archived) |
-| `POST /v1/staff/staff/archive/:id` | create | archive (never deleted) |
+| `POST /v1/staff/staff/archive/:id` | create | archive (never deleted; the member cannot be re-added to this event afterwards: 409) |
 
 ### person (S5, S12)
 
