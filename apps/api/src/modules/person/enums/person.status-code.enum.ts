@@ -1,10 +1,5 @@
 /**
- * Status codes raised by the `person` module.
+ * Status codes raised by the `person` module. Defined in `@hr-event/contracts`, which the web reads too.
  * @public
  */
-export enum EnumPersonStatusCodeError {
-    notFound = 51200,
-    nameTaken = 51201,
-    builtinLocked = 51202,
-    archived = 51203,
-}
+export { EnumPersonStatusCodeError } from '@hr-event/contracts';
