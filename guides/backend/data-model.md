@@ -36,7 +36,7 @@ The platform's own PostgreSQL database, defined with Drizzle in each module's `t
 | ------- | ----------- | ----------- | ------------------------------------------------------------------ |
 | `teams` | event_id    | uuid ref    | `events.id`                                                        |
 |         | name        | text        | unique per event                                                   |
-|         | description | text        | what the team is responsible for                                   |
+|         | description | text        | what the team is about                                   |
 |         | archived_at | timestamptz | nullable                                                           |
 
 ### `staff`
