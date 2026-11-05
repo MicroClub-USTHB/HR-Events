@@ -1,7 +1,6 @@
 import { apiClient } from '@/shared/lib/api-client'
 import type { ApiResponse, PaginatedResponse } from '@/shared/types'
-import type { CreateTeamDto, TeamDto } from '@hr-event/contracts'
-import type { UpdateTeamDto } from './mappers'
+import type { CreateTeamDto, TeamDto, UpdateTeamDto } from '@hr-event/contracts'
 
 // The API's largest page (PaginationMaxPageSize).
 const PAGE_SIZE = 100

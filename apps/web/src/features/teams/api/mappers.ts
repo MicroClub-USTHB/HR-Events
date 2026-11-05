@@ -1,6 +1,9 @@
 import { z } from 'zod'
-import { EnumEventStatusCodeError } from '@hr-event/contracts'
-import type { CreateTeamDto, TeamDto } from '@hr-event/contracts'
+import {
+  EnumEventStatusCodeError,
+  EnumTeamStatusCodeError,
+} from '@hr-event/contracts'
+import type { CreateTeamDto, TeamDto, UpdateTeamDto } from '@hr-event/contracts'
 import { ApiError } from '@/shared/types'
 import type {
   CreateTeamInput,
@@ -8,9 +11,6 @@ import type {
   TeamError,
   UpdateTeamInput,
 } from '../types'
-
-// The contracts have no update body yet: the API takes the create fields but eventId, every one optional.
-export type UpdateTeamDto = Partial<Pick<CreateTeamDto, 'name' | 'description'>>
 
 // Field by field, so a new wire field never reaches the UI type unnoticed.
 export function toTeam(dto: TeamDto): Team {
@@ -34,13 +34,6 @@ export function toUpdateTeamDto(input: UpdateTeamInput): UpdateTeamDto {
   )
 }
 
-// The status codes of the API's team module (apps/api team.status-code.enum.ts); not in the contracts yet.
-const TeamStatusCode = {
-  notFound: 51100,
-  nameTaken: 51101,
-  archived: 51102,
-} as const
-
 // The API's error body: a 5-digit statusCode, and per-field errors when the input is invalid.
 const errorBodySchema = z.object({
   statusCode: z.number().optional(),
@@ -57,12 +50,14 @@ interface TeamErrorText {
 // Matched by statusCode, not HTTP status: several share 409. `field` puts the message under that form field.
 // A team call can also fail on its event (missing or archived), so those codes are mapped too.
 const TEAM_ERRORS: Partial<Record<number, TeamErrorText>> = {
-  [TeamStatusCode.notFound]: { message: 'This team no longer exists.' },
-  [TeamStatusCode.nameTaken]: {
+  [EnumTeamStatusCodeError.notFound]: {
+    message: 'This team no longer exists.',
+  },
+  [EnumTeamStatusCodeError.nameTaken]: {
     message: 'A team with this name already exists in this event.',
     field: 'name',
   },
-  [TeamStatusCode.archived]: {
+  [EnumTeamStatusCodeError.archived]: {
     message: 'An archived team cannot be changed.',
   },
   [EnumEventStatusCodeError.notFound]: {
