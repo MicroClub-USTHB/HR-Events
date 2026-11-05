@@ -18,7 +18,7 @@ So that I know who is who and who works with whom.
 - [ ] An event person is unique per event and person; it stores the person's type in that event, and its workflow must be a workflow of that type.
 - [ ] The API must let HR list the event persons of an event with filters (workflow, stage, team, person type, search by name or email) and open one.
 - [ ] The API must let HR edit a person's name, email, organization, phone and Discord ID, and can assign or clear an event person's team.
-- [ ] The system must refuse a team that is archived, from another event, or whose kind does not match the event person's type (a `staff` team takes only staff, a `participant` team only participants); every other type can never be in a team.
+- [ ] The system must refuse a team that is archived, from another event, or whose event person is not a `participant` (only participants can be in a team; every other type, `staff` included, never is).
 - [ ] When the event person is `staff`, the system must check club membership through MCID before creating it and refuse a non-member.
 - [ ] An event person may have no team; sponsors and partners are persons with an organization.
 - [ ] This module never reads or returns form answers.
@@ -40,7 +40,7 @@ Not part of this issue. Screens, forms and states are specified in the [frontend
   `findBySubmitter`, `moveStage` (only called by `workflow`).
 - Member check through `McidMemberService` for `staff` event persons; an MCID outage fails closed with 503.
 - Endpoints: `person/list`, `person/get/:eventPersonId`, `PUT person/update/:eventPersonId`, `PUT person/assign-team/:eventPersonId`.
-- Offset pagination; typed exceptions for not found, conflict, team kind mismatch, member required.
+- Offset pagination; typed exceptions for not found, conflict, not a participant, member required.
 - Integration specs for the unique constraints and the matching rule.
 
 ## 7. API Contract
@@ -66,14 +66,14 @@ Implemented by this issue.
 - `401` — not authenticated.
 - `403` — lacks the required permission.
 - `404` — event person or team not found.
-- `409` — team archived, in another event, or of a kind that does not match the event person's type; email or Discord ID already belongs to another person.
+- `409` — team archived, in another event, or the event person is not a `participant`; email or Discord ID already belongs to another person.
 - `503` — MCID unreachable during a required membership check.
 
 ## 8. Acceptance Criteria
 - [ ] Given a person with Discord ID X exists, when an event person is created with X and a different email, then it reuses the person.
 - [ ] Given Discord ID matches person A and email matches person B, when matching, then person A is used and the mismatch is logged.
 - [ ] Given a `staff` event person and MCID says the Discord ID is not a member, when it is created, then it is refused.
-- [ ] Given a `staff` team, when HR assigns a participant to it, then the API answers 409; given a jury event person, when HR assigns any team, then the API answers 409.
+- [ ] Given a `staff` or jury event person, when HR assigns any team, then the API answers 409; given a participant, then the assignment succeeds.
 - [ ] Given HR clears the team, then the event person has no team and the list still shows it.
 - [ ] Unauthorized users cannot edit people (403); answers are never part of any response of this module.
 - [ ] Invalid input is rejected with a useful error, and every protected endpoint refuses callers without the permission.

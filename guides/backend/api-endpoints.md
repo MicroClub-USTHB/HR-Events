@@ -42,11 +42,23 @@ Permission shorthand (names from MCID): **create** = `events.create`, **read** =
 
 | Method and path | Permission | Purpose |
 | --- | --- | --- |
-| `GET /v1/staff/team/list` | any | teams of an event (`eventId`; filter by `kind`) |
+| `GET /v1/staff/team/list` | any | teams of an event (`eventId`) |
 | `GET /v1/staff/team/get/:id` | any | one team |
-| `POST /v1/staff/team/create` | create | create (name, description, `kind`: `staff` or `participant`) |
+| `POST /v1/staff/team/create` | create | create (name, description); participant teams only |
 | `PUT /v1/staff/team/update/:id` | create | edit |
 | `POST /v1/staff/team/archive/:id` | create | archive |
+
+### staff (S5, S6)
+
+Event staff records: a club member on one event's staff with a free-text department label. The module is `staff` under the `/v1/staff` prefix, so the paths read `/v1/staff/staff/...`.
+
+| Method and path | Permission | Purpose |
+| --- | --- | --- |
+| `GET /v1/staff/staff/list` | any | staff records of an event (`eventId`; filter by `department`, search by Discord ID) |
+| `GET /v1/staff/staff/get/:id` | any | one staff record |
+| `POST /v1/staff/staff/create` | create | add a club member (`eventId`, `discordId`, `department`); 422 if not a club member, 409 if already on this event's staff, 503 if MCID is down |
+| `PUT /v1/staff/staff/update/:id` | create | change the department (409 once archived) |
+| `POST /v1/staff/staff/archive/:id` | create | archive (never deleted) |
 
 ### person (S5, S12)
 
@@ -60,7 +72,7 @@ Permission shorthand (names from MCID): **create** = `events.create`, **read** =
 | `GET /v1/staff/person/list` | create, review or read | event persons of an event (filters: workflow, stage, team, type, search) |
 | `GET /v1/staff/person/get/:eventPersonId` | create, review or read | one event person with its person (never answers) |
 | `PUT /v1/staff/person/update/:eventPersonId` | create | edit the person's name, email, organization, phone, Discord ID |
-| `PUT /v1/staff/person/assign-team/:eventPersonId` | create | set or clear the team (409 unless the team's kind matches the event person's type) |
+| `PUT /v1/staff/person/assign-team/:eventPersonId` | create | set or clear the team (409 unless the event person's type is `participant`) |
 
 ### workflow (S11)
 
@@ -172,7 +184,7 @@ also needs its docs page and a regenerated OpenAPI reference, because MCID's CI 
 | 2 | Authorisation | `POST /api/permissions/check` `{ discordId, serverId, permission }` | project key | one permission, live |
 | 2 | Authorisation | `POST /api/permissions/check-batch` `{ discordId, serverId, permissions[], mode: ALL or ANY }` | project key | dashboard access at login (`ANY` of the six), and several permissions at once |
 | 2 | Authorisation | `GET /api/permissions/:serverId/:discordId` | project key | the full permission list for `/auth/me` |
-| 3 | Member lookup | `GET /api/servers/:serverId/members/:discordId` | project key | member check (`isClubMember`), display name, and the roles a department is derived from later |
+| 3 | Member lookup | `GET /api/servers/:serverId/members/:discordId` | project key | member check (`isClubMember`) for event staff records and `staff` event persons, and the display name |
 | 3 | Member lookup | `GET /api/servers/:serverId/members` (`search`, `roleId`, `isClubMember`, `page`, `limit`) | project key | **unused in phase 1** (reviewer search belongs to phase 2) |
 | 7 | Submission intake | `POST /api/inbound-webhooks/:id/submit` flat object of the webhook's fields, header `X-MCID-Signature: t=<unix>,v1=<hmac-sha256 of "t.<raw body>">` | project key | send a registration. `201` accepted; `401` bad signature, `403` origin not allowed, `404` unknown for this project, `409` signature replayed (so **sign every attempt afresh**), `410` webhook inactive, `422` payload failed the schema, `429` rate limited |
 | 4 | Discord actions | `GET /api/servers/:serverId/channels`, `POST /api/servers/:serverId/channels/:channelId/messages` | project key | **unused in phase 1** |

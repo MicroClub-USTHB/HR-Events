@@ -41,6 +41,7 @@ so the backend issues fill them in instead of creating them. Their placeholder t
 | 03 | [Auth and dashboard access](backend/03-auth-and-dashboard-access.md) | S1 | 01 | M4 |
 | 04 | [Events and the phase list](backend/04-events-and-phases.md) | S2, S3 | 03 | none |
 | 05 | [Teams](backend/05-teams.md) | S6 | 04 | none |
+| 51 | Participant-only teams and event staff with departments (GitHub issue #51, no local file) | S5, S6 | 05 | none |
 | 06 | [Person type list](backend/06-person-types.md) | S12 | 04 | none |
 | 07 | [Persons and event persons](backend/07-persons-and-event-persons.md) | S5 | 05, 06 | none |
 | 08 | [Workflows and stages](backend/08-workflows-and-stages.md) | S11 | 07 | none |

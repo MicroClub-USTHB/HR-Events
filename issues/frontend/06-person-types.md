@@ -3,7 +3,7 @@
 ## 1. Context
 Every person linked to an event has a type: staff, participant, jury, mentor, guest, sponsor, partner, or anything HR needs next. The type is an attribute of that link, and its value comes from a list HR and executives can expand
 without a developer. The list holds names only. `staff` and `participant` are built in and locked, because the few rules that depend on a type (staff must be club members, staff get no waitlist or rejection email,
-review stages, the mandatory Discord ID field, team kinds) are keyed on them. Everything else about a type is decided by the workflow and the form HR builds.
+review stages, the mandatory Discord ID field, only participants join teams) are keyed on them. Everything else about a type is decided by the workflow and the form HR builds.
 
 This issue covers the screens and client code. The API is in the [backend counterpart](../backend/06-person-types.md).
 

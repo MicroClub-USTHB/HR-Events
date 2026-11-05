@@ -28,8 +28,12 @@ public forms are their only surface. This repo is the Event Platform: a separate
   Names, order and extra `checkpoint` stages are free; the kinds are not.
 - **Event person**: the many-to-many link between a person and an event, one per person and event. It carries the person's **type** in that event, the workflow,
   the current stage, the optional team (at most one per event) and the QR token. An event may have no participants at all: a stand-only event has only staff.
-- **Team**: belongs to one event and has a kind, `staff` or `participant`. A staff team groups staff, a participant team groups participants (solo is allowed);
-  a person of any other type is never in a team.
+- **Team**: belongs to one event and groups the **participants** of its competition (solo is allowed). A team has no kind; only `participant` event persons can be in a team,
+  a person of any other type, `staff` included, never is.
+- **Staff** (event staff record): puts one club member on one event's staff with a **department label** (free text, e.g. "Logistics", "Design", "Sponsoring"; at most 100 characters).
+  It belongs to one event, identifies the member by **Discord ID only** (no profile data, no foreign key: MCID boundary rule 2), is unique per event and Discord ID, is refused for a non-member
+  (checked through MCID, fail closed) and is archived, never deleted. It is separate from the `staff` event person, which still goes through forms, a workflow and check-in;
+  linking the two is not built yet.
 - **Form**: a schema owned by this platform and mirrored as an **MCID inbound webhook** (one webhook per form). It has a **purpose** (`registration`, or `other` such as feedback), targets one workflow (required for `registration`, optional otherwise) and has its own open/closed state.
 - **Submission**: one response to a form. A `registration` form creates (or reuses) the person and an event person at its workflow's intake stage. Any other form (feedback, survey) creates nobody: the submission is linked to an existing event person when its Discord ID or email matches one, and stored unlinked otherwise.
 - "Phase" only ever means the event attribute; "stage" only ever means a workflow step.
@@ -52,8 +56,8 @@ Anything outside phase 1, or not listed below, is **out of scope**: stop and ask
 | S2 | Events | create/edit/archive: name, dates, location, description, current phase |
 | S3 | Event phases | the club-wide editable list of phase names; an event holds one current value |
 | S4 | Discord | optional per event: `discord_guild_id` (a human created and invited the bot), optional Discord scheduled event, provisioning of categories/channels/roles from a **layout template** (a stored list of channels and roles, editable by HR and executives); everything through MCID |
-| S5 | Persons | the global person (matching rule above) and its **event person** link (type, workflow, stage, optional team, QR token); created by a submission **or added directly by HR**; sponsors and partners are persons too (a representative, with an optional organization); a department is **never stored**, it is derived later from the member's MCID roles |
-| S6 | Teams | per event, with a kind (`staff` or `participant`); staff teams carry their responsibilities; an event person is in at most one team of its event, may be in none, and only a person of the team's type can join; an event without teams behaves as one team |
+| S5 | Persons | the global person (matching rule above) and its **event person** link (type, workflow, stage, optional team, QR token); created by a submission **or added directly by HR**; sponsors and partners are persons too (a representative, with an optional organization); the department of a club member on an event is stored as a free-text label on the **staff record** (see Staff in the vocabulary) |
+| S6 | Teams and staff | **participant teams** per event (no kind); an event person is in at most one team of its event, may be in none, and only a `participant` event person can join; an event without teams behaves as one team. **Staff records**: a club member with a department label on one event's staff (list, add, edit the department, archive) |
 | S7 | Forms | several per event; each has a purpose (`registration` or `other`, e.g. feedback) and targets one workflow (required for `registration`); fields (short/long text, single/multiple choice, dropdown, email, phone; file upload **disabled** until MCID supports files); required toggle; the **Discord ID field is mandatory** on forms whose workflow is for `staff` or `participant`; public URL; open/closed; schema mirrored as an MCID webhook |
 | S8 | Submission intake | registrations are signed and sent to the form's MCID webhook (local outbox + retry when MCID is down), then **pulled** with a cursor, skipping known `mcid_submission_id`, on schedule and on HR request; a resubmission is a new submission |
 | S9 | Responses | per event and form: table with search, filters, detail; answers only for roles with the answers-read permission |
@@ -69,7 +73,7 @@ Anything outside phase 1, or not listed below, is **out of scope**: stop and ask
 2. A `staff` event person receives the acceptance email only, never a waitlist or rejection email.
 3. A workflow for `staff` or `participant` needs at least one `review` stage; for any other type a review stage is optional.
 4. On forms whose workflow is for `staff` or `participant`, the Discord ID field is mandatory; on other forms it is present and optional.
-5. A team of kind `staff` accepts only `staff` event persons, a team of kind `participant` only `participant` event persons; every other type cannot be in a team.
+5. Only `participant` event persons can be in a team; every other type, `staff` included, cannot be in a team.
 
 Everything else about a type is decided by the workflow HR builds, the form HR builds and the emails HR chooses to send.
 
@@ -89,13 +93,13 @@ Everything else about a type is decided by the workflow HR builds, the form HR b
 | Forms | one registration form per event | several, each targeting a workflow (S7) |
 | Webhooks | assumed one shared webhook (decision 11) | **one per form**; MCID needs a project endpoint to create webhooks |
 | Review outcome | accepted / rejected | adds `waitlisted` and a reason |
-| Teams | participant teams | per-event teams with a kind, `staff` or `participant` |
+| Teams | participant teams | per-event **participant-only** teams, no kind (staff are not in teams, see the Department row) |
 | Discord | always provisioned | optional, plus an optional scheduled event |
 | Workflow stages | phase 3, customisable | workflows with dynamic stages now (S11), **without** rules, triggers, actions |
 | Event timeline | none | event phase attribute from an editable list (S3) |
 | Email | acceptance only; none for rejected | manual acceptance for every type (with QR); waitlist and rejection sent by HR, never to staff |
 | Discord ID | optional claim, reviewer confirms (F12) | mandatory on staff and participant forms, stored as typed; confirmation moves to phase 2 with the ledger |
-| Department | not modelled | derived from MCID roles later; never stored |
+| Department | not modelled | a free-text department label on the event **staff record** (S5, S6); not derived from MCID roles. Reverses the earlier "never stored" decision (design change of 4 Nov 2026) |
 | Team acceptance-email rule (F8 assumption) | open | obsolete: emails are manual, per person |
 
 ## Roles and permissions (defined in MCID)
@@ -120,7 +124,7 @@ CSV import by HR.
 
 ## Data model (own database, phase 1)
 
-Event, EventPhase (club-wide list), Form, Field, Submission, IngestCursor, Answer, PersonType (names only), Person, EventPerson, Team, Workflow, Stage, ReviewDecision,
+Event, EventPhase (club-wide list), Form, Field, Submission, IngestCursor, Answer, PersonType (names only), Person, EventPerson, Team, EventStaff, Workflow, Stage, ReviewDecision,
 DiscordLayoutTemplate, EmailTemplate (default and per-event override), EmailSend (recipient, status), Outbox (registrations waiting for MCID).
 The QR token and check-in time live on the event person. Phase 1 needs the subset its modules use; **do not create phase 2 or deferred tables** (ledger, rules, results).
 A global person keeps non-members' data across events: decision #9 (retention, deletion, consent) must cover it before the first public event.
@@ -134,5 +138,5 @@ local outbox, new sign-ins fail, review and template actions fail **closed**, ch
 ## Open decisions (not yours to settle: ask)
 
 #2 email provider (Gmail API expected: keep it behind an interface), #5 offline check-in, #9 retention/deletion/consent text (before the first public event, now also
-covering the global person), #13 HR access when MCID is down. Also open: how departments are derived from MCID roles; the seed content of the default phase list and
+covering the global person), #13 HR access when MCID is down. Also open: the seed content of the default phase list and
 default workflows; permission names for new capabilities (person types, workflows). (Decision #11 is closed: one webhook per form. Decision #12 is deferred with the rules engine.)
