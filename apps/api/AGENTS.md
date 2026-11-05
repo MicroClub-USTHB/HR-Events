@@ -21,6 +21,18 @@ Folders: `src/{app,common,configs,modules,router}`, `test/` mirrors `src/`. Full
 - Endpoints, scopes, pagination, default-deny auth: [http-routing](../../guides/backend/http-routing.md).
 - Environment and configs: [config-env](../../guides/backend/config-env.md). Tests: [testing](../../guides/backend/testing.md). Security: [security](../../guides/backend/security.md).
 
+## API documentation
+
+In development, Swagger UI is available at `http://localhost:4000/docs` and the OpenAPI document at
+`http://localhost:4000/openapi.json`. Both are disabled outside `NODE_ENV=development`. The approved
+integration is `@nestjs/swagger`; request schemas are generated from the existing Zod DTOs by the
+`@Body`, `@Query`, and `@Param` decorators.
+
+For each new route, add `@ApiTags` to its controller and `@ApiSuccessResponse` with the existing response
+Zod schema, actual HTTP success status, and response shape. Use `@ApiRedirectResponse` or
+`@ApiNoContentResponse` for redirect or empty responses. Keep the route's existing permission decorator;
+it documents the `hr_session` cookie and permission requirement. See [HTTP routing](../../guides/backend/http-routing.md).
+
 ## Commands
 
 ```bash

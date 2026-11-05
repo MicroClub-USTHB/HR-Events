@@ -2,7 +2,7 @@
 
 Applies to `apps/api`. The folder architecture and layering follow the
 [ack-nestjs-boilerplate](https://github.com/andrechristikan/ack-nestjs-boilerplate) conventions,
-rebuilt on **our** stack: NestJS 12 (ESM), Drizzle ORM, PostgreSQL, zod, `@nestjs/config`, `@nestjs/throttler`, `qrcode`, Vitest, SWC.
+rebuilt on **our** stack: NestJS 12 (ESM), Drizzle ORM, PostgreSQL, zod, `@nestjs/swagger`, `@nestjs/config`, `@nestjs/throttler`, `qrcode`, Vitest, SWC.
 Anything ack uses that is not in that list (Prisma, MongoDB, Redis, BullMQ, AWS, Firebase, Sentry,
 Vault, nestjs-i18n, CASL) is **not** part of this project. Do not add it without asking the owner. Packages `check:arch` rejects:
 
@@ -18,13 +18,13 @@ Controller ──▶ HTTP Service ──▶ Domain ──▶ Repository ──�
 
 One reason to change each. Blurring the roles is the most expensive mistake available here.
 
-| Role | File | Owns | Never |
-| --- | --- | --- | --- |
-| **Controller** | `controllers/<m>.<scope>.controller.ts` | route, decorators, param extraction, returning the service result | business rules, domain/repository access, `try/catch`, hand-built pagination |
-| **HTTP service** | `services/<m>.http.service.ts` | request DTO -> domain call, domain result -> response DTO, pagination response | business rules, repositories, `throw`, database |
-| **Domain** | `domains/<m>.domain.ts` | invariants, rule validation, typed exceptions, orchestration across repositories and other domains, transactions | HTTP concepts, response DTOs, building queries, `databaseService.client` |
-| **Repository** | `repositories/<m>.repository.ts` | data access for **its own table only**: Drizzle queries, paging, `null` normalisation | business rules, `throw`, DTOs in return types, other repositories |
-| **Util** | `utils/<m>.util.ts` | pure shaping: mappers, predicates, format checks | IO, state, deciding a business rule, `throw` (it **returns** the exception) |
+| Role             | File                                    | Owns                                                                                                             | Never                                                                        |
+| ---------------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| **Controller**   | `controllers/<m>.<scope>.controller.ts` | route, decorators, param extraction, returning the service result                                                | business rules, domain/repository access, `try/catch`, hand-built pagination |
+| **HTTP service** | `services/<m>.http.service.ts`          | request DTO -> domain call, domain result -> response DTO, pagination response                                   | business rules, repositories, `throw`, database                              |
+| **Domain**       | `domains/<m>.domain.ts`                 | invariants, rule validation, typed exceptions, orchestration across repositories and other domains, transactions | HTTP concepts, response DTOs, building queries, `databaseService.client`     |
+| **Repository**   | `repositories/<m>.repository.ts`        | data access for **its own table only**: Drizzle queries, paging, `null` normalisation                            | business rules, `throw`, DTOs in return types, other repositories            |
+| **Util**         | `utils/<m>.util.ts`                     | pure shaping: mappers, predicates, format checks                                                                 | IO, state, deciding a business rule, `throw` (it **returns** the exception)  |
 
 Details: [repository-pattern.md](repository-pattern.md), [http-routing.md](http-routing.md),
 [exceptions-status-codes.md](exceptions-status-codes.md).
@@ -78,20 +78,20 @@ Nothing else is a scope; `system`/`admin`/`user` from ack do not exist here.
 
 ### Where ack's optional folders would go (not built; ask first)
 
-| ack folder | Needed when | Our rule |
-| --- | --- | --- |
+| ack folder            | Needed when                                     | Our rule                                                                          |
+| --------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------- |
 | `queues/`, processors | spec F8/F13 (email with retries, ledger outbox) | persistence-backed **outbox table + worker**, no Redis; owner approves the design |
-| `migration/` seeds | seeding default templates | Drizzle seed scripts under `src/migration/`, run by a script, never at boot |
-| `languages/` i18n | multi-language messages | not planned; messages are plain English strings in exceptions |
-| `generated/` | codegen | none; Drizzle needs no generated client |
+| `migration/` seeds    | seeding default templates                       | Drizzle seed scripts under `src/migration/`, run by a script, never at boot       |
+| `languages/` i18n     | multi-language messages                         | not planned; messages are plain English strings in exceptions                     |
+| `generated/`          | codegen                                         | none; Drizzle needs no generated client                                           |
 
 ## Import tiers (what may inject what)
 
-| Tier | What | Who may inject it |
-| --- | --- | --- |
-| 1 kit | `src/common/*` modules composed by `CommonModule` | anyone |
-| 2 global feature | a feature module marked `@Global()` | anyone (none exist yet) |
-| 3 feature | any other `src/modules/<f>` | its own layers; **other** features only reach its **domain module** (its domain, and its util if exported) |
+| Tier             | What                                              | Who may inject it                                                                                          |
+| ---------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| 1 kit            | `src/common/*` modules composed by `CommonModule` | anyone                                                                                                     |
+| 2 global feature | a feature module marked `@Global()`               | anyone (none exist yet)                                                                                    |
+| 3 feature        | any other `src/modules/<f>`                       | its own layers; **other** features only reach its **domain module** (its domain, and its util if exported) |
 
 - A feature never imports another feature's repository, repository module, HTTP service, controller or table.
   Another feature's data comes from that feature's **domain**.

@@ -1,4 +1,6 @@
 import { Controller, Get, Post } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+import { ApiSuccessResponse } from '@app/decorators/app.swagger.decorator';
 import {
     Body,
     Param,
@@ -12,6 +14,7 @@ import {
     RequireAnyPermission,
     RequirePermission,
 } from '@modules/auth/decorators/auth.permission.decorator';
+import { CheckinSchema } from '@modules/checkin/dtos/checkin.dto';
 import type { CheckinDto } from '@modules/checkin/dtos/checkin.dto';
 import { CheckinCreateRequestSchema } from '@modules/checkin/dtos/request/checkin.create.request.dto';
 import type { CheckinCreateRequestDto } from '@modules/checkin/dtos/request/checkin.create.request.dto';
@@ -22,10 +25,17 @@ import type { CheckinStaffListRequestDto } from '@modules/checkin/dtos/request/c
 import { CheckinHttpService } from '@modules/checkin/services/checkin.http.service';
 
 @Controller({ version: '1', path: '/checkin' })
+@ApiTags('Check-in')
 export class CheckinStaffController {
     constructor(private readonly checkinHttpService: CheckinHttpService) {}
 
     @Get('/list')
+    @ApiSuccessResponse(
+        'List check-in records',
+        CheckinSchema,
+        200,
+        'paginated',
+    )
     @RequireAnyPermission(['events.checkin', 'events.create'])
     async list(
         @Query({ schema: CheckinStaffListRequestSchema })
@@ -35,6 +45,7 @@ export class CheckinStaffController {
     }
 
     @Get('/get/:id')
+    @ApiSuccessResponse('Get a check-in record by ID', CheckinSchema, 200)
     @RequireAnyPermission(['events.checkin', 'events.create'])
     async get(
         @Param({ schema: CheckinGetRequestSchema })
@@ -44,6 +55,7 @@ export class CheckinStaffController {
     }
 
     @Post('/create')
+    @ApiSuccessResponse('Check in an event person', CheckinSchema, 201)
     @RequirePermission('events.checkin')
     async create(
         @Body({ schema: CheckinCreateRequestSchema })
