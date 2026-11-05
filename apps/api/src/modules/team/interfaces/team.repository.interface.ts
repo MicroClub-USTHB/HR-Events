@@ -8,7 +8,6 @@ import type {
 
 export interface ITeamListOptions {
     eventId: string;
-    kind?: ITeam['kind'];
 }
 
 export interface ITeamRepository {

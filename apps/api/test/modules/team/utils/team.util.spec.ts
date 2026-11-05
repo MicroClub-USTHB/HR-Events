@@ -1,4 +1,3 @@
-import { EnumTeamKind } from '@modules/team/enums/team.kind.enum';
 import type { ITeam } from '@modules/team/interfaces/team.interface';
 import { TeamUtil } from '@modules/team/utils/team.util';
 
@@ -10,7 +9,6 @@ function buildTeam(overrides: Partial<ITeam> = {}): ITeam {
         eventId,
         name: 'Logistics',
         description: 'Rooms, food, badges',
-        kind: EnumTeamKind.staff,
         archivedAt: null,
         createdAt: new Date('2026-10-01T00:00:00.000Z'),
         updatedAt: new Date('2026-10-01T00:00:00.000Z'),
@@ -27,7 +25,6 @@ describe('TeamUtil', () => {
             eventId,
             name: 'Logistics',
             description: 'Rooms, food, badges',
-            kind: EnumTeamKind.staff,
             archivedAt: null,
         });
     });

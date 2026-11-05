@@ -4,10 +4,8 @@ import { EventArchivedException } from '@modules/event/exceptions/event.archived
 import { EventNotFoundException } from '@modules/event/exceptions/event.not-found.exception';
 import type { EventDomain } from '@modules/event/domains/event.domain';
 import type { IEvent } from '@modules/event/interfaces/event.interface';
-import { EnumTeamKind } from '@modules/team/enums/team.kind.enum';
 import { TeamDomain } from '@modules/team/domains/team.domain';
 import { TeamArchivedException } from '@modules/team/exceptions/team.archived.exception';
-import { TeamKindLockedException } from '@modules/team/exceptions/team.kind-locked.exception';
 import { TeamNameTakenException } from '@modules/team/exceptions/team.name-taken.exception';
 import { TeamNotFoundException } from '@modules/team/exceptions/team.not-found.exception';
 import type { ITeam } from '@modules/team/interfaces/team.interface';
@@ -21,7 +19,6 @@ function buildTeam(overrides: Partial<ITeam> = {}): ITeam {
         eventId,
         name: 'Logistics',
         description: 'Rooms, food, badges',
-        kind: EnumTeamKind.staff,
         archivedAt: null,
         createdAt: new Date('2026-10-01T00:00:00.000Z'),
         updatedAt: new Date('2026-10-01T00:00:00.000Z'),
@@ -91,7 +88,6 @@ describe('TeamDomain', () => {
                 eventId,
                 name: 'Logistics',
                 description: 'Rooms, food, badges',
-                kind: EnumTeamKind.staff,
             }),
         ).resolves.toBe(team);
         expect(eventDomain.getOneById).toHaveBeenCalledWith(eventId);
@@ -99,7 +95,6 @@ describe('TeamDomain', () => {
             eventId,
             name: 'Logistics',
             description: 'Rooms, food, badges',
-            kind: EnumTeamKind.staff,
         });
     });
 
@@ -111,7 +106,6 @@ describe('TeamDomain', () => {
                 eventId,
                 name: 'Logistics',
                 description: '',
-                kind: EnumTeamKind.staff,
             }),
         ).rejects.toBeInstanceOf(EventNotFoundException);
         expect(teamRepository.create).not.toHaveBeenCalled();
@@ -127,7 +121,6 @@ describe('TeamDomain', () => {
                 eventId,
                 name: 'Logistics',
                 description: '',
-                kind: EnumTeamKind.staff,
             }),
         ).rejects.toBeInstanceOf(EventArchivedException);
         expect(teamRepository.create).not.toHaveBeenCalled();
@@ -144,7 +137,6 @@ describe('TeamDomain', () => {
                 eventId,
                 name: 'Logistics',
                 description: '',
-                kind: EnumTeamKind.staff,
             }),
         ).rejects.toBeInstanceOf(TeamNameTakenException);
     });
@@ -160,7 +152,6 @@ describe('TeamDomain', () => {
                 eventId,
                 name: 'Logistics',
                 description: '',
-                kind: EnumTeamKind.staff,
             }),
         ).rejects.toBeInstanceOf(AppUnknownException);
     });
@@ -182,28 +173,6 @@ describe('TeamDomain', () => {
             name: 'Sponsors',
             description: 'booths',
         });
-    });
-
-    it('throws TeamKindLockedException when the kind would change', async () => {
-        const team = buildTeam();
-        teamRepository.findOneById.mockResolvedValue(team);
-
-        await expect(
-            domain.update(team.id, { kind: EnumTeamKind.participant }),
-        ).rejects.toBeInstanceOf(TeamKindLockedException);
-        expect(teamRepository.updateById).not.toHaveBeenCalled();
-    });
-
-    it('accepts the current kind in an update again', async () => {
-        const team = buildTeam();
-        const updated = buildTeam({ name: 'Logistics 2' });
-        teamRepository.findOneById.mockResolvedValue(team);
-        eventDomain.getOneById.mockResolvedValue(buildEvent());
-        teamRepository.updateById.mockResolvedValue(updated);
-
-        await expect(
-            domain.update(team.id, { kind: EnumTeamKind.staff }),
-        ).resolves.toBe(updated);
     });
 
     it('throws TeamArchivedException when updating an archived team', async () => {

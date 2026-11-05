@@ -1,6 +1,5 @@
 import type { PaginationService } from '@common/pagination/services/pagination.service';
 import type { TeamDomain } from '@modules/team/domains/team.domain';
-import { EnumTeamKind } from '@modules/team/enums/team.kind.enum';
 import type { ITeam } from '@modules/team/interfaces/team.interface';
 import { TeamHttpService } from '@modules/team/services/team.http.service';
 import { TeamUtil } from '@modules/team/utils/team.util';
@@ -13,7 +12,6 @@ function buildTeam(overrides: Partial<ITeam> = {}): ITeam {
         eventId,
         name: 'Logistics',
         description: 'Rooms, food, badges',
-        kind: EnumTeamKind.staff,
         archivedAt: null,
         createdAt: new Date('2026-10-01T00:00:00.000Z'),
         updatedAt: new Date('2026-10-01T00:00:00.000Z'),
@@ -61,7 +59,6 @@ describe('TeamHttpService', () => {
                     eventId,
                     name: 'Logistics',
                     description: 'Rooms, food, badges',
-                    kind: EnumTeamKind.staff,
                     archivedAt: null,
                 },
             ],
@@ -71,7 +68,7 @@ describe('TeamHttpService', () => {
         });
         expect(teamDomain.getListOffsetByStaff).toHaveBeenCalledWith(
             { page: 1, pageSize: 20, limit: 20, offset: 0 },
-            { eventId, kind: undefined },
+            { eventId },
         );
     });
 
@@ -86,7 +83,6 @@ describe('TeamHttpService', () => {
             eventId,
             name: 'Logistics',
             description: 'Rooms, food, badges',
-            kind: EnumTeamKind.staff,
             archivedAt: null,
         });
     });
@@ -99,7 +95,6 @@ describe('TeamHttpService', () => {
             eventId,
             name: 'Logistics',
             description: 'Rooms, food, badges',
-            kind: EnumTeamKind.staff,
         });
 
         expect(result.data.id).toBe(team.id);
@@ -107,7 +102,6 @@ describe('TeamHttpService', () => {
             eventId,
             name: 'Logistics',
             description: 'Rooms, food, badges',
-            kind: EnumTeamKind.staff,
         });
     });
 
