@@ -150,7 +150,9 @@ describe('EventPhaseRepository', () => {
                 .withTransaction(() => repository.deleteOneById(referenced.id))
                 .catch(reason => reason);
 
-            expect(pgErrorCodeOf(error)).toBe('23503');
+            // PostgreSQL ≤17 reports a RESTRICT FK violation as `23503`,
+            // PostgreSQL ≥18 (SQL standard compliant) as `23001`.
+            expect(['23503', '23001']).toContain(pgErrorCodeOf(error));
             expect(await repository.findOneById(referenced.id)).not.toBeNull();
         });
     });

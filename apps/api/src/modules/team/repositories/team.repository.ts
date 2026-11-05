@@ -1,12 +1,18 @@
 import { Injectable } from '@nestjs/common';
-import { count, desc, eq } from 'drizzle-orm';
+import { and, asc, count, eq, isNull } from 'drizzle-orm';
 import { DatabaseService } from '@common/database/services/database.service';
 import type { IPaginationOffsetParams } from '@common/pagination/interfaces/pagination.interface';
 import { PaginationService } from '@common/pagination/services/pagination.service';
 import type { IResponsePaginationReturn } from '@common/response/interfaces/response.interface';
-import type { TeamCreateRequestDto } from '@modules/team/dtos/request/team.create.request.dto';
-import type { ITeam } from '@modules/team/interfaces/team.interface';
-import type { ITeamRepository } from '@modules/team/interfaces/team.repository.interface';
+import type {
+    ITeam,
+    ITeamInsertData,
+    ITeamUpdateData,
+} from '@modules/team/interfaces/team.interface';
+import type {
+    ITeamListOptions,
+    ITeamRepository,
+} from '@modules/team/interfaces/team.repository.interface';
 import { teamTable } from '@modules/team/tables/team.table';
 
 @Injectable()
@@ -16,21 +22,28 @@ export class TeamRepository implements ITeamRepository {
         private readonly paginationService: PaginationService,
     ) {}
 
-    async findWithPaginationOffsetByStaff({
-        page,
-        pageSize,
-        limit,
-        offset,
-    }: IPaginationOffsetParams): Promise<IResponsePaginationReturn<ITeam>> {
+    async findWithPaginationOffsetByStaff(
+        { page, pageSize, limit, offset }: IPaginationOffsetParams,
+        { eventId, kind }: ITeamListOptions,
+    ): Promise<IResponsePaginationReturn<ITeam>> {
+        const filters = [
+            eq(teamTable.eventId, eventId),
+            isNull(teamTable.archivedAt),
+        ];
+        if (kind) {
+            filters.push(eq(teamTable.kind, kind));
+        }
+        const where = and(...filters);
         const client = this.databaseService.client;
         const [data, totals] = await Promise.all([
             client
                 .select()
                 .from(teamTable)
-                .orderBy(desc(teamTable.createdAt))
+                .where(where)
+                .orderBy(asc(teamTable.createdAt), asc(teamTable.id))
                 .limit(limit)
                 .offset(offset),
-            client.select({ total: count() }).from(teamTable),
+            client.select({ total: count() }).from(teamTable).where(where),
         ]);
         const total = totals[0]?.total ?? 0;
 
@@ -50,12 +63,33 @@ export class TeamRepository implements ITeamRepository {
         return rows[0] ?? null;
     }
 
-    async create(dto: TeamCreateRequestDto): Promise<ITeam> {
+    async create(data: ITeamInsertData): Promise<ITeam> {
         const rows = await this.databaseService.client
             .insert(teamTable)
-            .values(dto)
+            .values(data)
             .returning();
 
         return rows[0] as ITeam;
+    }
+
+    async updateById(id: string, data: ITeamUpdateData): Promise<ITeam | null> {
+        const rows = await this.databaseService.client
+            .update(teamTable)
+            .set({ ...data, updatedAt: new Date() })
+            .where(and(eq(teamTable.id, id), isNull(teamTable.archivedAt)))
+            .returning();
+
+        return rows[0] ?? null;
+    }
+
+    async archiveById(id: string): Promise<ITeam | null> {
+        const now = new Date();
+        const rows = await this.databaseService.client
+            .update(teamTable)
+            .set({ archivedAt: now, updatedAt: now })
+            .where(and(eq(teamTable.id, id), isNull(teamTable.archivedAt)))
+            .returning();
+
+        return rows[0] ?? null;
     }
 }

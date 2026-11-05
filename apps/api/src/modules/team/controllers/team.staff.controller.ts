@@ -1,4 +1,4 @@
-import { Controller, Get, Post } from '@nestjs/common';
+import { Controller, Get, HttpStatus, Post, Put } from '@nestjs/common';
 import {
     Body,
     Param,
@@ -20,6 +20,8 @@ import { TeamGetRequestSchema } from '@modules/team/dtos/request/team.get.reques
 import type { TeamGetRequestDto } from '@modules/team/dtos/request/team.get.request.dto';
 import { TeamStaffListRequestSchema } from '@modules/team/dtos/request/team.staff-list.request.dto';
 import type { TeamStaffListRequestDto } from '@modules/team/dtos/request/team.staff-list.request.dto';
+import { TeamUpdateRequestSchema } from '@modules/team/dtos/request/team.update.request.dto';
+import type { TeamUpdateRequestDto } from '@modules/team/dtos/request/team.update.request.dto';
 import { TeamHttpService } from '@modules/team/services/team.http.service';
 
 @Controller({ version: '1', path: '/team' })
@@ -29,7 +31,10 @@ export class TeamStaffController {
     @Get('/list')
     @RequireAnyPermission([...DashboardEventPermissions])
     async list(
-        @Query({ schema: TeamStaffListRequestSchema })
+        @Query({
+            schema: TeamStaffListRequestSchema,
+            httpStatus: HttpStatus.BAD_REQUEST,
+        })
         query: TeamStaffListRequestDto,
     ): Promise<IResponsePaginationReturn<TeamDto>> {
         return this.teamHttpService.getListOffsetByStaff(query);
@@ -38,7 +43,11 @@ export class TeamStaffController {
     @Get('/get/:id')
     @RequireAnyPermission([...DashboardEventPermissions])
     async get(
-        @Param({ schema: TeamGetRequestSchema }) params: TeamGetRequestDto,
+        @Param({
+            schema: TeamGetRequestSchema,
+            httpStatus: HttpStatus.BAD_REQUEST,
+        })
+        params: TeamGetRequestDto,
     ): Promise<IResponseReturn<TeamDto>> {
         return this.teamHttpService.getOneById(params);
     }
@@ -46,8 +55,41 @@ export class TeamStaffController {
     @Post('/create')
     @RequirePermission('events.create')
     async create(
-        @Body({ schema: TeamCreateRequestSchema }) body: TeamCreateRequestDto,
+        @Body({
+            schema: TeamCreateRequestSchema,
+            httpStatus: HttpStatus.BAD_REQUEST,
+        })
+        body: TeamCreateRequestDto,
     ): Promise<IResponseReturn<TeamDto>> {
         return this.teamHttpService.create(body);
+    }
+
+    @Put('/update/:id')
+    @RequirePermission('events.create')
+    async update(
+        @Param({
+            schema: TeamGetRequestSchema,
+            httpStatus: HttpStatus.BAD_REQUEST,
+        })
+        params: TeamGetRequestDto,
+        @Body({
+            schema: TeamUpdateRequestSchema,
+            httpStatus: HttpStatus.BAD_REQUEST,
+        })
+        body: TeamUpdateRequestDto,
+    ): Promise<IResponseReturn<TeamDto>> {
+        return this.teamHttpService.update(params, body);
+    }
+
+    @Post('/archive/:id')
+    @RequirePermission('events.create')
+    async archive(
+        @Param({
+            schema: TeamGetRequestSchema,
+            httpStatus: HttpStatus.BAD_REQUEST,
+        })
+        params: TeamGetRequestDto,
+    ): Promise<IResponseReturn<TeamDto>> {
+        return this.teamHttpService.archive(params);
     }
 }

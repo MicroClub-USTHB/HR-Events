@@ -10,8 +10,9 @@ export interface PaginatedResponse<T> {
   pageSize: number
 }
 
-export * from './events.js'
 export * from './auth.js'
+export * from './events.js'
 export * from './discord.js'
 export * from './person-types.js'
 export * from './email-templates.js'
+export * from './teams.js'

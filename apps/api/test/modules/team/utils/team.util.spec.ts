@@ -1,16 +1,42 @@
+import { EnumTeamKind } from '@modules/team/enums/team.kind.enum';
 import type { ITeam } from '@modules/team/interfaces/team.interface';
 import { TeamUtil } from '@modules/team/utils/team.util';
 
-describe('TeamUtil', () => {
-    it('maps a row to its wire DTO', () => {
-        const team = {
-            id: '0b0b8b6e-8f0f-4a53-9a43-2a5f3f2d9e11',
-            name: 'Example',
-        } as ITeam;
+const eventId = 'd3f4b1c5-4e88-4a12-8a58-8e2e04e78a51';
 
-        expect(new TeamUtil().mapDto(team)).toEqual({
-            id: team.id,
-            name: 'Example',
+function buildTeam(overrides: Partial<ITeam> = {}): ITeam {
+    return {
+        id: '0b0b8b6e-8f0f-4a53-9a43-2a5f3f2d9e11',
+        eventId,
+        name: 'Logistics',
+        description: 'Rooms, food, badges',
+        kind: EnumTeamKind.staff,
+        archivedAt: null,
+        createdAt: new Date('2026-10-01T00:00:00.000Z'),
+        updatedAt: new Date('2026-10-01T00:00:00.000Z'),
+        ...overrides,
+    };
+}
+
+describe('TeamUtil', () => {
+    const util = new TeamUtil();
+
+    it('maps a row to its wire DTO', () => {
+        expect(util.mapDto(buildTeam())).toEqual({
+            id: '0b0b8b6e-8f0f-4a53-9a43-2a5f3f2d9e11',
+            eventId,
+            name: 'Logistics',
+            description: 'Rooms, food, badges',
+            kind: EnumTeamKind.staff,
+            archivedAt: null,
         });
+    });
+
+    it('serialises an archived timestamp to ISO-8601', () => {
+        const team = buildTeam({
+            archivedAt: new Date('2026-10-15T08:30:00.000Z'),
+        });
+
+        expect(util.mapDto(team).archivedAt).toBe('2026-10-15T08:30:00.000Z');
     });
 });

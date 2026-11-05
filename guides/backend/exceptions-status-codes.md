@@ -55,7 +55,7 @@ each enum owns one **hundred block**; members run contiguously from the block ba
 | `50100` | `src/common/request` (`validation`) |
 | `50200`-`50204` | `src/common/mcid` (`unavailable`, `badResponse`, `unauthorized`, `secretTampered`, `responseError`) |
 | `51000`-`51007` | `modules/event` (`notFound`, `invalidDates`, `archived`, `phaseNotFound`, `phaseNameTaken`, `phaseInUse`, `phaseReorderInvalid`, `phaseListFull`) |
-| `51100` | `modules/team` (`notFound`) |
+| `51100`-`51103` | `modules/team` (`notFound`, `nameTaken`, `archived`, `kindLocked`) |
 | `51200`-`51203` | `modules/person` (`notFound`, `nameTaken`, `builtinLocked`, `archived`) |
 | `51300` | `modules/workflow` (`notFound`) |
 | `51400` | `modules/form` (`notFound`) |
