@@ -7,6 +7,8 @@ import {
     Post,
     Put,
 } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+import { ApiSuccessResponse } from '@app/decorators/app.swagger.decorator';
 import {
     Body,
     Param,
@@ -22,7 +24,9 @@ import {
     RequireAnyPermission,
     RequirePermission,
 } from '@modules/auth/decorators/auth.permission.decorator';
+import { DiscordSchema } from '@modules/discord/dtos/discord.dto';
 import type { DiscordDto } from '@modules/discord/dtos/discord.dto';
+import { DiscordLayoutSchema } from '@modules/discord/dtos/discord.layout.dto';
 import type { DiscordLayoutDto } from '@modules/discord/dtos/discord.layout.dto';
 import { DiscordGetRequestSchema } from '@modules/discord/dtos/request/discord.get.request.dto';
 import type { DiscordGetRequestDto } from '@modules/discord/dtos/request/discord.get.request.dto';
@@ -39,11 +43,19 @@ import type { DiscordLayoutStaffListRequestDto } from '@modules/discord/dtos/req
 import { DiscordHttpService } from '@modules/discord/services/discord.http.service';
 import { DiscordLayoutHttpService } from '@modules/discord/services/discord.layout.http.service';
 
+const NullableDiscordSchema = DiscordSchema.nullable();
+
 @Controller({ version: '1', path: '/discord' })
+@ApiTags('Discord')
 export class DiscordStaffController {
     constructor(private readonly discordHttpService: DiscordHttpService) {}
 
     @Get('/get/:eventId')
+    @ApiSuccessResponse(
+        'Get Discord state for an event',
+        NullableDiscordSchema,
+        200,
+    )
     @RequireAnyPermission([...DashboardEventPermissions])
     async get(
         @Param({
@@ -56,6 +68,7 @@ export class DiscordStaffController {
     }
 
     @Put('/link/:eventId')
+    @ApiSuccessResponse('Link a Discord guild to an event', DiscordSchema, 200)
     @RequirePermission('events.create')
     async link(
         @Param({
@@ -73,6 +86,7 @@ export class DiscordStaffController {
     }
 
     @Delete('/unlink/:eventId')
+    @ApiSuccessResponse('Unlink Discord from an event', DiscordSchema, 200)
     @RequirePermission('events.create')
     async unlink(
         @Param({
@@ -85,6 +99,7 @@ export class DiscordStaffController {
     }
 
     @Post('/provision/:eventId')
+    @ApiSuccessResponse('Provision an event Discord layout', DiscordSchema, 200)
     @HttpCode(HttpStatus.OK)
     @RequirePermission('events.create')
     async provision(
@@ -103,6 +118,11 @@ export class DiscordStaffController {
     }
 
     @Post('/scheduled-event/:eventId')
+    @ApiSuccessResponse(
+        'Create an event Discord scheduled event',
+        DiscordSchema,
+        200,
+    )
     @HttpCode(HttpStatus.OK)
     @RequirePermission('events.create')
     async createScheduledEvent(
@@ -117,12 +137,19 @@ export class DiscordStaffController {
 }
 
 @Controller({ version: '1', path: '/discord-layout' })
+@ApiTags('Discord layout templates')
 export class DiscordLayoutStaffController {
     constructor(
         private readonly discordLayoutHttpService: DiscordLayoutHttpService,
     ) {}
 
     @Get('/list')
+    @ApiSuccessResponse(
+        'List Discord layout templates',
+        DiscordLayoutSchema,
+        200,
+        'paginated',
+    )
     @RequireAnyPermission([...DashboardEventPermissions])
     async list(
         @Query({
@@ -135,6 +162,11 @@ export class DiscordLayoutStaffController {
     }
 
     @Get('/get/:id')
+    @ApiSuccessResponse(
+        'Get a Discord layout template by ID',
+        DiscordLayoutSchema,
+        200,
+    )
     @RequireAnyPermission([...DashboardEventPermissions])
     async get(
         @Param({
@@ -147,6 +179,11 @@ export class DiscordLayoutStaffController {
     }
 
     @Post('/create')
+    @ApiSuccessResponse(
+        'Create a Discord layout template',
+        DiscordLayoutSchema,
+        201,
+    )
     @RequirePermission('events.create')
     async create(
         @Body({
@@ -160,6 +197,11 @@ export class DiscordLayoutStaffController {
     }
 
     @Put('/update/:id')
+    @ApiSuccessResponse(
+        'Update a Discord layout template',
+        DiscordLayoutSchema,
+        200,
+    )
     @RequirePermission('events.create')
     async update(
         @Param({
@@ -178,6 +220,11 @@ export class DiscordLayoutStaffController {
     }
 
     @Delete('/delete/:id')
+    @ApiSuccessResponse(
+        'Delete a Discord layout template',
+        DiscordLayoutSchema,
+        200,
+    )
     @RequirePermission('events.create')
     async delete(
         @Param({

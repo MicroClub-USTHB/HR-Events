@@ -1,4 +1,6 @@
 import { Controller, Get, Post } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+import { ApiSuccessResponse } from '@app/decorators/app.swagger.decorator';
 import {
     Body,
     Param,
@@ -12,6 +14,7 @@ import {
     RequireAnyPermission,
     RequirePermission,
 } from '@modules/auth/decorators/auth.permission.decorator';
+import { ReviewSchema } from '@modules/review/dtos/review.dto';
 import type { ReviewDto } from '@modules/review/dtos/review.dto';
 import { ReviewCreateRequestSchema } from '@modules/review/dtos/request/review.create.request.dto';
 import type { ReviewCreateRequestDto } from '@modules/review/dtos/request/review.create.request.dto';
@@ -22,10 +25,12 @@ import type { ReviewStaffListRequestDto } from '@modules/review/dtos/request/rev
 import { ReviewHttpService } from '@modules/review/services/review.http.service';
 
 @Controller({ version: '1', path: '/review' })
+@ApiTags('Reviews')
 export class ReviewStaffController {
     constructor(private readonly reviewHttpService: ReviewHttpService) {}
 
     @Get('/list')
+    @ApiSuccessResponse('List review decisions', ReviewSchema, 200, 'paginated')
     @RequireAnyPermission(['events.review', 'events.responses.read'])
     async list(
         @Query({ schema: ReviewStaffListRequestSchema })
@@ -35,6 +40,7 @@ export class ReviewStaffController {
     }
 
     @Get('/get/:id')
+    @ApiSuccessResponse('Get a review decision by ID', ReviewSchema, 200)
     @RequireAnyPermission(['events.review', 'events.responses.read'])
     async get(
         @Param({ schema: ReviewGetRequestSchema }) params: ReviewGetRequestDto,
@@ -43,6 +49,7 @@ export class ReviewStaffController {
     }
 
     @Post('/create')
+    @ApiSuccessResponse('Record a review decision', ReviewSchema, 201)
     @RequirePermission('events.review')
     async create(
         @Body({ schema: ReviewCreateRequestSchema })

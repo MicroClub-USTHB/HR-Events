@@ -1,4 +1,6 @@
 import { Controller, Get, Post, Put, Delete } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+import { ApiSuccessResponse } from '@app/decorators/app.swagger.decorator';
 import {
     Body,
     Param,
@@ -14,7 +16,9 @@ import {
     RequireAnyPermission,
     RequirePermission,
 } from '@modules/auth/decorators/auth.permission.decorator';
+import { EventSchema } from '@modules/event/dtos/event.dto';
 import type { EventDto } from '@modules/event/dtos/event.dto';
+import { EventPhaseSchema } from '@modules/event/dtos/event.phase.dto';
 import type { EventPhaseDto } from '@modules/event/dtos/event.phase.dto';
 import { EventCreateRequestSchema } from '@modules/event/dtos/request/event.create.request.dto';
 import type { EventCreateRequestDto } from '@modules/event/dtos/request/event.create.request.dto';
@@ -34,10 +38,12 @@ import { EventHttpService } from '@modules/event/services/event.http.service';
 import { EventPhaseHttpService } from '@modules/event/services/event.phase.http.service';
 
 @Controller({ version: '1', path: '/event' })
+@ApiTags('Events')
 export class EventStaffController {
     constructor(private readonly eventHttpService: EventHttpService) {}
 
     @Get('/list')
+    @ApiSuccessResponse('List events', EventSchema, 200, 'paginated')
     @RequireAnyPermission([...DashboardEventPermissions])
     async list(
         @Query({ schema: EventStaffListRequestSchema })
@@ -47,6 +53,7 @@ export class EventStaffController {
     }
 
     @Get('/get/:id')
+    @ApiSuccessResponse('Get an event by ID', EventSchema, 200)
     @RequireAnyPermission([...DashboardEventPermissions])
     async get(
         @Param({ schema: EventGetRequestSchema }) params: EventGetRequestDto,
@@ -55,6 +62,7 @@ export class EventStaffController {
     }
 
     @Post('/create')
+    @ApiSuccessResponse('Create an event', EventSchema, 201)
     @RequirePermission('events.create')
     async create(
         @Body({ schema: EventCreateRequestSchema }) body: EventCreateRequestDto,
@@ -64,6 +72,7 @@ export class EventStaffController {
     }
 
     @Put('/update/:id')
+    @ApiSuccessResponse('Update an event', EventSchema, 200)
     @RequirePermission('events.create')
     async update(
         @Param({ schema: EventGetRequestSchema }) params: EventGetRequestDto,
@@ -73,6 +82,7 @@ export class EventStaffController {
     }
 
     @Post('/archive/:id')
+    @ApiSuccessResponse('Archive an event', EventSchema, 201)
     @RequirePermission('events.create')
     async archive(
         @Param({ schema: EventGetRequestSchema }) params: EventGetRequestDto,
@@ -82,18 +92,21 @@ export class EventStaffController {
 }
 
 @Controller({ version: '1', path: '/event-phase' })
+@ApiTags('Event phases')
 export class EventPhaseStaffController {
     constructor(
         private readonly eventPhaseHttpService: EventPhaseHttpService,
     ) {}
 
     @Get('/list')
+    @ApiSuccessResponse('List event phases', EventPhaseSchema, 200, 'list')
     @RequireAnyPermission([...DashboardEventPermissions])
     async list(): Promise<IResponseReturn<EventPhaseDto[]>> {
         return this.eventPhaseHttpService.getListByStaff();
     }
 
     @Post('/create')
+    @ApiSuccessResponse('Create an event phase', EventPhaseSchema, 201)
     @RequirePermission('events.create')
     async create(
         @Body({ schema: EventPhaseCreateRequestSchema })
@@ -103,6 +116,7 @@ export class EventPhaseStaffController {
     }
 
     @Put('/update/:id')
+    @ApiSuccessResponse('Update an event phase', EventPhaseSchema, 200)
     @RequirePermission('events.create')
     async update(
         @Param({ schema: EventPhaseGetRequestSchema })
@@ -114,6 +128,7 @@ export class EventPhaseStaffController {
     }
 
     @Put('/reorder')
+    @ApiSuccessResponse('Reorder event phases', EventPhaseSchema, 200, 'list')
     @RequirePermission('events.create')
     async reorder(
         @Body({ schema: EventPhaseReorderRequestSchema })
@@ -123,6 +138,7 @@ export class EventPhaseStaffController {
     }
 
     @Delete('/delete/:id')
+    @ApiSuccessResponse('Delete an event phase', EventPhaseSchema, 200)
     @RequirePermission('events.create')
     async delete(
         @Param({ schema: EventPhaseGetRequestSchema })

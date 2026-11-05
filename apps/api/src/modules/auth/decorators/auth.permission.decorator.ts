@@ -1,5 +1,11 @@
-import { SetMetadata, createParamDecorator } from '@nestjs/common';
+import {
+    applyDecorators,
+    SetMetadata,
+    createParamDecorator,
+} from '@nestjs/common';
 import type { ExecutionContext } from '@nestjs/common';
+import { ApiCookieAuth, ApiOperation } from '@nestjs/swagger';
+import { ApiErrorResponse } from '@common/response/utils/response.openapi.util';
 import {
     AuthRequireAnyPermissionMetaKey,
     AuthRequirePermissionMetaKey,
@@ -11,14 +17,32 @@ import type { IAuthSessionPayload } from '@modules/auth/interfaces/auth.interfac
  * @public
  */
 export const RequirePermission = (permission: string) =>
-    SetMetadata(AuthRequirePermissionMetaKey, permission);
+    applyDecorators(
+        SetMetadata(AuthRequirePermissionMetaKey, permission),
+        ApiCookieAuth('hr_session'),
+        ApiOperation({
+            description: `Requires the hr_session cookie and the ${permission} permission.`,
+        }),
+        ApiErrorResponse(401, 'Missing or invalid session error envelope.'),
+        ApiErrorResponse(403, 'Missing required permission error envelope.'),
+        ApiErrorResponse(503, 'MCID unavailable error envelope.'),
+    );
 
 /**
  * Requires at least one of the declared permissions to access the route.
  * @public
  */
 export const RequireAnyPermission = (permissions: string[]) =>
-    SetMetadata(AuthRequireAnyPermissionMetaKey, permissions);
+    applyDecorators(
+        SetMetadata(AuthRequireAnyPermissionMetaKey, permissions),
+        ApiCookieAuth('hr_session'),
+        ApiOperation({
+            description: `Requires the hr_session cookie and any one of these permissions: ${permissions.join(', ')}.`,
+        }),
+        ApiErrorResponse(401, 'Missing or invalid session error envelope.'),
+        ApiErrorResponse(403, 'Missing required permission error envelope.'),
+        ApiErrorResponse(503, 'MCID unavailable error envelope.'),
+    );
 
 /**
  * Injects the authenticated member's Discord ID from the request context.

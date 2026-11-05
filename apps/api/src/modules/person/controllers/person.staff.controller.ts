@@ -1,4 +1,6 @@
 import { Controller, Get, HttpStatus, Post, Put } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+import { ApiSuccessResponse } from '@app/decorators/app.swagger.decorator';
 import {
     Body,
     Param,
@@ -13,6 +15,7 @@ import {
     RequireAnyPermission,
     RequirePermission,
 } from '@modules/auth/decorators/auth.permission.decorator';
+import { PersonTypeSchema } from '@modules/person/dtos/person.type.dto';
 import type { PersonTypeDto } from '@modules/person/dtos/person.type.dto';
 import { PersonTypeCreateRequestSchema } from '@modules/person/dtos/request/person.type.create.request.dto';
 import type { PersonTypeCreateRequestDto } from '@modules/person/dtos/request/person.type.create.request.dto';
@@ -25,12 +28,14 @@ import type { PersonTypeUpdateRequestDto } from '@modules/person/dtos/request/pe
 import { PersonTypeHttpService } from '@modules/person/services/person.type.http.service';
 
 @Controller({ version: '1', path: '/person-type' })
+@ApiTags('Person types')
 export class PersonStaffController {
     constructor(
         private readonly personTypeHttpService: PersonTypeHttpService,
     ) {}
 
     @Get('/list')
+    @ApiSuccessResponse('List person types', PersonTypeSchema, 200, 'paginated')
     @RequireAnyPermission([...DashboardEventPermissions])
     async list(
         @Query({
@@ -43,6 +48,7 @@ export class PersonStaffController {
     }
 
     @Get('/get/:id')
+    @ApiSuccessResponse('Get a person type by ID', PersonTypeSchema, 200)
     @RequireAnyPermission([...DashboardEventPermissions])
     async get(
         @Param({
@@ -55,6 +61,7 @@ export class PersonStaffController {
     }
 
     @Post('/create')
+    @ApiSuccessResponse('Create a person type', PersonTypeSchema, 201)
     @RequirePermission('events.create')
     async create(
         @Body({
@@ -67,6 +74,7 @@ export class PersonStaffController {
     }
 
     @Put('/update/:id')
+    @ApiSuccessResponse('Update a person type', PersonTypeSchema, 200)
     @RequirePermission('events.create')
     async update(
         @Param({
@@ -84,6 +92,7 @@ export class PersonStaffController {
     }
 
     @Post('/archive/:id')
+    @ApiSuccessResponse('Archive a person type', PersonTypeSchema, 201)
     @RequirePermission('events.create')
     async archive(
         @Param({
