@@ -18,7 +18,7 @@ So that I know who is who and who works with whom.
 - [ ] An event person is unique per event and person; it stores the person's type in that event, and its workflow must be a workflow of that type.
 - [ ] The API must let HR list the event persons of an event with filters (workflow, stage, team, person type, search by name or email) and open one.
 - [ ] The API must let HR edit a person's name, email, organization, phone and Discord ID, and can assign or clear an event person's team.
-- [ ] The system must refuse a team that is archived, from another event, or whose event person is not a `participant` (only participants can be in a team; every other type, `staff` included, never is).
+- [ ] The system must refuse a team that is archived, from another event, or when the event person is not a `participant` (only participants can be in a team; every other type, `staff` included, never is).
 - [ ] When the event person is `staff`, the system must check club membership through MCID before creating it and refuse a non-member.
 - [ ] An event person may have no team; sponsors and partners are persons with an organization.
 - [ ] This module never reads or returns form answers.

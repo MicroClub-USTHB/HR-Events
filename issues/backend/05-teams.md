@@ -40,12 +40,12 @@ Implemented by this issue.
 
 **Request:**
 ```json
-{ "eventId": "c0d7…", "name": "Logistics", "description": "Rooms, food, badges" }
+{ "eventId": "c0d7…", "name": "Team Alpha", "description": "Hackathon participants, track A" }
 ```
 
 **Success response:** `201 Created`
 ```json
-{ "data": { "id": "3f2a…", "eventId": "c0d7…", "name": "Logistics", "description": "Rooms, food, badges", "archivedAt": null } }
+{ "data": { "id": "3f2a…", "eventId": "c0d7…", "name": "Team Alpha", "description": "Hackathon participants, track A", "archivedAt": null } }
 ```
 
 **Expected errors:**

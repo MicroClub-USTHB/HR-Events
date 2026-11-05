@@ -43,7 +43,7 @@ so the backend issues fill them in instead of creating them. Their placeholder t
 | 05 | [Teams](backend/05-teams.md) | S6 | 04 | none |
 | 51 | Participant-only teams and event staff with departments (GitHub issue #51, no local file) | S5, S6 | 05 | none |
 | 06 | [Person type list](backend/06-person-types.md) | S12 | 04 | none |
-| 07 | [Persons and event persons](backend/07-persons-and-event-persons.md) | S5 | 05, 06 | none |
+| 07 | [Persons and event persons](backend/07-persons-and-event-persons.md) | S5 | 05, 06, 51 | none |
 | 08 | [Workflows and stages](backend/08-workflows-and-stages.md) | S11 | 07 | none |
 | 09 | [Form builder and publishing](backend/09-form-builder-and-publishing.md) | S7 | 08 | M2 (interim bridge exists) |
 | 10 | [Public form and registration outbox](backend/10-public-form-and-registration-outbox.md) | S8 | 09 | M2 |
