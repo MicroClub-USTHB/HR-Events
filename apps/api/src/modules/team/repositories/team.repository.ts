@@ -24,15 +24,12 @@ export class TeamRepository implements ITeamRepository {
 
     async findWithPaginationOffsetByStaff(
         { page, pageSize, limit, offset }: IPaginationOffsetParams,
-        { eventId, kind }: ITeamListOptions,
+        { eventId }: ITeamListOptions,
     ): Promise<IResponsePaginationReturn<ITeam>> {
         const filters = [
             eq(teamTable.eventId, eventId),
             isNull(teamTable.archivedAt),
         ];
-        if (kind) {
-            filters.push(eq(teamTable.kind, kind));
-        }
         const where = and(...filters);
         const client = this.databaseService.client;
         const [data, totals] = await Promise.all([

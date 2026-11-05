@@ -8,7 +8,6 @@ import { EventDomain } from '@modules/event/domains/event.domain';
 import type { TeamCreateRequestDto } from '@modules/team/dtos/request/team.create.request.dto';
 import type { TeamUpdateRequestDto } from '@modules/team/dtos/request/team.update.request.dto';
 import { TeamArchivedException } from '@modules/team/exceptions/team.archived.exception';
-import { TeamKindLockedException } from '@modules/team/exceptions/team.kind-locked.exception';
 import { TeamNameTakenException } from '@modules/team/exceptions/team.name-taken.exception';
 import { TeamNotFoundException } from '@modules/team/exceptions/team.not-found.exception';
 import type {
@@ -64,9 +63,6 @@ export class TeamDomain {
         const team = await this.getOneById(id);
         if (team.archivedAt) {
             throw new TeamArchivedException();
-        }
-        if (dto.kind !== undefined && dto.kind !== team.kind) {
-            throw new TeamKindLockedException();
         }
         const event = await this.eventDomain.getOneById(team.eventId);
         if (event.archivedAt) {

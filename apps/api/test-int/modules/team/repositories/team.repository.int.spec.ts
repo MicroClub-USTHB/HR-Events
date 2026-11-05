@@ -1,6 +1,5 @@
 import type { DatabaseService } from '@common/database/services/database.service';
 import { PaginationService } from '@common/pagination/services/pagination.service';
-import { EnumTeamKind } from '@modules/team/enums/team.kind.enum';
 import type { ITeamInsertData } from '@modules/team/interfaces/team.interface';
 import { TeamRepository } from '@modules/team/repositories/team.repository';
 import type { ITestDatabaseService } from '@testint/support/isolation';
@@ -9,14 +8,11 @@ import { withIsolatedDatabase } from '@testint/support/isolation';
 const eventId = 'd3f4b1c5-4e88-4a12-8a58-8e2e04e78a51';
 const otherEventId = 'a7c3d1e2-9f40-4b6a-8b19-5c2e8f0a3d64';
 
-function buildData(
-    overrides: Partial<ITeamInsertData> = {},
-): ITeamInsertData {
+function buildData(overrides: Partial<ITeamInsertData> = {}): ITeamInsertData {
     return {
         eventId,
         name: 'Logistics',
         description: 'Rooms, food, badges',
-        kind: EnumTeamKind.staff,
         ...overrides,
     };
 }
@@ -51,7 +47,6 @@ describe('TeamRepository', () => {
             const created = await repository.create(buildData());
 
             expect(created.id).toHaveLength(36);
-            expect(created.kind).toBe(EnumTeamKind.staff);
             expect(created.archivedAt).toBeNull();
             expect(created.createdAt).toBeInstanceOf(Date);
 
@@ -85,21 +80,6 @@ describe('TeamRepository', () => {
         });
     });
 
-    it('accepts the same name with another kind in the same event', async () => {
-        await withIsolatedDatabase(async database => {
-            const repository = buildRepository(database);
-            const staff = await repository.create(
-                buildData({ kind: EnumTeamKind.staff }),
-            );
-            const participant = await repository.create(
-                buildData({ name: 'Volunteers', kind: EnumTeamKind.participant }),
-            );
-
-            expect(staff.kind).toBe(EnumTeamKind.staff);
-            expect(participant.kind).toBe(EnumTeamKind.participant);
-        });
-    });
-
     it('pages teams of one event ordered by creation date ascending', async () => {
         await withIsolatedDatabase(async database => {
             const repository = buildRepository(database);
@@ -128,29 +108,12 @@ describe('TeamRepository', () => {
                 pagination.offset({ page: 1, pageSize: 10 }),
                 { eventId },
             );
-            expect(page.data.map(team => team.name)).toEqual(['first', 'second']);
+            expect(page.data.map(team => team.name)).toEqual([
+                'first',
+                'second',
+            ]);
             expect(page.total).toBe(2);
             expect(page.page).toBe(1);
-        });
-    });
-
-    it('filters the list by kind when one is given', async () => {
-        await withIsolatedDatabase(async database => {
-            const repository = buildRepository(database);
-            const pagination = new PaginationService();
-            const staff = await repository.create(
-                buildData({ kind: EnumTeamKind.staff }),
-            );
-            await repository.create(
-                buildData({ name: 'Volunteers', kind: EnumTeamKind.participant }),
-            );
-
-            const page = await repository.findWithPaginationOffsetByStaff(
-                pagination.offset({ page: 1, pageSize: 10 }),
-                { eventId, kind: EnumTeamKind.staff },
-            );
-            expect(page.data.map(team => team.id)).toEqual([staff.id]);
-            expect(page.total).toBe(1);
         });
     });
 
@@ -184,9 +147,7 @@ describe('TeamRepository', () => {
             expect(
                 await repository.updateById(created.id, { name: 'renamed' }),
             ).toBeNull();
-            expect(
-                await repository.archiveById(created.id),
-            ).toBeNull();
+            expect(await repository.archiveById(created.id)).toBeNull();
         });
     });
 

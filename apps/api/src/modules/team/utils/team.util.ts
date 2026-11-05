@@ -10,7 +10,6 @@ export class TeamUtil {
             eventId: team.eventId,
             name: team.name,
             description: team.description,
-            kind: team.kind,
             archivedAt: team.archivedAt?.toISOString() ?? null,
         };
     }

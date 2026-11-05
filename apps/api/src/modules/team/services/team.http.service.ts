@@ -26,10 +26,7 @@ export class TeamHttpService {
         const params = this.paginationService.offset(query);
         const { data, ...others } = await this.teamDomain.getListOffsetByStaff(
             params,
-            {
-                eventId: query.eventId,
-                kind: query.kind,
-            },
+            { eventId: query.eventId },
         );
         const teams = data.map(team => this.teamUtil.mapDto(team));
 
