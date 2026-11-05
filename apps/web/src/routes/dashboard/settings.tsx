@@ -5,10 +5,19 @@ import {
   phaseListOptions,
   EventsLoadError,
 } from '@/features/events'
+import {
+  PersonTypesSettings,
+  PersonTypesSkeleton,
+  personTypeListOptions,
+} from '@/features/person-types'
 
 export const Route = createFileRoute('/dashboard/settings')({
-  loader: ({ context }) =>
-    context.queryClient.ensureQueryData(phaseListOptions()),
+  // Both lists load in parallel. The page waits for the phases only: the person types are prefetched,
+  // which never throws, so a failure there stays in its own section (error and retry) and the phases still show.
+  loader: async ({ context }) => {
+    void context.queryClient.prefetchQuery(personTypeListOptions())
+    await context.queryClient.ensureQueryData(phaseListOptions())
+  },
   pendingComponent: SettingsPending,
   errorComponent: SettingsErrorBoundary,
   component: SettingsPage,
@@ -30,6 +39,7 @@ function SettingsPending() {
     <div className="flex flex-col gap-8">
       <h1 className="header-xs sm:header-sm text-foreground">Settings</h1>
       <EventPhasesSkeleton />
+      <PersonTypesSkeleton />
     </div>
   )
 }
@@ -39,6 +49,7 @@ function SettingsPage() {
     <div className="flex flex-col gap-8">
       <h1 className="header-xs sm:header-sm text-foreground">Settings</h1>
       <EventPhasesSettings />
+      <PersonTypesSettings />
     </div>
   )
 }
