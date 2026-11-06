@@ -147,6 +147,20 @@ describe('TeamsPanel', () => {
     )
   })
 
+  it('returns focus to New team when the first create is cancelled', async () => {
+    answerTeams([])
+    await renderPanel()
+
+    const newTeam = await screen.findByRole('button', { name: 'New team' })
+    await userEvent.click(newTeam)
+    const dialog = await screen.findByRole('dialog', { name: 'New team' })
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: 'Cancel' }),
+    )
+
+    await waitFor(() => expect(newTeam).toHaveFocus())
+  })
+
   it('asks for a name before sending anything', async () => {
     await renderPanel()
 
