@@ -37,10 +37,10 @@ const linkNames = () =>
     .filter((name) => name !== null && !/hr event/i.test(name))
 
 describe('AppSidebar', () => {
-  it('shows a check-in volunteer only the check-in area', async () => {
+  it('shows a check-in volunteer check-in and settings, not events', async () => {
     await renderSidebar(['events.checkin'])
 
-    expect(linkNames()).toEqual(['Check-in'])
+    expect(linkNames()).toEqual(['Check-in', 'Settings'])
   })
 
   it('shows HR every area', async () => {
@@ -49,9 +49,9 @@ describe('AppSidebar', () => {
     expect(linkNames()).toEqual(['Events', 'Check-in', 'Settings'])
   })
 
-  it('shows a reviewer events without the settings footer', async () => {
+  it('shows a reviewer events and settings, not check-in', async () => {
     await renderSidebar(['events.review'])
 
-    expect(linkNames()).toEqual(['Events'])
+    expect(linkNames()).toEqual(['Events', 'Settings'])
   })
 })

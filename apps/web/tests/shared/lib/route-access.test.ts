@@ -30,10 +30,10 @@ const dashboardPages = Object.keys(
   .filter((path) => path !== '/dashboard/route' && path !== '/dashboard')
 
 describe('route access', () => {
-  it('lets a check-in volunteer open check-in only', () => {
+  it('lets a check-in volunteer open check-in and read settings', () => {
     expect(canOpen('/dashboard/check-in', volunteer)).toBe(true)
     expect(canOpen('/dashboard/events', volunteer)).toBe(false)
-    expect(canOpen('/dashboard/settings', volunteer)).toBe(false)
+    expect(canOpen('/dashboard/settings', volunteer)).toBe(true)
   })
 
   it('lets HR open every area', () => {
@@ -42,9 +42,10 @@ describe('route access', () => {
     }
   })
 
-  it('lets a reviewer open events but not settings', () => {
+  it('lets a reviewer open events and read settings, not check-in', () => {
     expect(canOpen('/dashboard/events', reviewer)).toBe(true)
-    expect(canOpen('/dashboard/settings', reviewer)).toBe(false)
+    expect(canOpen('/dashboard/settings', reviewer)).toBe(true)
+    expect(canOpen('/dashboard/check-in', reviewer)).toBe(false)
   })
 
   it('applies the area rule to the pages below it', () => {

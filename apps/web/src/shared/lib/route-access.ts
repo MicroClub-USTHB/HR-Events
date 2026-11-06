@@ -11,7 +11,14 @@ export const ROUTE_ACCESS = {
     'events.email.send',
   ],
   '/dashboard/check-in': ['events.checkin', 'events.create'],
-  '/dashboard/settings': ['events.create'],
+  // Every member who opens another area reads the club-wide lists here; only events.create changes them.
+  '/dashboard/settings': [
+    'events.create',
+    'events.responses.read',
+    'events.review',
+    'events.email.send',
+    'events.checkin',
+  ],
 } as const satisfies Record<string, readonly EventPermission[]>
 
 export type DashboardArea = keyof typeof ROUTE_ACCESS

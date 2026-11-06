@@ -6,6 +6,7 @@ import type {
   EventPhaseDto,
   IAuthMeResponse,
   CreateTeamDto,
+  PersonTypeDto,
   ReorderEventPhasesDto,
   TeamDto,
   UpdateEventDto,
@@ -59,6 +60,42 @@ export const secondTeamDto: TeamDto = {
   description: '',
   archivedAt: null,
 }
+
+// The seeded built-in types, one custom type and one archived type (the API lists archived ones too).
+export const staffTypeDto: PersonTypeDto = {
+  id: '1d9e4c2a-6b8f-4a3d-9c1e-2f4a6b8d0e11',
+  name: 'staff',
+  isBuiltin: true,
+  archivedAt: null,
+}
+
+export const participantTypeDto: PersonTypeDto = {
+  id: '2e8f5d3b-7c9a-4b4e-8d2f-3a5b7c9e1f22',
+  name: 'participant',
+  isBuiltin: true,
+  archivedAt: null,
+}
+
+export const juryTypeDto: PersonTypeDto = {
+  id: '3f7a6e4c-8d1b-4c5f-9e3a-4b6c8d1f2a33',
+  name: 'jury',
+  isBuiltin: false,
+  archivedAt: null,
+}
+
+export const archivedTypeDto: PersonTypeDto = {
+  id: '4a6b7f5d-9e2c-4d6a-8f4b-5c7d9e2a3b44',
+  name: 'Volunteer',
+  isBuiltin: false,
+  archivedAt: '2026-11-05T10:00:00.000Z',
+}
+
+export const personTypeDtos = [
+  staffTypeDto,
+  participantTypeDto,
+  juryTypeDto,
+  archivedTypeDto,
+]
 
 export const meDto: IAuthMeResponse = {
   discordId: '123456789012345678',
@@ -215,6 +252,53 @@ export const handlers = [
             ...teamDto,
             id: params.id,
             archivedAt: '2026-11-03T10:00:00.000Z',
+          },
+        },
+        { headers: corsHeaders },
+      ),
+  ),
+  http.get(`${apiUrl}/v1/staff/person-type/list`, () =>
+    HttpResponse.json(
+      {
+        data: personTypeDtos,
+        total: personTypeDtos.length,
+        page: 1,
+        pageSize: 100,
+      },
+      { headers: corsHeaders },
+    ),
+  ),
+  http.post<never, { name: string }>(
+    `${apiUrl}/v1/staff/person-type/create`,
+    async ({ request }) =>
+      HttpResponse.json(
+        {
+          data: {
+            ...juryTypeDto,
+            id: '5b5c8a6e-1f3d-4e7b-9a5c-6d8e1f3b4c55',
+            ...(await request.json()),
+          },
+        },
+        { status: 201, headers: corsHeaders },
+      ),
+  ),
+  http.put<{ id: string }, { name: string }>(
+    `${apiUrl}/v1/staff/person-type/update/:id`,
+    async ({ request, params }) =>
+      HttpResponse.json(
+        { data: { ...juryTypeDto, ...(await request.json()), id: params.id } },
+        { headers: corsHeaders },
+      ),
+  ),
+  http.post<{ id: string }>(
+    `${apiUrl}/v1/staff/person-type/archive/:id`,
+    ({ params }) =>
+      HttpResponse.json(
+        {
+          data: {
+            ...juryTypeDto,
+            id: params.id,
+            archivedAt: '2026-11-05T12:00:00.000Z',
           },
         },
         { headers: corsHeaders },
