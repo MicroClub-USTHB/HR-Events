@@ -1,4 +1,6 @@
 import { Controller, Get, HttpStatus, Post, Put } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+import { ApiSuccessResponse } from '@app/decorators/app.swagger.decorator';
 import {
     Body,
     Param,
@@ -13,6 +15,7 @@ import {
     RequireAnyPermission,
     RequirePermission,
 } from '@modules/auth/decorators/auth.permission.decorator';
+import { TeamSchema } from '@modules/team/dtos/team.dto';
 import type { TeamDto } from '@modules/team/dtos/team.dto';
 import { TeamCreateRequestSchema } from '@modules/team/dtos/request/team.create.request.dto';
 import type { TeamCreateRequestDto } from '@modules/team/dtos/request/team.create.request.dto';
@@ -25,10 +28,12 @@ import type { TeamUpdateRequestDto } from '@modules/team/dtos/request/team.updat
 import { TeamHttpService } from '@modules/team/services/team.http.service';
 
 @Controller({ version: '1', path: '/team' })
+@ApiTags('Teams')
 export class TeamStaffController {
     constructor(private readonly teamHttpService: TeamHttpService) {}
 
     @Get('/list')
+    @ApiSuccessResponse('List event teams', TeamSchema, 200, 'paginated')
     @RequireAnyPermission([...DashboardEventPermissions])
     async list(
         @Query({
@@ -41,6 +46,7 @@ export class TeamStaffController {
     }
 
     @Get('/get/:id')
+    @ApiSuccessResponse('Get a team by ID', TeamSchema, 200)
     @RequireAnyPermission([...DashboardEventPermissions])
     async get(
         @Param({
@@ -53,6 +59,7 @@ export class TeamStaffController {
     }
 
     @Post('/create')
+    @ApiSuccessResponse('Create an event team', TeamSchema, 201)
     @RequirePermission('events.create')
     async create(
         @Body({
@@ -65,6 +72,7 @@ export class TeamStaffController {
     }
 
     @Put('/update/:id')
+    @ApiSuccessResponse('Update an event team', TeamSchema, 200)
     @RequirePermission('events.create')
     async update(
         @Param({
@@ -82,6 +90,7 @@ export class TeamStaffController {
     }
 
     @Post('/archive/:id')
+    @ApiSuccessResponse('Archive an event team', TeamSchema, 201)
     @RequirePermission('events.create')
     async archive(
         @Param({

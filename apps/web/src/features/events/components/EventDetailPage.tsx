@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { Archive, ArrowLeft, Pencil } from 'lucide-react'
-import { useId, useRef, useState } from 'react'
+import { Fragment, useId, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import type { EventPermission } from '@hr-event/contracts'
 import { ConfirmDialog } from '@/shared/components/common/ConfirmDialog'
 import { McAlert } from '@/shared/components/ui/mc-alert'
@@ -26,13 +27,16 @@ import { formatDateTime } from '../lib/date'
 import { toEventError } from '../api/mappers'
 import { useArchiveEvent, useUpdateEvent } from '../api/mutations'
 import { useEvent, usePhases } from '../api/queries'
-import type { EventPhase, EventTab, HrEvent } from '../types'
+import type { EventPhase, EventTab, EventTabPanels, HrEvent } from '../types'
 import { EventDetailSkeleton } from './EventDetailSkeleton'
 import { EventFormDialog } from './EventFormDialog'
 
 // Each tab names the permissions that open it (any one); none means every member who can open the event.
 const TABS: { id: EventTab; label: string; permissions?: EventPermission[] }[] =
-  [{ id: 'overview', label: 'Overview' }]
+  [
+    { id: 'overview', label: 'Overview' },
+    { id: 'teams', label: 'Teams' },
+  ]
 
 // Select values are strings; this one stands for "no phase".
 const NO_PHASE = 'none'
@@ -42,12 +46,15 @@ interface EventDetailPageProps {
   tab: EventTab
   /** The route owns the tab (it lives in the URL); the page only asks for a change. */
   onTabChange: (tab: EventTab) => void
+  /** The screens of the other tabs, built by the route (see EventTabPanels). */
+  panels?: EventTabPanels
 }
 
 export function EventDetailPage({
   eventId,
   tab,
   onTabChange,
+  panels = {},
 }: EventDetailPageProps) {
   const event = useEvent(eventId)
   const phases = usePhases()
@@ -75,8 +82,10 @@ export function EventDetailPage({
   }
 
   const visibleTabs = TABS.filter(
-    ({ permissions: needed }) =>
-      !needed || needed.some((permission) => permissions.includes(permission)),
+    ({ id, permissions: needed }) =>
+      (id === 'overview' || panels[id] !== undefined) &&
+      (!needed ||
+        needed.some((permission) => permissions.includes(permission))),
   )
   // A tab the member cannot use (a shared link, say) falls back to the first one they can.
   const activeTab = visibleTabs.some(({ id }) => id === tab)
@@ -96,6 +105,7 @@ export function EventDetailPage({
       tabs={visibleTabs}
       activeTab={activeTab}
       onTabChange={onTabChange}
+      panels={panels}
     />
   )
 }
@@ -111,6 +121,7 @@ interface EventDetailProps {
   tabs: typeof TABS
   activeTab: EventTab | undefined
   onTabChange: (tab: EventTab) => void
+  panels: EventTabPanels
 }
 
 function EventDetail({
@@ -123,6 +134,7 @@ function EventDetail({
   tabs,
   activeTab,
   onTabChange,
+  panels,
 }: EventDetailProps) {
   const updateEvent = useUpdateEvent()
   const archiveEvent = useArchiveEvent()
@@ -319,14 +331,35 @@ function EventDetail({
         >
           <McTabsList>
             {tabs.map(({ id, label }) => (
-              <McTabsTrigger key={id} value={id} className="min-h-11">
+              <McTabsTrigger key={id} value={id} className="min-h-11 gap-2">
                 {label}
+                {/* The space keeps the accessible name readable: "Teams 3", not "Teams3". */}
+                {id !== 'overview' && panels[id]?.badge && ' '}
+                {id !== 'overview' && panels[id]?.badge?.(event)}
               </McTabsTrigger>
             ))}
           </McTabsList>
           <McTabsPanel value="overview" className="pt-4">
-            <EventOverview event={event} phaseName={phaseName(event.phaseId)} />
+            <EventOverview event={event} phaseName={phaseName(event.phaseId)}>
+              {tabs.map(({ id }) => {
+                const section =
+                  id === 'overview' ? undefined : panels[id]?.overview
+                return section ? (
+                  <Fragment key={id}>
+                    {section(event, () => onTabChange(id))}
+                  </Fragment>
+                ) : null
+              })}
+            </EventOverview>
           </McTabsPanel>
+          {tabs.map(({ id }) => {
+            const panel = id === 'overview' ? undefined : panels[id]
+            return panel ? (
+              <McTabsPanel key={id} value={id} className="pt-4">
+                {panel.render(event)}
+              </McTabsPanel>
+            ) : null
+          })}
         </McTabs>
       )}
 
@@ -363,9 +396,12 @@ function EventDetail({
 function EventOverview({
   event,
   phaseName,
+  children,
 }: {
   event: HrEvent
   phaseName: string
+  /** The other tabs' overview sections (EventTabPanel.overview). */
+  children?: ReactNode
 }) {
   const details = [
     { term: 'Starts', value: formatDateTime(event.startsAt) },
@@ -392,6 +428,7 @@ function EventOverview({
           {event.description || 'No description.'}
         </p>
       </section>
+      {children}
     </div>
   )
 }

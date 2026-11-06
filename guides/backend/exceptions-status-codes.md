@@ -73,7 +73,8 @@ Procedure:
 1. **Reuse before adding**: look for an existing member that already means it; near-synonyms are waste.
 2. Add a member to an existing block: append the next number, create the exception file.
 3. New module: claim the next free hundred (this table is a snapshot; `check:arch` fails on duplicates,
-   non-5-digit values and enums spanning two blocks). Update this table in the same change.
+   non-5-digit values and enums spanning two blocks). Update this table in the same change, and register the enum
+   in `SwaggerStatusCodeEnums` (`src/configs/swagger.config.ts`) so the OpenAPI document lists it.
 4. The number is a client-visible contract. Clients should key on `module` + `statusCodeKey`.
    Removing a member renumbers nothing silently: report it as a breaking change.
 

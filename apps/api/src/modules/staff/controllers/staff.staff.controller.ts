@@ -1,4 +1,6 @@
 import { Controller, Get, HttpStatus, Post, Put } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+import { ApiSuccessResponse } from '@app/decorators/app.swagger.decorator';
 import {
     Body,
     Param,
@@ -13,6 +15,7 @@ import {
     RequireAnyPermission,
     RequirePermission,
 } from '@modules/auth/decorators/auth.permission.decorator';
+import { StaffSchema } from '@modules/staff/dtos/staff.dto';
 import type { StaffDto } from '@modules/staff/dtos/staff.dto';
 import { StaffCreateRequestSchema } from '@modules/staff/dtos/request/staff.create.request.dto';
 import type { StaffCreateRequestDto } from '@modules/staff/dtos/request/staff.create.request.dto';
@@ -25,10 +28,12 @@ import type { StaffUpdateRequestDto } from '@modules/staff/dtos/request/staff.up
 import { StaffHttpService } from '@modules/staff/services/staff.http.service';
 
 @Controller({ version: '1', path: '/staff' })
+@ApiTags('Staff')
 export class StaffStaffController {
     constructor(private readonly staffHttpService: StaffHttpService) {}
 
     @Get('/list')
+    @ApiSuccessResponse('List event staff', StaffSchema, 200, 'paginated')
     @RequireAnyPermission([...DashboardEventPermissions])
     async list(
         @Query({
@@ -41,6 +46,7 @@ export class StaffStaffController {
     }
 
     @Get('/get/:id')
+    @ApiSuccessResponse('Get event staff by ID', StaffSchema, 200)
     @RequireAnyPermission([...DashboardEventPermissions])
     async get(
         @Param({
@@ -53,6 +59,7 @@ export class StaffStaffController {
     }
 
     @Post('/create')
+    @ApiSuccessResponse('Add a staff member to an event', StaffSchema, 201)
     @RequirePermission('events.create')
     async create(
         @Body({
@@ -65,6 +72,7 @@ export class StaffStaffController {
     }
 
     @Put('/update/:id')
+    @ApiSuccessResponse('Update an event staff member', StaffSchema, 200)
     @RequirePermission('events.create')
     async update(
         @Param({
@@ -82,6 +90,7 @@ export class StaffStaffController {
     }
 
     @Post('/archive/:id')
+    @ApiSuccessResponse('Archive an event staff member', StaffSchema, 201)
     @RequirePermission('events.create')
     async archive(
         @Param({

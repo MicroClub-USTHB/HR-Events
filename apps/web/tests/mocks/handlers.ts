@@ -5,8 +5,10 @@ import type {
   EventDto,
   EventPhaseDto,
   IAuthMeResponse,
+  CreateTeamDto,
   PersonTypeDto,
   ReorderEventPhasesDto,
+  TeamDto,
   UpdateEventDto,
   UpdateEventPhaseDto,
 } from '@hr-event/contracts'
@@ -41,6 +43,22 @@ export const secondPhaseDto: EventPhaseDto = {
   id: '9d2c4e1a-7b3f-4c8d-a1e5-3f6b8c0d2e47',
   name: 'Registration',
   position: 2,
+}
+
+export const teamDto: TeamDto = {
+  id: '3f2a6c1e-5b7d-4e9f-8a0b-1c2d3e4f5a61',
+  eventId: eventDto.id,
+  name: 'Team Alpha',
+  description: 'Hackathon, track A',
+  archivedAt: null,
+}
+
+export const secondTeamDto: TeamDto = {
+  id: '7c4e2a9b-1d3f-4b6a-9e8c-5f0a2b4d6c83',
+  eventId: eventDto.id,
+  name: 'Byte Busters',
+  description: '',
+  archivedAt: null,
 }
 
 // The seeded built-in types, one custom type and one archived type (the API lists archived ones too).
@@ -189,6 +207,53 @@ export const handlers = [
     ({ params }) =>
       HttpResponse.json(
         { data: { ...phaseDto, id: params.id } },
+        { headers: corsHeaders },
+      ),
+  ),
+  http.get(`${apiUrl}/v1/staff/team/list`, () =>
+    HttpResponse.json(
+      {
+        data: [teamDto, secondTeamDto],
+        total: 2,
+        page: 1,
+        pageSize: 100,
+      },
+      { headers: corsHeaders },
+    ),
+  ),
+  http.post<never, CreateTeamDto>(
+    `${apiUrl}/v1/staff/team/create`,
+    async ({ request }) =>
+      HttpResponse.json(
+        {
+          data: {
+            ...(await request.json()),
+            id: '5e8d1b3a-9c2f-4a7e-b6d0-2f4a6c8e0b19',
+            archivedAt: null,
+          },
+        },
+        { status: 201, headers: corsHeaders },
+      ),
+  ),
+  http.put<{ id: string }, Partial<TeamDto>>(
+    `${apiUrl}/v1/staff/team/update/:id`,
+    async ({ params, request }) =>
+      HttpResponse.json(
+        { data: { ...teamDto, ...(await request.json()), id: params.id } },
+        { headers: corsHeaders },
+      ),
+  ),
+  http.post<{ id: string }>(
+    `${apiUrl}/v1/staff/team/archive/:id`,
+    ({ params }) =>
+      HttpResponse.json(
+        {
+          data: {
+            ...teamDto,
+            id: params.id,
+            archivedAt: '2026-11-03T10:00:00.000Z',
+          },
+        },
         { headers: corsHeaders },
       ),
   ),
