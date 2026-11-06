@@ -9,7 +9,25 @@ import {
 } from '@modules/auth/constants/auth.constant';
 import { PersonStaffController } from '@modules/person/controllers/person.staff.controller';
 
-const handlers = ['list', 'get', 'create', 'update', 'archive'] as const;
+const handlers = [
+    'listEventPersons',
+    'getEventPerson',
+    'updateEventPerson',
+    'assignTeam',
+    'listPersonTypes',
+    'getPersonType',
+    'createPersonType',
+    'updatePersonType',
+    'archivePersonType',
+] as const;
+const eventPersonWriteHandlers = ['updateEventPerson', 'assignTeam'] as const;
+const eventPersonReadHandlers = ['listEventPersons', 'getEventPerson'] as const;
+const personTypeWriteHandlers = [
+    'createPersonType',
+    'updatePersonType',
+    'archivePersonType',
+] as const;
+const personTypeReadHandlers = ['listPersonTypes', 'getPersonType'] as const;
 
 function pipesOf(handler: (typeof handlers)[number]): PipeTransform[] {
     const args = Reflect.getMetadata(
@@ -46,7 +64,7 @@ describe('PersonStaffController', () => {
         }
     });
 
-    it.each(['create', 'update', 'archive'] as const)(
+    it.each(eventPersonWriteHandlers)(
         'requires events.create on %s',
         handler => {
             expect(
@@ -58,7 +76,31 @@ describe('PersonStaffController', () => {
         },
     );
 
-    it.each(['list', 'get'] as const)(
+    it.each(eventPersonReadHandlers)(
+        'lets any dashboard permission read on %s',
+        handler => {
+            expect(
+                Reflect.getMetadata(
+                    AuthRequireAnyPermissionMetaKey,
+                    PersonStaffController.prototype[handler],
+                ),
+            ).toEqual([...DashboardEventPermissions]);
+        },
+    );
+
+    it.each(personTypeWriteHandlers)(
+        'requires events.create on %s',
+        handler => {
+            expect(
+                Reflect.getMetadata(
+                    AuthRequirePermissionMetaKey,
+                    PersonStaffController.prototype[handler],
+                ),
+            ).toBe('events.create');
+        },
+    );
+
+    it.each(personTypeReadHandlers)(
         'lets any dashboard permission read on %s',
         handler => {
             expect(

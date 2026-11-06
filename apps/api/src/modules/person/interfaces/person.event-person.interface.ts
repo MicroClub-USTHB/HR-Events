@@ -1,0 +1,46 @@
+import type { InferInsertModel, InferSelectModel } from 'drizzle-orm';
+import type { eventPersonTable } from '@modules/person/tables/person.event-person.table';
+import type { IPerson } from '@modules/person/interfaces/person.interface';
+
+export type IEventPerson = InferSelectModel<typeof eventPersonTable>;
+
+export type IEventPersonInsertData = InferInsertModel<typeof eventPersonTable>;
+
+export type IEventPersonUpdateData = Partial<
+    Pick<IEventPerson, 'stageId' | 'teamId'>
+>;
+
+export interface IEventPersonListOptions {
+    eventId: string;
+    workflowId?: string;
+    stageId?: string;
+    teamId?: string;
+    personTypeId?: string;
+    search?: string;
+}
+
+export interface ICreateEventPersonInput {
+    eventId: string;
+    personId: string;
+    typeId: string;
+    workflowId: string;
+    stageId: string;
+    teamId?: string;
+    sourceSubmissionId?: string;
+    addedBy?: string;
+}
+
+export interface IMatchOrCreatePersonInput {
+    name: string;
+    email: string;
+    discordId: string | null;
+    organization: string | null;
+}
+
+export interface IEventPersonSubmitter {
+    discordId: string | null;
+    email: string | null;
+}
+
+export type IEventPersonDetail = IEventPerson &
+    Pick<IPerson, 'name' | 'email' | 'discordId' | 'organization' | 'phone'>;

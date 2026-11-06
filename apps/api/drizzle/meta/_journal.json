@@ -71,6 +71,20 @@
       "when": 1793869262719,
       "tag": "0009_staff-table",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1793888351723,
+      "tag": "0010_persons-and-event-persons",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1793888361396,
+      "tag": "0011_persons-last-fk",
+      "breakpoints": true
     }
   ]
 }

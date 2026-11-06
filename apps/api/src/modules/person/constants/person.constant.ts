@@ -12,3 +12,33 @@ export const PersonBuiltinTypeKey = {
     staff: 'staff',
     participant: 'participant',
 } as const;
+
+/**
+ * Longest person name accepted.
+ * @public
+ */
+export const PersonNameMaxLength = 120;
+
+/**
+ * Longest person email accepted.
+ * @public
+ */
+export const PersonEmailMaxLength = 254;
+
+/**
+ * Longest person organization accepted.
+ * @public
+ */
+export const PersonOrganizationMaxLength = 120;
+
+/**
+ * Longest person phone accepted.
+ * @public
+ */
+export const PersonPhoneMaxLength = 32;
+
+/**
+ * Longest search term accepted on the staff list endpoints.
+ * @public
+ */
+export const PersonSearchMaxLength = 120;
