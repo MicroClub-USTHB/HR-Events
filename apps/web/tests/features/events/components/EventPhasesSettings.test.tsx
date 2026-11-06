@@ -10,11 +10,13 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import type {
   CreateEventPhaseDto,
+  EventPermission,
   ReorderEventPhasesDto,
   UpdateEventPhaseDto,
 } from '@hr-event/contracts'
 import { describe, expect, it } from 'vitest'
 import { EventPhasesSettings } from '@/features/events'
+import { AccessProvider } from '@/shared/components/common/AccessProvider'
 import McSonner from '@/shared/components/ui/mc-sonner'
 import {
   apiUrl,
@@ -24,14 +26,18 @@ import {
 } from '../../../mocks/handlers'
 import { server } from '../../../mocks/server'
 
-async function renderSettings() {
+async function renderSettings(
+  permissions: EventPermission[] = ['events.create'],
+) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   })
   render(
     <QueryClientProvider client={queryClient}>
-      <EventPhasesSettings />
-      <McSonner />
+      <AccessProvider permissions={permissions}>
+        <EventPhasesSettings />
+        <McSonner />
+      </AccessProvider>
     </QueryClientProvider>,
   )
   await screen.findByText(phaseDto.name)
@@ -77,6 +83,14 @@ describe('EventPhasesSettings', () => {
       expect.stringContaining(phaseDto.name),
       expect.stringContaining(secondPhaseDto.name),
     ])
+  })
+
+  it('shows the list read-only without events.create', async () => {
+    await renderSettings(['events.review'])
+
+    expect(screen.getByText(secondPhaseDto.name)).toBeVisible()
+    expect(screen.queryByLabelText('New phase')).not.toBeInTheDocument()
+    expect(screen.queryAllByRole('button')).toEqual([])
   })
 
   it('adds a phase, empties the field and says so', async () => {
@@ -296,7 +310,9 @@ describe('EventPhasesSettings', () => {
     })
     render(
       <QueryClientProvider client={queryClient}>
-        <EventPhasesSettings />
+        <AccessProvider permissions={['events.create']}>
+          <EventPhasesSettings />
+        </AccessProvider>
       </QueryClientProvider>,
     )
 
