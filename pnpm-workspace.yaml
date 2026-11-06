@@ -4,5 +4,4 @@ packages:
 allowBuilds:
   esbuild: true
   lightningcss: true
-  "@swc/core": true
-  "@scarf/scarf": false
+  '@swc/core': true
