@@ -38,8 +38,9 @@ export function TeamsPanel({ eventId, eventArchived }: TeamsPanelProps) {
   const headingRef = useRef<HTMLHeadingElement>(null)
   const archived = useRef(false)
   // The first team replaces the empty state, and with it the button that opened the dialog:
-  // focus then goes to the heading too.
-  const createdFromEmpty = useRef(false)
+  // focus then goes to the heading too. A cancel keeps that button, so focus returns to it.
+  const openedFromEmpty = useRef(false)
+  const created = useRef(false)
 
   function archive(team: Team) {
     archiveTeam.mutate(team.id, {
@@ -52,7 +53,8 @@ export function TeamsPanel({ eventId, eventArchived }: TeamsPanelProps) {
   }
 
   function startCreate() {
-    createdFromEmpty.current = teams.data?.length === 0
+    openedFromEmpty.current = teams.data?.length === 0
+    created.current = false
     setIsCreating(true)
   }
 
@@ -134,9 +136,12 @@ export function TeamsPanel({ eventId, eventArchived }: TeamsPanelProps) {
         open={isCreating}
         onOpenChange={setIsCreating}
         eventId={eventId}
-        onSaved={(team) => toast.success(`“${team.name}” is created.`)}
+        onSaved={(team) => {
+          created.current = true
+          toast.success(`“${team.name}” is created.`)
+        }}
         finalFocus={() =>
-          createdFromEmpty.current ? headingRef.current : true
+          openedFromEmpty.current && created.current ? headingRef.current : true
         }
       />
       <TeamFormDialog
