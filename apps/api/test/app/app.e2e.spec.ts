@@ -3,6 +3,7 @@ import type { INestApplication } from '@nestjs/common';
 import { VersioningType } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
+import { setupSwagger } from '@configs/swagger.config';
 import { EMAIL_SENDER_TOKEN } from '@common/email/interfaces/email.interface';
 import { McidPermissionService } from '@common/mcid/services/mcid.permission.service';
 import { FakeMcidServer } from '@common/mcid/utils/mcid.fake-server.util';
@@ -45,6 +46,7 @@ describe('App (boot, no database connection)', () => {
         }).compile();
         app = moduleRef.createNestApplication();
         app.enableVersioning({ type: VersioningType.URI });
+        setupSwagger(app, 'development');
         await app.init();
     });
 
@@ -71,6 +73,58 @@ describe('App (boot, no database connection)', () => {
 
         expect(response.status).toBe(404);
         expect(response.body.statusCodeKey).toBe('http');
+    });
+
+    it('documents every registered route with its response and auth metadata', async () => {
+        const response = await request(app.getHttpServer())
+            .get('/openapi.json')
+            .expect(200);
+        const paths = response.body.paths as Record<
+            string,
+            Record<
+                string,
+                {
+                    responses: Record<
+                        string,
+                        { content?: Record<string, unknown> }
+                    >;
+                    security?: Array<Record<string, string[]>>;
+                    description?: string;
+                }
+            >
+        >;
+        const operations = Object.values(paths).flatMap(path =>
+            Object.values(path),
+        );
+
+        expect(Object.keys(paths)).toHaveLength(64);
+        expect(paths['/v1/staff/person/list']).toHaveProperty('get');
+        expect(paths['/v1/staff/person/get/{eventPersonId}']).toHaveProperty(
+            'get',
+        );
+        expect(paths['/v1/staff/person/update/{eventPersonId}']).toHaveProperty(
+            'put',
+        );
+        expect(
+            paths['/v1/staff/person/assign-team/{eventPersonId}'],
+        ).toHaveProperty('put');
+        expect(paths['/v1/staff/discord/get/{eventId}']).toHaveProperty('get');
+        expect(paths['/v1/staff/discord-layout/list']).toHaveProperty('get');
+        expect(paths['/v1/public/auth/callback']).toHaveProperty('get');
+        expect(paths['/v1/staff/auth/me'].get.responses['200']).toBeDefined();
+        expect(paths['/v1/staff/auth/me'].get.security).toEqual([
+            { hr_session: [] },
+        ]);
+        expect(paths['/v1/public/auth/login'].get.security).toBeUndefined();
+        expect(paths['/v1/staff/submission/list'].get.description).toContain(
+            'events.responses.read',
+        );
+        expect(
+            paths['/v1/staff/discord/link/{eventId}'].put.responses,
+        ).toHaveProperty('400');
+        expect(operations.every(operation => operation.responses.default)).toBe(
+            true,
+        );
     });
 
     it('refuses /v1/staff/auth/me without a session cookie', async () => {

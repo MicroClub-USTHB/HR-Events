@@ -1,4 +1,6 @@
 import { Controller, Get, HttpStatus, Post, Put } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+import { ApiSuccessResponse } from '@app/decorators/app.swagger.decorator';
 import {
     Body,
     Param,
@@ -13,7 +15,9 @@ import {
     RequireAnyPermission,
     RequirePermission,
 } from '@modules/auth/decorators/auth.permission.decorator';
+import { EventPersonSchema } from '@modules/person/dtos/person.event-person.dto';
 import type { EventPersonDto } from '@modules/person/dtos/person.event-person.dto';
+import { PersonTypeSchema } from '@modules/person/dtos/person.type.dto';
 import type { PersonTypeDto } from '@modules/person/dtos/person.type.dto';
 import { EventPersonAssignTeamRequestSchema } from '@modules/person/dtos/request/person.event-person.assign-team.request.dto';
 import type { EventPersonAssignTeamRequestDto } from '@modules/person/dtos/request/person.event-person.assign-team.request.dto';
@@ -35,6 +39,7 @@ import { PersonHttpService } from '@modules/person/services/person.http.service'
 import { PersonTypeHttpService } from '@modules/person/services/person.type.http.service';
 
 @Controller({ version: '1', path: '/person' })
+@ApiTags('Person types')
 export class PersonStaffController {
     constructor(
         private readonly personHttpService: PersonHttpService,
@@ -42,6 +47,12 @@ export class PersonStaffController {
     ) {}
 
     @Get('/list')
+    @ApiSuccessResponse(
+        'List event persons',
+        EventPersonSchema,
+        200,
+        'paginated',
+    )
     @RequireAnyPermission([...DashboardEventPermissions])
     async listEventPersons(
         @Query({
@@ -54,6 +65,7 @@ export class PersonStaffController {
     }
 
     @Get('/get/:eventPersonId')
+    @ApiSuccessResponse('Get an event person', EventPersonSchema, 200)
     @RequireAnyPermission([...DashboardEventPermissions])
     async getEventPerson(
         @Param({
@@ -66,6 +78,7 @@ export class PersonStaffController {
     }
 
     @Put('/update/:eventPersonId')
+    @ApiSuccessResponse('Update an event person', EventPersonSchema, 200)
     @RequirePermission('events.create')
     async updateEventPerson(
         @Param({
@@ -83,6 +96,11 @@ export class PersonStaffController {
     }
 
     @Put('/assign-team/:eventPersonId')
+    @ApiSuccessResponse(
+        'Assign a team to an event person',
+        EventPersonSchema,
+        200,
+    )
     @RequirePermission('events.create')
     async assignTeam(
         @Param({
@@ -100,6 +118,7 @@ export class PersonStaffController {
     }
 
     @Get('/person-type/list')
+    @ApiSuccessResponse('List person types', PersonTypeSchema, 200, 'paginated')
     @RequireAnyPermission([...DashboardEventPermissions])
     async listPersonTypes(
         @Query({
@@ -112,6 +131,7 @@ export class PersonStaffController {
     }
 
     @Get('/person-type/get/:id')
+    @ApiSuccessResponse('Get a person type by ID', PersonTypeSchema, 200)
     @RequireAnyPermission([...DashboardEventPermissions])
     async getPersonType(
         @Param({
@@ -124,6 +144,7 @@ export class PersonStaffController {
     }
 
     @Post('/person-type/create')
+    @ApiSuccessResponse('Create a person type', PersonTypeSchema, 201)
     @RequirePermission('events.create')
     async createPersonType(
         @Body({
@@ -136,6 +157,7 @@ export class PersonStaffController {
     }
 
     @Put('/person-type/update/:id')
+    @ApiSuccessResponse('Update a person type', PersonTypeSchema, 200)
     @RequirePermission('events.create')
     async updatePersonType(
         @Param({
@@ -153,6 +175,7 @@ export class PersonStaffController {
     }
 
     @Post('/person-type/archive/:id')
+    @ApiSuccessResponse('Archive a person type', PersonTypeSchema, 201)
     @RequirePermission('events.create')
     async archivePersonType(
         @Param({

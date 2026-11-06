@@ -1,4 +1,6 @@
 import { Controller, Get, Post } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+import { ApiSuccessResponse } from '@app/decorators/app.swagger.decorator';
 import {
     Body,
     Param,
@@ -9,6 +11,7 @@ import type {
     IResponseReturn,
 } from '@common/response/interfaces/response.interface';
 import { RequirePermission } from '@modules/auth/decorators/auth.permission.decorator';
+import { SubmissionSchema } from '@modules/submission/dtos/submission.dto';
 import type { SubmissionDto } from '@modules/submission/dtos/submission.dto';
 import { SubmissionCreateRequestSchema } from '@modules/submission/dtos/request/submission.create.request.dto';
 import type { SubmissionCreateRequestDto } from '@modules/submission/dtos/request/submission.create.request.dto';
@@ -19,12 +22,19 @@ import type { SubmissionStaffListRequestDto } from '@modules/submission/dtos/req
 import { SubmissionHttpService } from '@modules/submission/services/submission.http.service';
 
 @Controller({ version: '1', path: '/submission' })
+@ApiTags('Submissions')
 export class SubmissionStaffController {
     constructor(
         private readonly submissionHttpService: SubmissionHttpService,
     ) {}
 
     @Get('/list')
+    @ApiSuccessResponse(
+        'List event submissions',
+        SubmissionSchema,
+        200,
+        'paginated',
+    )
     @RequirePermission('events.responses.read')
     async list(
         @Query({ schema: SubmissionStaffListRequestSchema })
@@ -34,6 +44,7 @@ export class SubmissionStaffController {
     }
 
     @Get('/get/:id')
+    @ApiSuccessResponse('Get a submission by ID', SubmissionSchema, 200)
     @RequirePermission('events.responses.read')
     async get(
         @Param({ schema: SubmissionGetRequestSchema })
@@ -43,6 +54,7 @@ export class SubmissionStaffController {
     }
 
     @Post('/create')
+    @ApiSuccessResponse('Create a submission', SubmissionSchema, 201)
     @RequirePermission('events.create')
     async create(
         @Body({ schema: SubmissionCreateRequestSchema })

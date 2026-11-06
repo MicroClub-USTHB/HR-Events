@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { ConfirmDialog } from '@/features/events/components/ConfirmDialog'
+import { ConfirmDialog } from '@/shared/components/common/ConfirmDialog'
 
 function renderDialog(props: { isPending?: boolean; error?: string } = {}) {
   const onConfirm = vi.fn()
@@ -46,5 +46,13 @@ describe('ConfirmDialog', () => {
 
     expect(screen.getByRole('button', { name: 'Working…' })).toBeDisabled()
     expect(screen.getByText('The server cannot be reached.')).toBeVisible()
+  })
+
+  it('cannot be closed while the action runs', async () => {
+    const { onOpenChange } = renderDialog({ isPending: true })
+
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
+    await userEvent.keyboard('{Escape}')
+    expect(onOpenChange).not.toHaveBeenCalled()
   })
 })

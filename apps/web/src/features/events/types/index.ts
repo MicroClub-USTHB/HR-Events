@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 // UI shape: camelCase, real Dates. The wire shape (EventDto) lives in @hr-event/contracts.
 export interface HrEvent {
   id: string
@@ -47,5 +48,20 @@ export interface EventPhase {
 }
 
 // The tabs of the event detail page, in display order. Later features (forms, responses, ...) each add theirs.
-export const EVENT_TABS = ['overview'] as const
+export const EVENT_TABS = ['overview', 'teams'] as const
 export type EventTab = (typeof EVENT_TABS)[number]
+
+// A tab other than the overview shows another feature's screen. A feature never imports another,
+// so the route builds that screen and hands it to the page; a tab without one is not shown.
+export interface EventTabPanel {
+  /** The tab's screen. */
+  render: (event: HrEvent) => ReactNode
+  /** Shown after the tab's name, such as a count; may render nothing while it loads. */
+  badge?: (event: HrEvent) => ReactNode
+  /** A short section at the end of the overview, such as a summary; `openTab` switches to this tab. */
+  overview?: (event: HrEvent, openTab: () => void) => ReactNode
+}
+
+export type EventTabPanels = Partial<
+  Record<Exclude<EventTab, 'overview'>, EventTabPanel>
+>

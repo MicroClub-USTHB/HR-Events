@@ -1,0 +1,124 @@
+// @vitest-environment node
+import { http, HttpResponse } from 'msw'
+import type { TeamDto } from '@hr-event/contracts'
+import { describe, expect, it } from 'vitest'
+import { teamsService } from '@/features/teams/api/service'
+import { ApiError } from '@/shared/types'
+import {
+  apiUrl,
+  eventDto,
+  secondTeamDto,
+  teamDto,
+} from '../../../mocks/handlers'
+import { server } from '../../../mocks/server'
+
+describe('teamsService', () => {
+  it('lists the teams of one event', async () => {
+    let url: URL | undefined
+    server.use(
+      http.get(`${apiUrl}/v1/staff/team/list`, ({ request }) => {
+        url = new URL(request.url)
+        return HttpResponse.json({
+          data: [teamDto],
+          total: 1,
+          page: 1,
+          pageSize: 100,
+        })
+      }),
+    )
+
+    await expect(teamsService.list(eventDto.id)).resolves.toEqual([teamDto])
+    expect(Object.fromEntries(url?.searchParams ?? [])).toEqual({
+      eventId: eventDto.id,
+      page: '1',
+      pageSize: '100',
+    })
+  })
+
+  it('reads every page when an event has more than one', async () => {
+    const pages: string[] = []
+    const many = (count: number, prefix: string): TeamDto[] =>
+      Array.from({ length: count }, (_, index) => ({
+        ...teamDto,
+        id: `${prefix}-${index}`,
+      }))
+    server.use(
+      http.get(`${apiUrl}/v1/staff/team/list`, ({ request }) => {
+        const page = new URL(request.url).searchParams.get('page') ?? ''
+        pages.push(page)
+        return HttpResponse.json({
+          data: page === '1' ? many(100, 'a') : many(5, 'b'),
+          total: 105,
+          page: Number(page),
+          pageSize: 100,
+        })
+      }),
+    )
+
+    await expect(teamsService.list(eventDto.id)).resolves.toHaveLength(105)
+    expect(pages).toEqual(['1', '2'])
+  })
+
+  it('creates a team and unwraps it', async () => {
+    let body: unknown
+    server.use(
+      http.post(`${apiUrl}/v1/staff/team/create`, async ({ request }) => {
+        body = await request.json()
+        return HttpResponse.json({ data: secondTeamDto }, { status: 201 })
+      }),
+    )
+    const input = {
+      eventId: eventDto.id,
+      name: secondTeamDto.name,
+      description: '',
+    }
+
+    await expect(teamsService.create(input)).resolves.toEqual(secondTeamDto)
+    expect(body).toEqual(input)
+  })
+
+  it('updates a team by id with only the given fields', async () => {
+    let body: unknown
+    server.use(
+      http.put(
+        `${apiUrl}/v1/staff/team/update/${teamDto.id}`,
+        async ({ request }) => {
+          body = await request.json()
+          return HttpResponse.json({
+            data: { ...teamDto, name: 'Food' },
+          })
+        },
+      ),
+    )
+
+    await expect(
+      teamsService.update(teamDto.id, { name: 'Food' }),
+    ).resolves.toMatchObject({ name: 'Food' })
+    expect(body).toEqual({ name: 'Food' })
+  })
+
+  it('archives a team by id', async () => {
+    await expect(teamsService.archive(teamDto.id)).resolves.toMatchObject({
+      id: teamDto.id,
+      archivedAt: '2026-11-03T10:00:00.000Z',
+    })
+  })
+
+  it('turns a refusal into an ApiError with the body', async () => {
+    server.use(
+      http.post(`${apiUrl}/v1/staff/team/create`, () =>
+        HttpResponse.json({ statusCode: 51101 }, { status: 409 }),
+      ),
+    )
+
+    const error: unknown = await teamsService
+      .create({
+        eventId: eventDto.id,
+        name: 'Team Alpha',
+        description: '',
+      })
+      .catch((caught: unknown) => caught)
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error).toMatchObject({ status: 409, body: { statusCode: 51101 } })
+  })
+})

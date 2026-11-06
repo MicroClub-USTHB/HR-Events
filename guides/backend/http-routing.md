@@ -5,10 +5,10 @@
 Controllers are registered by `src/router/http/router.http.<scope>.module.ts` under a prefix in
 `router.module.ts`. URL = `/v<version>/<scope>/<controller path>/<action>`:
 
-| Scope | Prefix | Who | Auth | Pagination |
-| --- | --- | --- | --- | --- |
-| `staff` (built) | `/staff` | HR, reviewers, staff, executives | MCID session + permission (spec F11) | **offset** |
-| `public` (when F4 lands) | `/public` | participants | none: `@AppPublic()` | cursor or none |
+| Scope                    | Prefix    | Who                              | Auth                                 | Pagination     |
+| ------------------------ | --------- | -------------------------------- | ------------------------------------ | -------------- |
+| `staff` (built)          | `/staff`  | HR, reviewers, staff, executives | MCID session + permission (spec F11) | **offset**     |
+| `public` (when F4 lands) | `/public` | participants                     | none: `@AppPublic()`                 | cursor or none |
 
 Examples: `GET /v1/staff/event/list`, `GET /v1/staff/event/get/:id`, `POST /v1/staff/event/create`.
 Action-in-path (`/list`, `/get/:id`, `/create`) mirrors ack. One controller file per scope per module
@@ -26,6 +26,31 @@ Action-in-path (`/list`, `/get/:id`, `/create`) mirrors ack. One controller file
 - Validation decorators from `@common/request/decorators/request.decorator` (see [dto-validation.md](dto-validation.md)).
 - No business rule, no domain, no repository, no `try/catch`, no hand-built pagination.
 - Explicit return type: `Promise<IResponseReturn<XDto>>` or `Promise<IResponsePaginationReturn<XDto>>`.
+
+## OpenAPI documentation
+
+The API uses the approved `@nestjs/swagger` integration. Swagger UI (`/docs`) and the OpenAPI JSON
+(`/openapi.json`) are registered only in development. The document uses the `hr_session` cookie for
+protected operations; the existing permission decorators add the route's required permission(s).
+
+Document each route on its controller method:
+
+- Add `@ApiTags(...)` to the controller.
+- Use `@ApiSuccessResponse(summary, ResponseSchema, status, shape)` with the existing Zod response schema.
+  `shape` is `single` by default, `list` for an unpaginated array, or `paginated` for the standard pagination envelope.
+- Use `@ApiRedirectResponse` or `@ApiNoContentResponse` when the endpoint redirects or has no response body.
+- Keep `@Body`, `@Query`, and `@Param` as the request source of truth. They publish their existing Zod schemas
+  to OpenAPI, including input fields, without a second manually maintained schema.
+- Keep the route's `@RequirePermission` / `@RequireAnyPermission` or `@AppPublic` decorator. Protected routes
+  document the session cookie and permission; public routes remain unauthenticated in the document.
+- Request decorators document their configured validation status (`422` by default, or the route's explicit
+  `400`); permission decorators document `401`, `403`, and MCID-unavailable `503` responses.
+- Every operation includes the standard error envelope as its default response for typed domain errors. Its
+  `statusCode`, `statusCodeKey`, and `module` follow [exceptions and status codes](exceptions-status-codes.md);
+  do not invent route-specific errors or success statuses.
+- The document description lists every `module` / `statusCode` / `statusCodeKey`, generated from the status-code
+  enums registered in `SwaggerStatusCodeEnums` (`src/configs/swagger.config.ts`). A new module's enum goes there;
+  `test/configs/swagger.config.spec.ts` fails when an enum file is missing.
 
 ## HTTP service rules
 

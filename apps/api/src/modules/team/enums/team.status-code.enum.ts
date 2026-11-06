@@ -1,9 +1,5 @@
 /**
- * Status codes raised by the `team` module.
+ * Status codes raised by the `team` module. Defined in `@hr-event/contracts`, which the web reads too.
  * @public
  */
-export enum EnumTeamStatusCodeError {
-    notFound = 51100,
-    nameTaken = 51101,
-    archived = 51102,
-}
+export { EnumTeamStatusCodeError } from '@hr-event/contracts';

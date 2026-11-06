@@ -37,6 +37,65 @@ async function renderPage(permissions: EventPermission[] = ['events.create']) {
 }
 
 describe('EventDetailPage', () => {
+  it('shows only the tabs whose screen the route supplies', async () => {
+    await renderPage()
+
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'Overview',
+    ])
+  })
+
+  it('shows a supplied tab with the event it receives', async () => {
+    const onTabChange = vi.fn()
+    await renderWithRouter(
+      <EventDetailPage
+        eventId={eventDto.id}
+        tab="teams"
+        onTabChange={onTabChange}
+        panels={{
+          teams: {
+            render: (event) => <p>Teams of {event.name}</p>,
+            badge: () => <span>7</span>,
+          },
+        }}
+      />,
+      { permissions: ['events.create'] },
+    )
+
+    expect(await screen.findByText('Teams of Hackathon')).toBeVisible()
+    expect(screen.getByRole('tab', { name: 'Teams 7' })).toBeVisible()
+    await userEvent.click(screen.getByRole('tab', { name: 'Overview' }))
+    expect(onTabChange).toHaveBeenCalledWith('overview')
+  })
+
+  it("adds a tab's overview section, which can open that tab", async () => {
+    const onTabChange = vi.fn()
+    await renderWithRouter(
+      <EventDetailPage
+        eventId={eventDto.id}
+        tab="overview"
+        onTabChange={onTabChange}
+        panels={{
+          teams: {
+            render: () => null,
+            overview: (event, openTab) => (
+              <button type="button" onClick={openTab}>
+                Teams of {event.name}
+              </button>
+            ),
+          },
+        }}
+      />,
+      { permissions: ['events.create'] },
+    )
+
+    const overview = await screen.findByRole('tabpanel')
+    await userEvent.click(
+      within(overview).getByRole('button', { name: 'Teams of Hackathon' }),
+    )
+    expect(onTabChange).toHaveBeenCalledWith('teams')
+  })
+
   it('shows the event and its overview', async () => {
     answerEvent({ ...eventDto, description: '24h hackathon' })
     await renderPage()

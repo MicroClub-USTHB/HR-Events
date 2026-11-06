@@ -1,4 +1,6 @@
 import { Controller, Delete, Get, HttpStatus, Post, Put } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+import { ApiSuccessResponse } from '@app/decorators/app.swagger.decorator';
 import {
     Body,
     Param,
@@ -14,6 +16,10 @@ import type {
     EmailTemplateDto,
     EmailTemplatePreviewDto,
 } from '@modules/email/dtos/email.template.dto';
+import {
+    EmailTemplatePreviewSchema,
+    EmailTemplateSchema,
+} from '@modules/email/dtos/email.template.dto';
 import { EmailTemplateCreateRequestSchema } from '@modules/email/dtos/request/email.template.create.request.dto';
 import type { EmailTemplateCreateRequestDto } from '@modules/email/dtos/request/email.template.create.request.dto';
 import { EmailTemplateGetRequestSchema } from '@modules/email/dtos/request/email.template.get.request.dto';
@@ -27,12 +33,19 @@ import type { EmailTemplateUpdateRequestDto } from '@modules/email/dtos/request/
 import { EmailTemplateHttpService } from '@modules/email/services/email.template.http.service';
 
 @Controller({ version: '1', path: '/email-template' })
+@ApiTags('Email templates')
 export class EmailStaffController {
     constructor(
         private readonly emailTemplateHttpService: EmailTemplateHttpService,
     ) {}
 
     @Get('/list')
+    @ApiSuccessResponse(
+        'List email templates',
+        EmailTemplateSchema,
+        200,
+        'list',
+    )
     @RequireAnyPermission(['events.create', 'events.email.send'])
     async list(
         @Query({
@@ -45,6 +58,7 @@ export class EmailStaffController {
     }
 
     @Get('/get/:id')
+    @ApiSuccessResponse('Get an email template by ID', EmailTemplateSchema, 200)
     @RequireAnyPermission(['events.create', 'events.email.send'])
     async get(
         @Param({
@@ -57,6 +71,7 @@ export class EmailStaffController {
     }
 
     @Post('/create')
+    @ApiSuccessResponse('Create an email template', EmailTemplateSchema, 201)
     @RequirePermission('events.create')
     async create(
         @Body({
@@ -70,6 +85,7 @@ export class EmailStaffController {
     }
 
     @Put('/update/:id')
+    @ApiSuccessResponse('Update an email template', EmailTemplateSchema, 200)
     @RequirePermission('events.create')
     async update(
         @Param({
@@ -88,6 +104,7 @@ export class EmailStaffController {
     }
 
     @Delete('/delete/:id')
+    @ApiSuccessResponse('Delete an email template', EmailTemplateSchema, 200)
     @RequirePermission('events.create')
     async delete(
         @Param({
@@ -100,6 +117,11 @@ export class EmailStaffController {
     }
 
     @Post('/preview')
+    @ApiSuccessResponse(
+        'Preview a rendered email template',
+        EmailTemplatePreviewSchema,
+        201,
+    )
     @RequireAnyPermission(['events.create', 'events.email.send'])
     async preview(
         @Body({
