@@ -60,7 +60,7 @@ export function PersonTypesSettings() {
         className="flex flex-col gap-3"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="person-types" className="header-xs text-foreground">
+          <h2 className="header-xs text-foreground">
             <McCollapsibleTrigger
               ref={triggerRef}
               className="flex min-h-11 items-center gap-2 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring [&[data-panel-open]>svg]:rotate-90"
@@ -69,7 +69,8 @@ export function PersonTypesSettings() {
                 className="size-5 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none"
                 aria-hidden="true"
               />
-              Person types{' '}
+              {/* Its own id, so the section's name stays "Person types" whatever the count. */}
+              <span id="person-types">Person types</span>{' '}
               {types.data !== undefined && (
                 <McBadge variant="secondary">{active.length}</McBadge>
               )}
@@ -108,7 +109,8 @@ export function PersonTypesSettings() {
               </McButton>
             </div>
           ) : (
-            <PersonTypeListSkeleton />
+            // Closed, the section is a heading only, so the list skeleton shows once it is opened.
+            isOpen && <PersonTypeListSkeleton />
           ))}
 
         <McCollapsibleContent className="flex flex-col gap-3">
@@ -116,7 +118,8 @@ export function PersonTypesSettings() {
             The kinds of people an event can involve. Each workflow is built for
             one of them.
           </p>
-          {active.length === 0 ? (
+          {/* Nothing until the list arrives: the skeleton or the error above stands for it. */}
+          {types.data === undefined ? null : active.length === 0 ? (
             // Staff and participant are seeded, so this only shows on a database without the seed.
             <EmptyState
               icon={<UsersRound />}
@@ -195,12 +198,7 @@ function PersonTypeListSkeleton() {
   )
 }
 
-// For the settings route while its loader runs: the section heading, then the list.
+// For the settings route while its loader runs: the section starts closed, so its heading only.
 export function PersonTypesSkeleton() {
-  return (
-    <div className="flex flex-col gap-4">
-      <McSkeleton rectangle height={24} className="w-full max-w-40" />
-      <PersonTypeListSkeleton />
-    </div>
-  )
+  return <McSkeleton rectangle height={44} className="w-full max-w-40" />
 }

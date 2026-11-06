@@ -58,6 +58,10 @@ describe('PersonTypesSettings', () => {
     const toggle = await screen.findByRole('button', { name: 'Person types 3' })
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByText('jury')).not.toBeInTheDocument()
+    // The count is in the button, not in the section's name.
+    expect(
+      screen.getByRole('region', { name: 'Person types' }),
+    ).toBeInTheDocument()
     await userEvent.click(toggle)
     expect(toggle).toHaveAttribute('aria-expanded', 'true')
     expect(await screen.findByText('jury')).toBeVisible()
@@ -129,6 +133,8 @@ describe('PersonTypesSettings', () => {
     expect(
       await screen.findByText('The person types could not be loaded'),
     ).toBeVisible()
+    // Opened, the section does not claim the list is empty.
+    expect(screen.queryByText('No person types yet')).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
     expect(await screen.findByText('jury')).toBeVisible()
   })
