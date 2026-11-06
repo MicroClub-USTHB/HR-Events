@@ -59,7 +59,7 @@ interface TeamFormDialogProps {
   eventId: string
   /** The team to edit; without one the dialog creates a new team. */
   team?: Team
-  /** Called with the saved team once the API accepted it; the dialog then closes. */
+  /** Called with the saved team once the API accepted it; the dialog then closes. Not called when an edit changed nothing. */
   onSaved?: (team: Team) => void
   /** Where focus goes on close (Base UI `finalFocus`); by default back to the button that opened the dialog. */
   finalFocus?: ComponentProps<typeof McDialogContent>['finalFocus']
@@ -83,9 +83,11 @@ export function TeamFormDialog({
         <TeamForm
           eventId={eventId}
           team={team}
-          onSaved={(saved) => {
+          onDone={(saved) => {
             onOpenChange(false)
-            onSaved?.(saved)
+            if (saved) {
+              onSaved?.(saved)
+            }
           }}
         />
       </McDialogContent>
@@ -96,10 +98,11 @@ export function TeamFormDialog({
 interface TeamFormProps {
   eventId: string
   team?: Team
-  onSaved: (team: Team) => void
+  /** Called with the saved team, or with nothing when the edit changed nothing (no request was sent). */
+  onDone: (saved?: Team) => void
 }
 
-function TeamForm({ eventId, team, onSaved }: TeamFormProps) {
+function TeamForm({ eventId, team, onDone }: TeamFormProps) {
   const [values, setValues] = useState<TeamFormValues>(() => ({
     name: team?.name ?? '',
     description: team?.description ?? '',
@@ -136,14 +139,14 @@ function TeamForm({ eventId, team, onSaved }: TeamFormProps) {
     try {
       if (team) {
         const changes = toChanges(team, result.data)
-        // Nothing to send: the team already looks like this.
-        onSaved(
+        // Nothing to send: the team already looks like this, so the dialog just closes.
+        onDone(
           Object.keys(changes).length === 0
-            ? team
+            ? undefined
             : await updateTeam.mutateAsync({ id: team.id, changes }),
         )
       } else {
-        onSaved(await createTeam.mutateAsync({ eventId, ...result.data }))
+        onDone(await createTeam.mutateAsync({ eventId, ...result.data }))
       }
     } catch (error) {
       const { message, fields } = toTeamError(error)
