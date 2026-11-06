@@ -26,12 +26,14 @@ export function TeamsPanel({ eventId, eventArchived }: TeamsPanelProps) {
   // Cosmetic: the API refuses every change without events.create.
   const editable = useCan('events.create') && !eventArchived
   const [isCreating, setIsCreating] = useState(false)
-  // Only ids are kept: the team itself is read from the list, so a dialog always shows its current values,
-  // and closes if the team leaves the list (archived meanwhile).
+  // The edited team is read from the list by id, so the dialog shows its current values and closes if the
+  // team leaves the list (archived meanwhile). The id and the archived team outlive `open`, so a closing
+  // dialog keeps its text during the exit animation.
   const [editingId, setEditingId] = useState<string>()
-  const [archivingId, setArchivingId] = useState<string>()
+  const [isEditOpen, setIsEditOpen] = useState(false)
   const editing = teams.data?.find((team) => team.id === editingId)
-  const archiving = teams.data?.find((team) => team.id === archivingId)
+  const [archiving, setArchiving] = useState<Team>()
+  const [isArchiveOpen, setIsArchiveOpen] = useState(false)
   const archiveTeam = useArchiveTeam()
   const headingId = useId()
   // Archiving removes the row whose button opened the dialog, so focus goes to the heading instead.
@@ -46,7 +48,7 @@ export function TeamsPanel({ eventId, eventArchived }: TeamsPanelProps) {
     archiveTeam.mutate(team.id, {
       onSuccess: () => {
         archived.current = true
-        setArchivingId(undefined)
+        setIsArchiveOpen(false)
         toast.success(`“${team.name}” is archived.`)
       },
     })
@@ -124,10 +126,14 @@ export function TeamsPanel({ eventId, eventArchived }: TeamsPanelProps) {
         <TeamList
           teams={teams.data}
           editable={editable}
-          onEdit={(team) => setEditingId(team.id)}
+          onEdit={(team) => {
+            setEditingId(team.id)
+            setIsEditOpen(true)
+          }}
           onArchive={(team) => {
             archived.current = false
-            setArchivingId(team.id)
+            setArchiving(team)
+            setIsArchiveOpen(true)
           }}
         />
       )}
@@ -145,22 +151,16 @@ export function TeamsPanel({ eventId, eventArchived }: TeamsPanelProps) {
         }
       />
       <TeamFormDialog
-        open={editing !== undefined}
-        onOpenChange={(open) => {
-          if (!open) {
-            setEditingId(undefined)
-          }
-        }}
+        open={isEditOpen && editing !== undefined}
+        onOpenChange={setIsEditOpen}
         eventId={eventId}
         team={editing}
         onSaved={() => toast.success('The changes are saved.')}
       />
       <ConfirmDialog
-        open={archiving !== undefined}
+        open={isArchiveOpen}
         onOpenChange={(open) => {
-          if (!open) {
-            setArchivingId(undefined)
-          }
+          setIsArchiveOpen(open)
           archiveTeam.reset()
         }}
         title={`Archive “${archiving?.name ?? ''}”?`}
