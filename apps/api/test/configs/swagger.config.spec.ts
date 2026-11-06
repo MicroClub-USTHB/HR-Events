@@ -1,3 +1,5 @@
+import { readdirSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import { Controller, Get, Module, Post, VersioningType } from '@nestjs/common';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -10,7 +12,7 @@ import {
     Query,
 } from '@common/request/decorators/request.decorator';
 import { RequirePermission } from '@modules/auth/decorators/auth.permission.decorator';
-import { setupSwagger } from '@configs/swagger.config';
+import { SwaggerStatusCodeEnums, setupSwagger } from '@configs/swagger.config';
 
 @Controller({ version: '1', path: '/fixture' })
 class SwaggerFixtureController {
@@ -97,6 +99,12 @@ describe('setupSwagger', () => {
             title: 'HR Events API',
             version: '1.0.0',
         });
+        expect(document.body.info.description).toContain(
+            '| event | 51000 | notFound |',
+        );
+        expect(document.body.info.description).toContain(
+            '| app | 50001 | unauthorized |',
+        );
         expect(
             document.body.components.securitySchemes.hr_session,
         ).toMatchObject({
@@ -169,4 +177,14 @@ describe('setupSwagger', () => {
             await request(app.getHttpServer()).get('/openapi.json').expect(404);
         },
     );
+
+    it('lists every status-code enum file in the documented status codes', () => {
+        const src = join(import.meta.dirname, '../../src');
+        const modules = readdirSync(src, { recursive: true, encoding: 'utf8' })
+            .filter(file => file.endsWith('.status-code.enum.ts'))
+            .map(file => basename(file, '.status-code.enum.ts'))
+            .sort();
+
+        expect(Object.keys(SwaggerStatusCodeEnums).sort()).toEqual(modules);
+    });
 });

@@ -48,6 +48,9 @@ Document each route on its controller method:
 - Every operation includes the standard error envelope as its default response for typed domain errors. Its
   `statusCode`, `statusCodeKey`, and `module` follow [exceptions and status codes](exceptions-status-codes.md);
   do not invent route-specific errors or success statuses.
+- The document description lists every `module` / `statusCode` / `statusCodeKey`, generated from the status-code
+  enums registered in `SwaggerStatusCodeEnums` (`src/configs/swagger.config.ts`). A new module's enum goes there;
+  `test/configs/swagger.config.spec.ts` fails when an enum file is missing.
 
 ## HTTP service rules
 
