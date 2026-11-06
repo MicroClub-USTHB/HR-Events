@@ -13,7 +13,9 @@ import { McButton } from '@/shared/components/ui/mc-button'
 
 interface ConfirmDialogProps {
   open: boolean
-  onOpenChange: (open: boolean) => void
+  onOpenChange: NonNullable<
+    ComponentProps<typeof McAlertDialog>['onOpenChange']
+  >
   title: string
   /** Names what will be lost, so the member knows what they confirm. */
   description: string
@@ -40,7 +42,15 @@ export function ConfirmDialog({
   finalFocus,
 }: ConfirmDialogProps) {
   return (
-    <McAlertDialog open={open} onOpenChange={onOpenChange}>
+    // No closing while the action runs: the caller's success handling (toast, focus) would be lost.
+    <McAlertDialog
+      open={open}
+      onOpenChange={(...args) => {
+        if (!isPending) {
+          onOpenChange(...args)
+        }
+      }}
+    >
       <McAlertDialogContent finalFocus={finalFocus}>
         <McAlertDialogHeader>
           <McAlertDialogTitle>{title}</McAlertDialogTitle>
@@ -54,7 +64,9 @@ export function ConfirmDialog({
           />
         )}
         <McAlertDialogFooter className="m-0">
-          <McAlertDialogCancel className="min-h-11">Cancel</McAlertDialogCancel>
+          <McAlertDialogCancel disabled={isPending} className="min-h-11">
+            Cancel
+          </McAlertDialogCancel>
           <McButton
             destructive
             disabled={isPending}
