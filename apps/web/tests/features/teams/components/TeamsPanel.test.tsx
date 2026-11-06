@@ -233,6 +233,33 @@ describe('TeamsPanel', () => {
     expect(body).toEqual({ name: 'Team Gamma' })
   })
 
+  it('closes an unchanged edit without a request or a toast', async () => {
+    let called = false
+    server.use(
+      http.put(`${apiUrl}/v1/staff/team/update/:id`, () => {
+        called = true
+        return HttpResponse.json({ data: teamDto }, { headers: corsHeaders })
+      }),
+    )
+    await renderPanel()
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Edit Team Alpha' }),
+    )
+    const dialog = await screen.findByRole('dialog', { name: 'Edit the team' })
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: 'Save changes' }),
+    )
+
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('dialog', { name: 'Edit the team' }),
+      ).not.toBeInTheDocument(),
+    )
+    expect(screen.queryByText('The changes are saved.')).not.toBeInTheDocument()
+    expect(called).toBe(false)
+  })
+
   it('archives a team after a confirmation', async () => {
     let archivedId: string | undefined
     server.use(
