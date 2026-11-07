@@ -16,7 +16,10 @@ import {
 import { EmailStaffController } from '@modules/email/controllers/email.staff.controller';
 import { EventStaffController } from '@modules/event/controllers/event.staff.controller';
 import { FormStaffController } from '@modules/form/controllers/form.staff.controller';
-import { PersonStaffController } from '@modules/person/controllers/person.staff.controller';
+import {
+    PersonStaffController,
+    PersonTypeStaffController,
+} from '@modules/person/controllers/person.staff.controller';
 import { ReviewStaffController } from '@modules/review/controllers/review.staff.controller';
 import { SubmissionStaffController } from '@modules/submission/controllers/submission.staff.controller';
 import { TeamStaffController } from '@modules/team/controllers/team.staff.controller';
@@ -111,6 +114,7 @@ describe('AppAuthGuard', () => {
             EventStaffController,
             TeamStaffController,
             PersonStaffController,
+            PersonTypeStaffController,
             WorkflowStaffController,
             FormStaffController,
             SubmissionStaffController,
@@ -194,6 +198,7 @@ describe('AppAuthGuard', () => {
                 EventStaffController,
                 TeamStaffController,
                 PersonStaffController,
+                PersonTypeStaffController,
                 WorkflowStaffController,
                 FormStaffController,
                 SubmissionStaffController,

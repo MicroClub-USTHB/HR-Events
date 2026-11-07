@@ -41,10 +41,7 @@ import { PersonTypeHttpService } from '@modules/person/services/person.type.http
 @Controller({ version: '1', path: '/person' })
 @ApiTags('Persons')
 export class PersonStaffController {
-    constructor(
-        private readonly personHttpService: PersonHttpService,
-        private readonly personTypeHttpService: PersonTypeHttpService,
-    ) {}
+    constructor(private readonly personHttpService: PersonHttpService) {}
 
     @Get('/list')
     @ApiSuccessResponse(
@@ -116,8 +113,18 @@ export class PersonStaffController {
     ): Promise<IResponseReturn<EventPersonDto>> {
         return this.personHttpService.assignTeam(params, body);
     }
+}
 
-    @Get('/person-type/list')
+// The person-type list keeps its own path (/person-type), as before the persons routes were added:
+// the web's person-type screens call it there.
+@Controller({ version: '1', path: '/person-type' })
+@ApiTags('Person types')
+export class PersonTypeStaffController {
+    constructor(
+        private readonly personTypeHttpService: PersonTypeHttpService,
+    ) {}
+
+    @Get('/list')
     @ApiSuccessResponse('List person types', PersonTypeSchema, 200, 'paginated')
     @RequireAnyPermission([...DashboardEventPermissions])
     async listPersonTypes(
@@ -130,7 +137,7 @@ export class PersonStaffController {
         return this.personTypeHttpService.getListOffsetByStaff(query);
     }
 
-    @Get('/person-type/get/:id')
+    @Get('/get/:id')
     @ApiSuccessResponse('Get a person type by ID', PersonTypeSchema, 200)
     @RequireAnyPermission([...DashboardEventPermissions])
     async getPersonType(
@@ -143,7 +150,7 @@ export class PersonStaffController {
         return this.personTypeHttpService.getOneById(params);
     }
 
-    @Post('/person-type/create')
+    @Post('/create')
     @ApiSuccessResponse('Create a person type', PersonTypeSchema, 201)
     @RequirePermission('events.create')
     async createPersonType(
@@ -156,7 +163,7 @@ export class PersonStaffController {
         return this.personTypeHttpService.create(body);
     }
 
-    @Put('/person-type/update/:id')
+    @Put('/update/:id')
     @ApiSuccessResponse('Update a person type', PersonTypeSchema, 200)
     @RequirePermission('events.create')
     async updatePersonType(
@@ -174,7 +181,7 @@ export class PersonStaffController {
         return this.personTypeHttpService.update(params, body);
     }
 
-    @Post('/person-type/archive/:id')
+    @Post('/archive/:id')
     @ApiSuccessResponse('Archive a person type', PersonTypeSchema, 201)
     @RequirePermission('events.create')
     async archivePersonType(
