@@ -97,8 +97,12 @@ describe('App (boot, no database connection)', () => {
             Object.values(path),
         );
 
-        expect(Object.keys(paths)).toHaveLength(64);
+        expect(Object.keys(paths)).toHaveLength(66);
         expect(paths['/v1/staff/person/list']).toHaveProperty('get');
+        expect(paths['/v1/staff/person/mismatch/list']).toHaveProperty('get');
+        expect(paths['/v1/staff/person/mismatch/resolve/{id}']).toHaveProperty(
+            'put',
+        );
         expect(paths['/v1/staff/person/get/{eventPersonId}']).toHaveProperty(
             'get',
         );

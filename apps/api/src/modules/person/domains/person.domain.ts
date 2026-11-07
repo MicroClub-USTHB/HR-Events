@@ -19,6 +19,7 @@ import { PersonDiscordIdTakenException } from '@modules/person/exceptions/person
 import { PersonEmailTakenException } from '@modules/person/exceptions/person.email-taken.exception';
 import { PersonMemberRequiredException } from '@modules/person/exceptions/person.member-required.exception';
 import { PersonNotFoundException } from '@modules/person/exceptions/person.not-found.exception';
+import { PersonIdentityMismatchDomain } from '@modules/person/domains/person.identity-mismatch.domain';
 import { PersonTypeDomain } from '@modules/person/domains/person.type.domain';
 import type {
     ICreateEventPersonInput,
@@ -48,6 +49,7 @@ export class PersonDomain {
         private readonly teamDomain: TeamDomain,
         private readonly mcidMemberService: McidMemberService,
         private readonly databaseUtil: DatabaseUtil,
+        private readonly personIdentityMismatchDomain: PersonIdentityMismatchDomain,
     ) {}
 
     private normalizeEmail(email: string): string {
@@ -136,6 +138,7 @@ export class PersonDomain {
     private async findMatchingPerson(
         discordId: string | null,
         email: string,
+        context: Pick<IMatchOrCreatePersonInput, 'eventId' | 'source'> = {},
     ): Promise<IPerson | null> {
         const discordPerson = discordId
             ? await this.personRepository.findOneByDiscordId(discordId)
@@ -145,6 +148,12 @@ export class PersonDomain {
             if (emailPerson && emailPerson.id !== discordPerson.id) {
                 const message = `person identity mismatch: Discord ID of person ${discordPerson.id} and email of person ${emailPerson.id} point at two persons`;
                 this.logger.warn(message);
+                await this.personIdentityMismatchDomain.record({
+                    keptPersonId: discordPerson.id,
+                    otherPersonId: emailPerson.id,
+                    eventId: context.eventId ?? null,
+                    source: context.source ?? null,
+                });
             }
 
             return discordPerson;
@@ -177,7 +186,7 @@ export class PersonDomain {
     ): Promise<IPerson> {
         const discordId = input.discordId?.trim() || null;
         const email = this.normalizeEmail(input.email);
-        const matched = await this.findMatchingPerson(discordId, email);
+        const matched = await this.findMatchingPerson(discordId, email, input);
         if (matched) {
             return matched;
         }
@@ -199,7 +208,11 @@ export class PersonDomain {
 
         // A concurrent call (double submit, webhook retry) created the person between the lookup and
         // the insert: match again and reuse them. Still nobody means a real conflict.
-        const concurrent = await this.findMatchingPerson(discordId, email);
+        const concurrent = await this.findMatchingPerson(
+            discordId,
+            email,
+            input,
+        );
         if (concurrent) {
             return concurrent;
         }

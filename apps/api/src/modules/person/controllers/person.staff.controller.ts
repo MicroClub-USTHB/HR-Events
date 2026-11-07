@@ -12,11 +12,24 @@ import type {
 } from '@common/response/interfaces/response.interface';
 import { DashboardEventPermissions } from '@modules/auth/constants/auth.constant';
 import {
+    CurrentDiscordId,
     RequireAnyPermission,
     RequirePermission,
 } from '@modules/auth/decorators/auth.permission.decorator';
 import { EventPersonSchema } from '@modules/person/dtos/person.event-person.dto';
 import type { EventPersonDto } from '@modules/person/dtos/person.event-person.dto';
+import {
+    PersonIdentityMismatchResolvedSchema,
+    PersonIdentityMismatchSchema,
+} from '@modules/person/dtos/person.identity-mismatch.dto';
+import type {
+    PersonIdentityMismatchDto,
+    PersonIdentityMismatchResolvedDto,
+} from '@modules/person/dtos/person.identity-mismatch.dto';
+import { PersonIdentityMismatchGetRequestSchema } from '@modules/person/dtos/request/person.identity-mismatch.get.request.dto';
+import type { PersonIdentityMismatchGetRequestDto } from '@modules/person/dtos/request/person.identity-mismatch.get.request.dto';
+import { PersonIdentityMismatchListRequestSchema } from '@modules/person/dtos/request/person.identity-mismatch.list.request.dto';
+import type { PersonIdentityMismatchListRequestDto } from '@modules/person/dtos/request/person.identity-mismatch.list.request.dto';
 import { PersonTypeSchema } from '@modules/person/dtos/person.type.dto';
 import type { PersonTypeDto } from '@modules/person/dtos/person.type.dto';
 import { EventPersonAssignTeamRequestSchema } from '@modules/person/dtos/request/person.event-person.assign-team.request.dto';
@@ -36,12 +49,16 @@ import type { PersonTypeStaffListRequestDto } from '@modules/person/dtos/request
 import { PersonTypeUpdateRequestSchema } from '@modules/person/dtos/request/person.type.update.request.dto';
 import type { PersonTypeUpdateRequestDto } from '@modules/person/dtos/request/person.type.update.request.dto';
 import { PersonHttpService } from '@modules/person/services/person.http.service';
+import { PersonIdentityMismatchHttpService } from '@modules/person/services/person.identity-mismatch.http.service';
 import { PersonTypeHttpService } from '@modules/person/services/person.type.http.service';
 
 @Controller({ version: '1', path: '/person' })
 @ApiTags('Persons')
 export class PersonStaffController {
-    constructor(private readonly personHttpService: PersonHttpService) {}
+    constructor(
+        private readonly personHttpService: PersonHttpService,
+        private readonly personIdentityMismatchHttpService: PersonIdentityMismatchHttpService,
+    ) {}
 
     @Get('/list')
     @ApiSuccessResponse(
@@ -80,6 +97,51 @@ export class PersonStaffController {
         params: EventPersonGetRequestDto,
     ): Promise<IResponseReturn<EventPersonDto>> {
         return this.personHttpService.getOneById(params);
+    }
+
+    @Get('/mismatch/list')
+    @ApiSuccessResponse(
+        'List identity mismatches of an event',
+        PersonIdentityMismatchSchema,
+        200,
+        'paginated',
+    )
+    @RequireAnyPermission([
+        'events.create',
+        'events.review',
+        'events.responses.read',
+    ])
+    async listMismatches(
+        @Query({
+            schema: PersonIdentityMismatchListRequestSchema,
+            httpStatus: HttpStatus.BAD_REQUEST,
+        })
+        query: PersonIdentityMismatchListRequestDto,
+    ): Promise<IResponsePaginationReturn<PersonIdentityMismatchDto>> {
+        return this.personIdentityMismatchHttpService.getListOffsetByStaff(
+            query,
+        );
+    }
+
+    @Put('/mismatch/resolve/:id')
+    @ApiSuccessResponse(
+        'Mark an identity mismatch resolved',
+        PersonIdentityMismatchResolvedSchema,
+        200,
+    )
+    @RequirePermission('events.create')
+    async resolveMismatch(
+        @Param({
+            schema: PersonIdentityMismatchGetRequestSchema,
+            httpStatus: HttpStatus.BAD_REQUEST,
+        })
+        params: PersonIdentityMismatchGetRequestDto,
+        @CurrentDiscordId() discordId: string,
+    ): Promise<IResponseReturn<PersonIdentityMismatchResolvedDto>> {
+        return this.personIdentityMismatchHttpService.resolve(
+            params,
+            discordId,
+        );
     }
 
     @Put('/update/:eventPersonId')

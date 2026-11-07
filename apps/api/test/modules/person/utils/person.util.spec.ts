@@ -39,6 +39,7 @@ function buildDetail(
         discordId: null,
         organization: null,
         phone: null,
+        hasUnresolvedMismatch: false,
         createdAt: new Date('2026-10-01T00:00:00.000Z'),
         updatedAt: new Date('2026-10-01T00:00:00.000Z'),
         ...overrides,
@@ -96,6 +97,7 @@ describe('PersonUtil', () => {
             discordId: null,
             organization: null,
             phone: null,
+            hasUnresolvedMismatch: false,
         });
     });
 });

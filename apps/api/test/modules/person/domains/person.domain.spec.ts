@@ -32,6 +32,7 @@ import type {
     IPersonUpdateData,
 } from '@modules/person/interfaces/person.interface';
 import type { PersonRepository } from '@modules/person/repositories/person.repository';
+import type { PersonIdentityMismatchDomain } from '@modules/person/domains/person.identity-mismatch.domain';
 import type { EventPersonRepository } from '@modules/person/repositories/person.event-person.repository';
 
 const eventId = 'd3f4b1c5-4e88-4a12-8a58-8e2e04e78a51';
@@ -89,6 +90,7 @@ function buildDetail(
         discordId: null,
         organization: null,
         phone: null,
+        hasUnresolvedMismatch: false,
         ...overrides,
     };
 }
@@ -156,6 +158,7 @@ describe('PersonDomain', () => {
         isUniqueViolation: vi.fn(),
         isForeignKeyViolation: vi.fn(),
     };
+    const personIdentityMismatchDomain = { record: vi.fn() };
     const domain = new PersonDomain(
         personRepository as unknown as PersonRepository,
         eventPersonRepository as unknown as EventPersonRepository,
@@ -164,6 +167,7 @@ describe('PersonDomain', () => {
         teamDomain as unknown as TeamDomain,
         mcidMemberService as unknown as McidMemberService,
         databaseUtil as unknown as DatabaseUtil,
+        personIdentityMismatchDomain as unknown as PersonIdentityMismatchDomain,
     );
     const warnSpy = vi.spyOn(Logger.prototype, 'warn');
 
@@ -219,7 +223,7 @@ describe('PersonDomain', () => {
             expect(personRepository.create).not.toHaveBeenCalled();
         });
 
-        it('logs the Discord ID and email mismatch for HR without merging', async () => {
+        it('records the mismatch with the event and source, and logs ids only', async () => {
             const discordPerson = buildPerson({
                 discordId: '123456789012345678',
             });
@@ -234,8 +238,16 @@ describe('PersonDomain', () => {
                 email: 'other@club.dz',
                 discordId: '123456789012345678',
                 organization: null,
+                eventId,
+                source: 'submission',
             });
 
+            expect(personIdentityMismatchDomain.record).toHaveBeenCalledWith({
+                keptPersonId: discordPerson.id,
+                otherPersonId: emailPerson.id,
+                eventId,
+                source: 'submission',
+            });
             expect(warnSpy).toHaveBeenCalledTimes(1);
             expect(String(warnSpy.mock.calls[0]?.[0])).toContain(
                 discordPerson.id,
@@ -261,6 +273,32 @@ describe('PersonDomain', () => {
             });
 
             expect(warnSpy).not.toHaveBeenCalled();
+            expect(personIdentityMismatchDomain.record).not.toHaveBeenCalled();
+        });
+
+        it('records a null event and source when the caller gives none', async () => {
+            const discordPerson = buildPerson({
+                discordId: '123456789012345678',
+            });
+            const emailPerson = buildPerson({ id: otherPersonId });
+            personRepository.findOneByDiscordId.mockResolvedValue(
+                discordPerson,
+            );
+            personRepository.findOneByEmail.mockResolvedValue(emailPerson);
+
+            await domain.matchOrCreatePerson({
+                name: 'Aya',
+                email: 'other@club.dz',
+                discordId: '123456789012345678',
+                organization: null,
+            });
+
+            expect(personIdentityMismatchDomain.record).toHaveBeenCalledWith({
+                keptPersonId: discordPerson.id,
+                otherPersonId: emailPerson.id,
+                eventId: null,
+                source: null,
+            });
         });
 
         it('reuses the person matched by normalised email', async () => {

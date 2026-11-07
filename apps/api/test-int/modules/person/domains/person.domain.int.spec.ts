@@ -15,6 +15,8 @@ import { EventPersonNotParticipantException } from '@modules/person/exceptions/p
 import { EventPersonTeamEventMismatchException } from '@modules/person/exceptions/person.event-person.team-event-mismatch.exception';
 import { PersonEmailTakenException } from '@modules/person/exceptions/person.email-taken.exception';
 import { EventPersonRepository } from '@modules/person/repositories/person.event-person.repository';
+import { PersonIdentityMismatchDomain } from '@modules/person/domains/person.identity-mismatch.domain';
+import { PersonIdentityMismatchRepository } from '@modules/person/repositories/person.identity-mismatch.repository';
 import { PersonRepository } from '@modules/person/repositories/person.repository';
 import { PersonTypeRepository } from '@modules/person/repositories/person.type.repository';
 import { teamTable } from '@modules/team/tables/team.table';
@@ -77,6 +79,12 @@ function buildDomains(database: ITestDatabaseService): {
         teamDomain,
         mcidMemberService,
         databaseUtil,
+        new PersonIdentityMismatchDomain(
+            new PersonIdentityMismatchRepository(
+                database as DatabaseService,
+                paginationService,
+            ),
+        ),
     );
 
     return { domain };
@@ -200,6 +208,51 @@ describe('PersonDomain', () => {
 
             expect(found.id).toBe(byDiscord.id);
             expect(found.email).toBe('aya@club.dz');
+        });
+    });
+
+    it('records one unresolved mismatch for a Discord ID and email pointing at two persons', async () => {
+        await withIsolatedDatabase(async database => {
+            const { domain } = buildDomains(database);
+            const event = await insertEvent(database);
+            const a = await domain.matchOrCreatePerson({
+                name: 'Aya',
+                email: 'aya@club.dz',
+                discordId,
+                organization: null,
+            });
+            const b = await domain.matchOrCreatePerson({
+                name: 'Aya B',
+                email: 'b@club.dz',
+                discordId: null,
+                organization: null,
+            });
+            const input = {
+                name: 'Aya',
+                email: 'b@club.dz',
+                discordId,
+                organization: null,
+                eventId: event.id,
+                source: 'submission' as const,
+            };
+
+            const first = await domain.matchOrCreatePerson(input);
+            await domain.matchOrCreatePerson(input);
+
+            expect(first.id).toBe(a.id);
+            const list = await new PersonIdentityMismatchRepository(
+                database as DatabaseService,
+                new PaginationService(),
+            ).findWithPaginationOffsetByStaff(
+                new PaginationService().offset({ page: 1, pageSize: 10 }),
+                { eventId: event.id, resolved: false },
+            );
+            expect(list.data).toHaveLength(1);
+            expect(list.data[0]).toMatchObject({
+                keptPersonId: a.id,
+                otherPersonId: b.id,
+                source: 'submission',
+            });
         });
     });
 

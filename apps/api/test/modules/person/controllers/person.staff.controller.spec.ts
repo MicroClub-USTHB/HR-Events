@@ -17,6 +17,8 @@ const handlers = [
     'getEventPerson',
     'updateEventPerson',
     'assignTeam',
+    'listMismatches',
+    'resolveMismatch',
 ] as const;
 const personTypeHandlers = [
     'listPersonTypes',
@@ -25,8 +27,16 @@ const personTypeHandlers = [
     'updatePersonType',
     'archivePersonType',
 ] as const;
-const eventPersonWriteHandlers = ['updateEventPerson', 'assignTeam'] as const;
-const eventPersonReadHandlers = ['listEventPersons', 'getEventPerson'] as const;
+const eventPersonWriteHandlers = [
+    'updateEventPerson',
+    'assignTeam',
+    'resolveMismatch',
+] as const;
+const eventPersonReadHandlers = [
+    'listEventPersons',
+    'getEventPerson',
+    'listMismatches',
+] as const;
 const personTypeWriteHandlers = [
     'createPersonType',
     'updatePersonType',
