@@ -17,6 +17,7 @@ import { McButton } from '@/shared/components/ui/mc-button'
 import { McInput } from '@/shared/components/ui/mc-input'
 import { McSkeleton } from '@/shared/components/ui/mc-skeleton'
 import { toast } from '@/shared/components/ui/mc-sonner'
+import { useCan } from '@/shared/hooks/use-can'
 import { cn } from '@/shared/lib/utils'
 import { toEventError } from '../api/mappers'
 import {
@@ -60,6 +61,8 @@ function moveId(phases: EventPhase[], id: string, index: number): string[] {
 // Move up / Move down buttons, which are the keyboard and screen-reader way.
 export function EventPhasesSettings() {
   const phases = usePhases()
+  // Cosmetic: the API refuses every change without events.create.
+  const editable = useCan('events.create')
 
   return (
     <section className="flex flex-col gap-4" aria-labelledby="event-phases">
@@ -91,8 +94,10 @@ export function EventPhasesSettings() {
         ) : (
           <PhaseListSkeleton />
         )
-      ) : (
+      ) : editable ? (
         <PhaseEditor phases={phases.data} />
+      ) : (
+        <PhaseList phases={phases.data} />
       )}
     </section>
   )
@@ -119,6 +124,40 @@ export function EventPhasesSkeleton() {
       <McSkeleton rectangle height={24} className="w-full max-w-40" />
       <PhaseListSkeleton />
     </div>
+  )
+}
+
+// Read-only, for members without events.create.
+function PhaseList({ phases }: { phases: EventPhase[] }) {
+  if (phases.length === 0) {
+    return (
+      <EmptyState
+        icon={<ListOrdered />}
+        title="No phases yet"
+        description="A member who can create events adds them here."
+      />
+    )
+  }
+  return (
+    <ol className="flex flex-col gap-2">
+      {phases.map((phase, index) => (
+        <li
+          key={phase.id}
+          className="flex min-h-11 items-center gap-2 rounded-lg border border-border bg-card px-3"
+        >
+          {/* The list already gives the position to screen readers. */}
+          <span
+            aria-hidden="true"
+            className="paragraph-sm w-6 shrink-0 text-muted-foreground"
+          >
+            {index + 1}.
+          </span>
+          <span className="paragraph-md min-w-0 break-words text-foreground">
+            {phase.name}
+          </span>
+        </li>
+      ))}
+    </ol>
   )
 }
 
