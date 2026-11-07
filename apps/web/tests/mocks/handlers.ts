@@ -5,11 +5,14 @@ import type {
   EventDto,
   EventPhaseDto,
   IAuthMeResponse,
+  AssignEventPersonTeamDto,
   CreateTeamDto,
+  EventPersonDto,
   PersonTypeDto,
   ReorderEventPhasesDto,
   TeamDto,
   UpdateEventDto,
+  UpdateEventPersonDto,
   UpdateEventPhaseDto,
 } from '@hr-event/contracts'
 
@@ -96,6 +99,43 @@ export const personTypeDtos = [
   juryTypeDto,
   archivedTypeDto,
 ]
+
+// Two event persons of eventDto: a participant in Team Alpha and a staff member without a team.
+export const participantPersonDto: EventPersonDto = {
+  eventPersonId: '8a1c3e5f-2b4d-4f6a-8c0e-1a3c5e7f9b21',
+  personId: '9b2d4f6a-3c5e-4a7b-9d1f-2b4d6f8a0c32',
+  eventId: eventDto.id,
+  typeId: participantTypeDto.id,
+  workflowId: 'a1c3e5f7-4d6b-4b8c-8e2a-3c5e7a9b1d43',
+  stageId: 'b2d4f6a8-5e7c-4c9d-9f3b-4d6f8b0c2e54',
+  teamId: teamDto.id,
+  sourceSubmissionId: null,
+  addedBy: null,
+  name: 'Amina K.',
+  email: 'amina@example.com',
+  discordId: '234567890123456789',
+  organization: null,
+  phone: null,
+}
+
+export const staffPersonDto: EventPersonDto = {
+  eventPersonId: 'c3e5a7b9-6f8d-4d0e-8a4c-5e7a9c1d3f65',
+  personId: 'd4f6b8c0-7a9e-4e1f-9b5d-6f8b0d2e4a76',
+  eventId: eventDto.id,
+  typeId: staffTypeDto.id,
+  workflowId: 'e5a7c9d1-8b0f-4f2a-8c6e-7a9c1e3f5b87',
+  stageId: 'f6b8d0e2-9c1a-4a3b-9d7f-8b0d2f4a6c98',
+  teamId: null,
+  sourceSubmissionId: null,
+  addedBy: '123456789012345678',
+  name: 'Yanis R.',
+  email: 'yanis@example.com',
+  discordId: '345678901234567890',
+  organization: 'Micro Club',
+  phone: '+213 555 00 00 00',
+}
+
+export const eventPersonDtos = [participantPersonDto, staffPersonDto]
 
 export const meDto: IAuthMeResponse = {
   discordId: '123456789012345678',
@@ -299,6 +339,59 @@ export const handlers = [
             ...juryTypeDto,
             id: params.id,
             archivedAt: '2026-11-05T12:00:00.000Z',
+          },
+        },
+        { headers: corsHeaders },
+      ),
+  ),
+  http.get(`${apiUrl}/v1/staff/person/list`, () =>
+    HttpResponse.json(
+      {
+        data: eventPersonDtos,
+        total: eventPersonDtos.length,
+        page: 1,
+        pageSize: 20,
+      },
+      { headers: corsHeaders },
+    ),
+  ),
+  http.get<{ id: string }>(
+    `${apiUrl}/v1/staff/person/get/:id`,
+    ({ params }) => {
+      const found = eventPersonDtos.find(
+        (person) => person.eventPersonId === params.id,
+      )
+      return found
+        ? HttpResponse.json({ data: found }, { headers: corsHeaders })
+        : HttpResponse.json(
+            { statusCode: 51204, message: 'Event person not found' },
+            { status: 404, headers: corsHeaders },
+          )
+    },
+  ),
+  http.put<{ id: string }, UpdateEventPersonDto>(
+    `${apiUrl}/v1/staff/person/update/:id`,
+    async ({ params, request }) =>
+      HttpResponse.json(
+        {
+          data: {
+            ...participantPersonDto,
+            ...(await request.json()),
+            eventPersonId: params.id,
+          },
+        },
+        { headers: corsHeaders },
+      ),
+  ),
+  http.put<{ id: string }, AssignEventPersonTeamDto>(
+    `${apiUrl}/v1/staff/person/assign-team/:id`,
+    async ({ params, request }) =>
+      HttpResponse.json(
+        {
+          data: {
+            ...participantPersonDto,
+            ...(await request.json()),
+            eventPersonId: params.id,
           },
         },
         { headers: corsHeaders },

@@ -35,6 +35,12 @@ import { EventFormDialog } from './EventFormDialog'
 const TABS: { id: EventTab; label: string; permissions?: EventPermission[] }[] =
   [
     { id: 'overview', label: 'Overview' },
+    // Reading people needs one of these (issue #13); events.email.send and events.checkin alone do not.
+    {
+      id: 'people',
+      label: 'People',
+      permissions: ['events.create', 'events.review', 'events.responses.read'],
+    },
     { id: 'teams', label: 'Teams' },
   ]
 

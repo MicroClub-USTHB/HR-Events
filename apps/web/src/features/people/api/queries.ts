@@ -1,0 +1,57 @@
+import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { EventPersonDto } from '@hr-event/contracts'
+import type { PaginatedResponse } from '@/shared/types'
+import type { PeopleFilters } from '../types'
+import { peopleKeys } from './keys'
+import { toEventPerson, toPeopleListParams } from './mappers'
+import { peopleService } from './service'
+
+// The cache holds the wire data; select maps it for each reader. Mutations write wire data too.
+export const peopleListOptions = (eventId: string, filters: PeopleFilters) => {
+  // The same cleaned params name the cache entry and build the request, so the two never disagree.
+  const params = toPeopleListParams(eventId, filters)
+  return queryOptions({
+    queryKey: peopleKeys.list(params),
+    queryFn: () => peopleService.list(params),
+    select: (page) => ({ ...page, data: page.data.map(toEventPerson) }),
+    // The table keeps the previous page on screen while the next one loads, but only within one
+    // event: moving to another event never shows the first event's people.
+    placeholderData: (previous, previousQuery) => {
+      const [, , previousParams] = previousQuery?.queryKey ?? []
+      return previousParams?.eventId === eventId ? previous : undefined
+    },
+  })
+}
+
+export const eventPersonOptions = (eventPersonId: string) =>
+  queryOptions({
+    queryKey: peopleKeys.detail(eventPersonId),
+    queryFn: () => peopleService.get(eventPersonId),
+    select: toEventPerson,
+  })
+
+export const usePeople = (eventId: string, filters: PeopleFilters) =>
+  useQuery(peopleListOptions(eventId, filters))
+
+// The row the drawer was opened from is usually in a cached list already: it is shown at once
+// while the event person is read again.
+export function useEventPerson(eventPersonId: string) {
+  const queryClient = useQueryClient()
+  return useQuery({
+    ...eventPersonOptions(eventPersonId),
+    placeholderData: () => {
+      const lists = queryClient.getQueriesData<
+        PaginatedResponse<EventPersonDto>
+      >({ queryKey: peopleKeys.lists() })
+      for (const [, page] of lists) {
+        const row = page?.data.find(
+          (person) => person.eventPersonId === eventPersonId,
+        )
+        if (row) {
+          return row
+        }
+      }
+      return undefined
+    },
+  })
+}
