@@ -50,7 +50,11 @@ export class PersonStaffController {
         200,
         'paginated',
     )
-    @RequireAnyPermission([...DashboardEventPermissions])
+    @RequireAnyPermission([
+        'events.create',
+        'events.review',
+        'events.responses.read',
+    ])
     async listEventPersons(
         @Query({
             schema: EventPersonListRequestSchema,
@@ -63,7 +67,11 @@ export class PersonStaffController {
 
     @Get('/get/:eventPersonId')
     @ApiSuccessResponse('Get an event person', EventPersonSchema, 200)
-    @RequireAnyPermission([...DashboardEventPermissions])
+    @RequireAnyPermission([
+        'events.create',
+        'events.review',
+        'events.responses.read',
+    ])
     async getEventPerson(
         @Param({
             schema: EventPersonGetRequestSchema,

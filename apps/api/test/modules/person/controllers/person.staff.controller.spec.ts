@@ -94,14 +94,18 @@ describe('PersonStaffController', () => {
     );
 
     it.each(eventPersonReadHandlers)(
-        'lets any dashboard permission read on %s',
+        'lets only create, review or read see persons on %s',
         handler => {
             expect(
                 Reflect.getMetadata(
                     AuthRequireAnyPermissionMetaKey,
                     PersonStaffController.prototype[handler],
                 ),
-            ).toEqual([...DashboardEventPermissions]);
+            ).toEqual([
+                'events.create',
+                'events.review',
+                'events.responses.read',
+            ]);
         },
     );
 });
