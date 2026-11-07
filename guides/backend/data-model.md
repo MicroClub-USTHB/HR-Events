@@ -71,6 +71,12 @@ The platform's own PostgreSQL database, defined with Drizzle in each module's `t
 |                 | source_submission_id | uuid ref    | nullable; `submissions.id`                                                                                               |
 |                 | added_by             | text        | nullable; Discord ID when HR added the person directly                                                                   |
 |                 |                      |             | unique (`event_id`, `person_id`)                                                                                         |
+| `person_identity_mismatches` | kept_person_id | uuid fk | `persons.id`; the person kept (Discord ID match) |
+|                 | other_person_id      | uuid fk     | `persons.id`; the person the email pointed at                                                                            |
+|                 | event_id             | uuid ref    | nullable; `events.id` where it was found                                                                                 |
+|                 | source               | text        | nullable; `submission` or `direct_add`                                                                                   |
+|                 | first_seen_at, last_seen_at | timestamptz | seeing the same unresolved pair again only moves `last_seen_at`                                                   |
+|                 | resolved_at, resolved_by | timestamptz, text | nullable; Discord ID of the HR member; resolved rows are kept. Unique (`kept_person_id`, `other_person_id`) while unresolved |
 
 ### `workflow`
 
