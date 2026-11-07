@@ -20,6 +20,7 @@ export const EventPersonSchema = z.object({
     discordId: z.string().nullable(),
     organization: z.string().nullable(),
     phone: z.string().nullable(),
+    hasUnresolvedMismatch: z.boolean(),
 });
 
 /**

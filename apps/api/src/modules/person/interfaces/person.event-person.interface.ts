@@ -1,5 +1,6 @@
 import type { InferInsertModel, InferSelectModel } from 'drizzle-orm';
 import type { eventPersonTable } from '@modules/person/tables/person.event-person.table';
+import type { PersonMismatchSourceValue } from '@modules/person/constants/person.constant';
 import type { IPerson } from '@modules/person/interfaces/person.interface';
 
 export type IEventPerson = InferSelectModel<typeof eventPersonTable>;
@@ -35,6 +36,9 @@ export interface IMatchOrCreatePersonInput {
     email: string;
     discordId: string | null;
     organization: string | null;
+    // Context of the match, recorded with an identity mismatch when there is one.
+    eventId?: string;
+    source?: PersonMismatchSourceValue;
 }
 
 export interface IEventPersonSubmitter {
@@ -43,4 +47,6 @@ export interface IEventPersonSubmitter {
 }
 
 export type IEventPersonDetail = IEventPerson &
-    Pick<IPerson, 'name' | 'email' | 'discordId' | 'organization' | 'phone'>;
+    Pick<IPerson, 'name' | 'email' | 'discordId' | 'organization' | 'phone'> & {
+        hasUnresolvedMismatch: boolean;
+    };

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, count, eq, ilike, or } from 'drizzle-orm';
+import { and, asc, count, eq, ilike, or, sql } from 'drizzle-orm';
 import { DatabaseService } from '@common/database/services/database.service';
 import type { IDatabaseTransactionClient } from '@common/database/interfaces/database.interface';
 import type { IPaginationOffsetParams } from '@common/pagination/interfaces/pagination.interface';
@@ -15,6 +15,7 @@ import type {
 import type { IEventPersonRepository } from '@modules/person/interfaces/person.event-person.repository.interface';
 import { PersonSearchUtil } from '@modules/person/utils/person.search.util';
 import { eventPersonTable } from '@modules/person/tables/person.event-person.table';
+import { personIdentityMismatchTable } from '@modules/person/tables/person.identity-mismatch.table';
 import { personTable } from '@modules/person/tables/person.table';
 
 @Injectable()
@@ -43,6 +44,7 @@ export class EventPersonRepository implements IEventPersonRepository {
             discordId: personTable.discordId,
             organization: personTable.organization,
             phone: personTable.phone,
+            hasUnresolvedMismatch: sql<boolean>`exists (select 1 from ${personIdentityMismatchTable} where ${personIdentityMismatchTable.resolvedAt} is null and ${personIdentityMismatchTable.eventId} = ${eventPersonTable.eventId} and (${personIdentityMismatchTable.keptPersonId} = ${eventPersonTable.personId} or ${personIdentityMismatchTable.otherPersonId} = ${eventPersonTable.personId}))`,
         };
     }
 
