@@ -21,6 +21,7 @@ import { EventPersonTeamEventMismatchException } from '@modules/person/exception
 import { PersonDiscordIdTakenException } from '@modules/person/exceptions/person.discord-id-taken.exception';
 import { PersonEmailTakenException } from '@modules/person/exceptions/person.email-taken.exception';
 import { PersonMemberRequiredException } from '@modules/person/exceptions/person.member-required.exception';
+import { PersonNotFoundException } from '@modules/person/exceptions/person.not-found.exception';
 import { EventPersonUpdateRequestSchema } from '@modules/person/dtos/request/person.event-person.update.request.dto';
 import type {
     IEventPerson,
@@ -151,7 +152,10 @@ describe('PersonDomain', () => {
     const eventDomain = { getOneById: vi.fn() };
     const teamDomain = { getOneById: vi.fn() };
     const mcidMemberService = { getMember: vi.fn() };
-    const databaseUtil = { isUniqueViolation: vi.fn() };
+    const databaseUtil = {
+        isUniqueViolation: vi.fn(),
+        isForeignKeyViolation: vi.fn(),
+    };
     const domain = new PersonDomain(
         personRepository as unknown as PersonRepository,
         eventPersonRepository as unknown as EventPersonRepository,
@@ -167,6 +171,9 @@ describe('PersonDomain', () => {
         vi.resetAllMocks();
         warnSpy.mockImplementation(() => undefined);
         databaseUtil.isUniqueViolation.mockReturnValue(false);
+        databaseUtil.isForeignKeyViolation.mockReturnValue(false);
+        // An active event unless a test says otherwise.
+        eventDomain.getOneById.mockResolvedValue(buildEvent());
     });
 
     describe('getOneDetailById', () => {
@@ -315,6 +322,29 @@ describe('PersonDomain', () => {
                     organization: null,
                 }),
             ).rejects.toBeInstanceOf(PersonDiscordIdTakenException);
+        });
+
+        it('reuses the person a concurrent call created between the lookup and the insert', async () => {
+            const concurrent = buildPerson({ email: 'nour@club.dz' });
+            personRepository.findOneByDiscordId.mockResolvedValue(null);
+            personRepository.findOneByEmail
+                .mockResolvedValueOnce(null)
+                .mockResolvedValueOnce(concurrent);
+            personRepository.create.mockRejectedValue({
+                code: '23505',
+                constraint: 'persons_email_unique',
+            });
+            databaseUtil.isUniqueViolation.mockReturnValue(true);
+
+            await expect(
+                domain.matchOrCreatePerson({
+                    name: 'Nour',
+                    email: 'nour@club.dz',
+                    discordId: null,
+                    organization: null,
+                }),
+            ).resolves.toBe(concurrent);
+            expect(personRepository.findOneByEmail).toHaveBeenCalledTimes(2);
         });
 
         it('throws PersonEmailTakenException when another unique field is taken', async () => {
@@ -642,6 +672,16 @@ describe('PersonDomain', () => {
             ).rejects.toBeInstanceOf(EventPersonTeamEventMismatchException);
         });
 
+        it('throws PersonNotFoundException when the person does not exist', async () => {
+            personTypeDomain.assertUsable.mockResolvedValue(buildPersonType());
+            eventPersonRepository.create.mockRejectedValue({ code: '23503' });
+            databaseUtil.isForeignKeyViolation.mockReturnValue(true);
+
+            await expect(
+                domain.createEventPerson({ ...validInput }),
+            ).rejects.toBeInstanceOf(PersonNotFoundException);
+        });
+
         it('throws EventPersonAlreadyExistsException on the unique event + person pair', async () => {
             eventDomain.getOneById.mockResolvedValue(buildEvent());
             personTypeDomain.assertUsable.mockResolvedValue(buildPersonType());
@@ -843,6 +883,39 @@ describe('PersonDomain', () => {
             ).rejects.toBeInstanceOf(PersonEmailTakenException);
         });
 
+        it('throws EventArchivedException when the event is archived', async () => {
+            eventPersonRepository.findOneDetailById.mockResolvedValue(
+                buildDetail(),
+            );
+            eventDomain.getOneById.mockResolvedValue(
+                buildEvent({
+                    archivedAt: new Date('2026-11-05T00:00:00.000Z'),
+                }),
+            );
+
+            await expect(
+                domain.updatePerson(
+                    eventPersonId,
+                    updateDtoOf({ name: 'New' }),
+                ),
+            ).rejects.toBeInstanceOf(EventArchivedException);
+            expect(personRepository.updateById).not.toHaveBeenCalled();
+        });
+
+        it('throws PersonNotFoundException, not a 500, when the person is gone', async () => {
+            eventPersonRepository.findOneDetailById.mockResolvedValue(
+                buildDetail(),
+            );
+            personRepository.updateById.mockResolvedValue(null);
+
+            await expect(
+                domain.updatePerson(
+                    eventPersonId,
+                    updateDtoOf({ name: 'New' }),
+                ),
+            ).rejects.toBeInstanceOf(PersonNotFoundException);
+        });
+
         it('wraps an unknown update failure in AppUnknownException', async () => {
             eventPersonRepository.findOneDetailById.mockResolvedValue(
                 buildDetail(),
@@ -880,6 +953,22 @@ describe('PersonDomain', () => {
             });
 
             expect(refreshed.teamId).toBe(teamId);
+        });
+
+        it('throws EventArchivedException when the event is archived', async () => {
+            eventPersonRepository.findOneDetailById.mockResolvedValue(
+                buildDetail(),
+            );
+            eventDomain.getOneById.mockResolvedValue(
+                buildEvent({
+                    archivedAt: new Date('2026-11-05T00:00:00.000Z'),
+                }),
+            );
+
+            await expect(
+                domain.assignTeam(eventPersonId, { teamId: null }),
+            ).rejects.toBeInstanceOf(EventArchivedException);
+            expect(eventPersonRepository.updateById).not.toHaveBeenCalled();
         });
 
         it('throws EventPersonNotParticipantException for a jury event person', async () => {

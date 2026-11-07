@@ -125,6 +125,34 @@ export class PersonDomain {
         }
     }
 
+    private async assertEventNotArchived(eventId: string): Promise<void> {
+        const event = await this.eventDomain.getOneById(eventId);
+        if (event.archivedAt) {
+            throw new EventArchivedException();
+        }
+    }
+
+    // Discord ID first, then the normalised email; two persons are never merged.
+    private async findMatchingPerson(
+        discordId: string | null,
+        email: string,
+    ): Promise<IPerson | null> {
+        const discordPerson = discordId
+            ? await this.personRepository.findOneByDiscordId(discordId)
+            : null;
+        const emailPerson = await this.personRepository.findOneByEmail(email);
+        if (discordPerson) {
+            if (emailPerson && emailPerson.id !== discordPerson.id) {
+                const message = `person identity mismatch: Discord ID of person ${discordPerson.id} and email of person ${emailPerson.id} point at two persons`;
+                this.logger.warn(message);
+            }
+
+            return discordPerson;
+        }
+
+        return emailPerson;
+    }
+
     async getListOffsetByStaff(
         params: IPaginationOffsetParams,
         options: IEventPersonListOptions,
@@ -149,22 +177,12 @@ export class PersonDomain {
     ): Promise<IPerson> {
         const discordId = input.discordId?.trim() || null;
         const email = this.normalizeEmail(input.email);
-        const discordPerson = discordId
-            ? await this.personRepository.findOneByDiscordId(discordId)
-            : null;
-        const emailPerson = await this.personRepository.findOneByEmail(email);
-        if (discordPerson) {
-            if (emailPerson && emailPerson.id !== discordPerson.id) {
-                const message = `person identity mismatch: Discord ID of person ${discordPerson.id} and email of person ${emailPerson.id} point at two persons`;
-                this.logger.warn(message);
-            }
-
-            return discordPerson;
-        }
-        if (emailPerson) {
-            return emailPerson;
+        const matched = await this.findMatchingPerson(discordId, email);
+        if (matched) {
+            return matched;
         }
 
+        let violation: unknown;
         try {
             return await this.personRepository.create({
                 name: input.name.trim(),
@@ -173,12 +191,20 @@ export class PersonDomain {
                 organization: input.organization?.trim() || null,
             });
         } catch (error) {
-            if (this.databaseUtil.isUniqueViolation(error)) {
-                const exception = this.personTakenException(error);
-                throw exception;
+            if (!this.databaseUtil.isUniqueViolation(error)) {
+                throw new AppUnknownException(error);
             }
-            throw new AppUnknownException(error);
+            violation = error;
         }
+
+        // A concurrent call (double submit, webhook retry) created the person between the lookup and
+        // the insert: match again and reuse them. Still nobody means a real conflict.
+        const concurrent = await this.findMatchingPerson(discordId, email);
+        if (concurrent) {
+            return concurrent;
+        }
+
+        throw this.personTakenException(violation);
     }
 
     async findBySubmitter(
@@ -249,6 +275,10 @@ export class PersonDomain {
             if (this.databaseUtil.isUniqueViolation(error)) {
                 throw new EventPersonAlreadyExistsException();
             }
+            // The type was checked above, so the failing reference is the person.
+            if (this.databaseUtil.isForeignKeyViolation(error)) {
+                throw new PersonNotFoundException();
+            }
             throw new AppUnknownException(error);
         }
     }
@@ -279,6 +309,7 @@ export class PersonDomain {
         dto: EventPersonUpdateRequestDto,
     ): Promise<IEventPersonDetail> {
         const detail = await this.getOneDetailById(eventPersonId);
+        await this.assertEventNotArchived(detail.eventId);
         const data: IPersonUpdateData = {
             name: dto.name?.trim(),
         };
@@ -315,20 +346,22 @@ export class PersonDomain {
             }
         }
 
+        let updated: IPerson | null;
         try {
-            const updated = await this.personRepository.updateById(
+            updated = await this.personRepository.updateById(
                 detail.personId,
                 data,
             );
-            if (!updated) {
-                throw new PersonNotFoundException();
-            }
         } catch (error) {
             if (this.databaseUtil.isUniqueViolation(error)) {
                 const exception = this.personTakenException(error);
                 throw exception;
             }
             throw new AppUnknownException(error);
+        }
+        // Outside the try, so the catch above never turns this 404 into a 500.
+        if (!updated) {
+            throw new PersonNotFoundException();
         }
 
         const refreshed =
@@ -345,6 +378,7 @@ export class PersonDomain {
         dto: EventPersonAssignTeamRequestDto,
     ): Promise<IEventPersonDetail> {
         const detail = await this.getOneDetailById(eventPersonId);
+        await this.assertEventNotArchived(detail.eventId);
         if (dto.teamId !== null) {
             await this.assertParticipantType(detail.typeId);
             await this.assertTeamForEvent(dto.teamId, detail.eventId);

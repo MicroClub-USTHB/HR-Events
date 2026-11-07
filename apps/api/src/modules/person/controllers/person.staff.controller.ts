@@ -39,7 +39,7 @@ import { PersonHttpService } from '@modules/person/services/person.http.service'
 import { PersonTypeHttpService } from '@modules/person/services/person.type.http.service';
 
 @Controller({ version: '1', path: '/person' })
-@ApiTags('Person types')
+@ApiTags('Persons')
 export class PersonStaffController {
     constructor(
         private readonly personHttpService: PersonHttpService,
