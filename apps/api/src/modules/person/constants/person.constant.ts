@@ -42,3 +42,19 @@ export const PersonPhoneMaxLength = 32;
  * @public
  */
 export const PersonSearchMaxLength = 120;
+
+/**
+ * Where an identity mismatch was found while matching a person.
+ * @public
+ */
+export const PersonMismatchSource = {
+    submission: 'submission',
+    directAdd: 'direct_add',
+} as const;
+
+/**
+ * Value of a mismatch source.
+ * @public
+ */
+export type PersonMismatchSourceValue =
+    (typeof PersonMismatchSource)[keyof typeof PersonMismatchSource];
