@@ -1,19 +1,23 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { McButton } from '@/shared/components/ui/mc-button'
 
-interface EventsPagerProps {
+interface PagerProps {
   page: number
   pageSize: number
   total: number
+  /** What the list counts, in the singular and the plural (e.g. event, events). */
+  unit: { one: string; other: string }
   onPageChange: (page: number) => void
 }
 
-export function EventsPager({
+// Previous / next for a server-paged list, with the page and the total count.
+export function Pager({
   page,
   pageSize,
   total,
+  unit,
   onPageChange,
-}: EventsPagerProps) {
+}: PagerProps) {
   const pageCount = Math.max(1, Math.ceil(total / pageSize))
 
   return (
@@ -22,7 +26,8 @@ export function EventsPager({
       className="flex flex-wrap items-center justify-between gap-3"
     >
       <p className="paragraph-sm text-muted-foreground" aria-live="polite">
-        Page {page} of {pageCount} · {total} {total === 1 ? 'event' : 'events'}
+        Page {page} of {pageCount} · {total}{' '}
+        {total === 1 ? unit.one : unit.other}
       </p>
       <div className="flex gap-2">
         <McButton

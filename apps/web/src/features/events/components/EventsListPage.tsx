@@ -2,6 +2,7 @@ import { CalendarDays, FileX, Plus, SearchX } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { EmptyState } from '@/shared/components/common/EmptyState'
+import { Pager } from '@/shared/components/common/Pager'
 import { McAlert } from '@/shared/components/ui/mc-alert'
 import { McButton } from '@/shared/components/ui/mc-button'
 import { toast } from '@/shared/components/ui/mc-sonner'
@@ -12,7 +13,6 @@ import { useEvents, usePhases } from '../api/queries'
 import type { EventFilters, HrEvent } from '../types'
 import { EventFormDialog } from './EventFormDialog'
 import { EventsTableSkeleton } from './EventsListSkeleton'
-import { EventsPager } from './EventsPager'
 import { EventsTable } from './EventsTable'
 import { EventsToolbar } from './EventsToolbar'
 import type { EventFiltersChange } from './EventsToolbar'
@@ -180,10 +180,11 @@ export function EventsListPage({
             phases={phases.data}
             phasesFailed={phases.isError}
           />
-          <EventsPager
+          <Pager
             page={events.data.page}
             pageSize={events.data.pageSize}
             total={events.data.total}
+            unit={{ one: 'event', other: 'events' }}
             onPageChange={(page) => onFiltersChange({ ...filters, page })}
           />
         </div>
