@@ -2,6 +2,7 @@ import { Search, X } from 'lucide-react'
 import { useId } from 'react'
 import type { FormEvent } from 'react'
 import { McButton } from '@/shared/components/ui/mc-button'
+import { McCard } from '@/shared/components/ui/mc-card'
 import { McInput } from '@/shared/components/ui/mc-input'
 import {
   McSelect,
@@ -63,7 +64,7 @@ export function EventsToolbar({
 
   return (
     // One line only on wide screens: from md the sidebar leaves too little room for search and both filters.
-    <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
+    <McCard className="gap-3 p-3 lg:flex-row lg:items-end">
       <search className="min-w-0 flex-1">
         <form onSubmit={submitSearch} className="flex items-end gap-2">
           <McInput
@@ -164,6 +165,6 @@ export function EventsToolbar({
           </McSelect>
         </div>
       </div>
-    </div>
+    </McCard>
   )
 }

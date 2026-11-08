@@ -1,4 +1,6 @@
 import { createFileRoute, useRouter } from '@tanstack/react-router'
+import { PageHeader } from '@/shared/components/common/PageHeader'
+import { McCard } from '@/shared/components/ui/mc-card'
 import {
   EventPhasesSettings,
   EventPhasesSkeleton,
@@ -34,22 +36,40 @@ function SettingsErrorBoundary({ error }: { error: unknown }) {
   )
 }
 
+function SettingsHeader() {
+  return (
+    <PageHeader
+      eyebrow="Manage"
+      title="Settings"
+      description="The lists every event shares: phases and person types."
+    />
+  )
+}
+
 function SettingsPending() {
   return (
-    <div className="flex flex-col gap-8">
-      <h1 className="header-xs sm:header-sm text-foreground">Settings</h1>
-      <EventPhasesSkeleton />
-      <PersonTypesSkeleton />
+    <div className="flex flex-col gap-6">
+      <SettingsHeader />
+      <McCard>
+        <EventPhasesSkeleton />
+      </McCard>
+      <McCard>
+        <PersonTypesSkeleton />
+      </McCard>
     </div>
   )
 }
 
 function SettingsPage() {
   return (
-    <div className="flex flex-col gap-8">
-      <h1 className="header-xs sm:header-sm text-foreground">Settings</h1>
-      <EventPhasesSettings />
-      <PersonTypesSettings />
+    <div className="flex flex-col gap-6">
+      <SettingsHeader />
+      <McCard>
+        <EventPhasesSettings />
+      </McCard>
+      <McCard>
+        <PersonTypesSettings />
+      </McCard>
     </div>
   )
 }

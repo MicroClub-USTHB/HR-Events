@@ -35,7 +35,10 @@ export function DataTable<TData extends RowData>({
           {table.getHeaderGroups().map((group) => (
             <tr key={group.id}>
               {group.headers.map((header) => (
-                <th key={header.id} className="px-4 py-2 font-medium">
+                <th
+                  key={header.id}
+                  className="paragraph-xs px-4 py-2 font-semibold tracking-wider uppercase"
+                >
                   {header.isPlaceholder ? null : (
                     <table.FlexRender header={header} />
                   )}
@@ -46,7 +49,10 @@ export function DataTable<TData extends RowData>({
         </thead>
         <tbody>
           {table.getRowModel().rows.map((row) => (
-            <tr key={row.id} className="border-t border-border">
+            <tr
+              key={row.id}
+              className="border-t border-border transition-colors duration-75 hover:bg-primary/5"
+            >
               {row.getAllCells().map((cell) => (
                 <td key={cell.id} className="px-4 py-2">
                   <table.FlexRender cell={cell} />
