@@ -82,8 +82,8 @@ describe('PersonIdentityMismatchRepository (integration)', () => {
                 source: 'submission' as const,
             };
 
-            const first = await mismatches.record(input);
-            const second = await mismatches.record(input);
+            const first = (await mismatches.record(input))!;
+            const second = (await mismatches.record(input))!;
 
             expect(second.id).toBe(first.id);
             expect(second.firstSeenAt).toEqual(first.firstSeenAt);
@@ -140,10 +140,18 @@ describe('PersonIdentityMismatchRepository (integration)', () => {
                 eventId,
                 source: null,
             };
-            const created = await mismatches.record(input);
+            const created = (await mismatches.record(input))!;
 
-            const resolved = await mismatches.resolveById(created.id, '4123');
-            const again = await mismatches.resolveById(created.id, '4123');
+            const resolved = await mismatches.resolveById(
+                created.id,
+                '4123',
+                false,
+            );
+            const again = await mismatches.resolveById(
+                created.id,
+                '4123',
+                true,
+            );
 
             expect(resolved?.resolvedBy).toBe('4123');
             expect(resolved?.resolvedAt).toBeInstanceOf(Date);
@@ -160,7 +168,7 @@ describe('PersonIdentityMismatchRepository (integration)', () => {
             expect(done.data).toHaveLength(1);
 
             const reopened = await mismatches.record(input);
-            expect(reopened.id).not.toBe(created.id);
+            expect(reopened?.id).not.toBe(created.id);
         });
     });
 
@@ -184,7 +192,7 @@ describe('PersonIdentityMismatchRepository (integration)', () => {
                     ?.hasUnresolvedMismatch,
             ).toBe(true);
 
-            await mismatches.resolveById(created.id, '4123');
+            await mismatches.resolveById(created!.id, '4123', false);
             expect(
                 (await eventPersons.findOneDetailById(keptLink.id))
                     ?.hasUnresolvedMismatch,
@@ -248,6 +256,38 @@ describe('PersonIdentityMismatchRepository (integration)', () => {
                 { eventId: unrelated[0]!.id, resolved: false },
             );
             expect(none.data).toHaveLength(0);
+        });
+    });
+
+    it('never records a dismissed pair again', async () => {
+        await withIsolatedDatabase(async database => {
+            const { mismatches, eventId, kept, other } = await seed(database);
+            const input = {
+                keptPersonId: kept.id,
+                otherPersonId: other.id,
+                eventId,
+                source: null,
+            };
+            const created = (await mismatches.record(input))!;
+
+            const dismissed = await mismatches.resolveById(
+                created.id,
+                '4123',
+                true,
+            );
+
+            expect(dismissed?.dismissed).toBe(true);
+            expect(await mismatches.record(input)).toBeNull();
+            const open = await mismatches.findWithPaginationOffsetByStaff(
+                firstPage,
+                { eventId, resolved: false },
+            );
+            const done = await mismatches.findWithPaginationOffsetByStaff(
+                firstPage,
+                { eventId, resolved: true },
+            );
+            expect(open.data).toHaveLength(0);
+            expect(done.data).toHaveLength(1);
         });
     });
 });

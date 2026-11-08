@@ -23,6 +23,7 @@ const row: IPersonIdentityMismatch = {
     lastSeenAt: seen,
     resolvedAt: null,
     resolvedBy: null,
+    dismissed: false,
 };
 const person = (personId: string, email: string) => ({
     personId,
@@ -75,6 +76,7 @@ describe('PersonIdentityMismatchHttpService', () => {
             lastSeenAt: seen.toISOString(),
             resolvedAt: null,
             resolvedBy: null,
+            dismissed: false,
             keptPerson: detail.keptPerson,
             otherPerson: detail.otherPerson,
         });
@@ -99,8 +101,27 @@ describe('PersonIdentityMismatchHttpService', () => {
                 eventId,
                 resolvedAt: resolvedAt.toISOString(),
                 resolvedBy: '412345678901234567',
+                dismissed: false,
             },
         });
         expect(domain.resolve).toHaveBeenCalledWith(id, '412345678901234567');
+    });
+
+    it('dismisses through the domain resolve', async () => {
+        domain.resolve.mockResolvedValue({
+            ...row,
+            resolvedAt: seen,
+            resolvedBy: '412345678901234567',
+            dismissed: true,
+        });
+
+        const result = await service.dismiss({ id }, '412345678901234567');
+
+        expect(result.data.dismissed).toBe(true);
+        expect(domain.resolve).toHaveBeenCalledWith(
+            id,
+            '412345678901234567',
+            true,
+        );
     });
 });

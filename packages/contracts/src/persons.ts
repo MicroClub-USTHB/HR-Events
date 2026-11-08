@@ -66,6 +66,8 @@ export interface PersonMismatchDto {
   lastSeenAt: string
   resolvedAt: string | null
   resolvedBy: string | null
+  // true when HR decided the two are different people; the pair is never recorded again
+  dismissed: boolean
   keptPerson: PersonMismatchPersonDto
   otherPerson: PersonMismatchPersonDto
 }
@@ -77,4 +79,5 @@ export interface ResolvedPersonMismatchDto {
   eventId: string | null
   resolvedAt: string
   resolvedBy: string
+  dismissed: boolean
 }

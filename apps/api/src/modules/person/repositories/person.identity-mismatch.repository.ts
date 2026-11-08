@@ -23,8 +23,32 @@ export class PersonIdentityMismatchRepository implements IPersonIdentityMismatch
         private readonly paginationService: PaginationService,
     ) {}
 
-    // One row per unresolved pair: seeing it again only moves last_seen_at.
-    async record(data: IRecordMismatchInput): Promise<IPersonIdentityMismatch> {
+    // One row per unresolved pair: seeing it again only moves last_seen_at. A dismissed pair is never
+    // recorded again (null).
+    async record(
+        data: IRecordMismatchInput,
+    ): Promise<IPersonIdentityMismatch | null> {
+        const dismissed = await this.databaseService.client
+            .select({ id: personIdentityMismatchTable.id })
+            .from(personIdentityMismatchTable)
+            .where(
+                and(
+                    eq(
+                        personIdentityMismatchTable.keptPersonId,
+                        data.keptPersonId,
+                    ),
+                    eq(
+                        personIdentityMismatchTable.otherPersonId,
+                        data.otherPersonId,
+                    ),
+                    eq(personIdentityMismatchTable.dismissed, true),
+                ),
+            )
+            .limit(1);
+        if (dismissed.length > 0) {
+            return null;
+        }
+
         const rows = await this.databaseService.client
             .insert(personIdentityMismatchTable)
             .values(data)
@@ -38,7 +62,7 @@ export class PersonIdentityMismatchRepository implements IPersonIdentityMismatch
             })
             .returning();
 
-        return rows[0];
+        return rows[0] ?? null;
     }
 
     async findWithPaginationOffsetByStaff(
@@ -144,10 +168,11 @@ export class PersonIdentityMismatchRepository implements IPersonIdentityMismatch
     async resolveById(
         id: string,
         resolvedBy: string,
+        dismissed: boolean,
     ): Promise<IPersonIdentityMismatch | null> {
         const rows = await this.databaseService.client
             .update(personIdentityMismatchTable)
-            .set({ resolvedAt: new Date(), resolvedBy })
+            .set({ resolvedAt: new Date(), resolvedBy, dismissed })
             .where(
                 and(
                     eq(personIdentityMismatchTable.id, id),

@@ -8,7 +8,7 @@ import type {
 } from '@modules/person/interfaces/person.identity-mismatch.interface';
 
 export interface IPersonIdentityMismatchRepository {
-    record(data: IRecordMismatchInput): Promise<IPersonIdentityMismatch>;
+    record(data: IRecordMismatchInput): Promise<IPersonIdentityMismatch | null>;
     findWithPaginationOffsetByStaff(
         params: IPaginationOffsetParams,
         options: IMismatchListOptions,
@@ -17,5 +17,6 @@ export interface IPersonIdentityMismatchRepository {
     resolveById(
         id: string,
         resolvedBy: string,
+        dismissed: boolean,
     ): Promise<IPersonIdentityMismatch | null>;
 }
