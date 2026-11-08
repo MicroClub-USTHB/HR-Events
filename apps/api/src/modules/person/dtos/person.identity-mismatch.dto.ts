@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PersonMismatchSource } from '@modules/person/constants/person.constant';
 
 const MismatchPersonSchema = z.object({
     personId: z.uuid(),
@@ -16,7 +17,7 @@ const MismatchPersonSchema = z.object({
 export const PersonIdentityMismatchSchema = z.object({
     id: z.uuid(),
     eventId: z.uuid().nullable(),
-    source: z.enum(['submission', 'direct_add']).nullable(),
+    source: z.enum(PersonMismatchSource).nullable(),
     firstSeenAt: z.iso.datetime(),
     lastSeenAt: z.iso.datetime(),
     resolvedAt: z.iso.datetime().nullable(),
