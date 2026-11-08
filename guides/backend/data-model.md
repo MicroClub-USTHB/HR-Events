@@ -77,6 +77,7 @@ The platform's own PostgreSQL database, defined with Drizzle in each module's `t
 |                 | source               | text        | nullable; `submission` or `direct_add`                                                                                   |
 |                 | first_seen_at, last_seen_at | timestamptz | seeing the same unresolved pair again only moves `last_seen_at`                                                   |
 |                 | resolved_at, resolved_by | timestamptz, text | nullable; Discord ID of the HR member; resolved rows are kept. Unique (`kept_person_id`, `other_person_id`) while unresolved |
+|                 | dismissed            | boolean     | default false; HR decided the two are different people: the pair (`kept_person_id`, `other_person_id`) is never recorded again |
 
 ### `workflow`
 

@@ -23,6 +23,7 @@ function buildMismatch(
         lastSeenAt: new Date('2026-11-08T09:00:00.000Z'),
         resolvedAt: null,
         resolvedBy: null,
+        dismissed: false,
         ...overrides,
     };
 }
@@ -92,6 +93,25 @@ describe('PersonIdentityMismatchDomain', () => {
             expect(repository.resolveById).toHaveBeenCalledWith(
                 id,
                 '412345678901234567',
+                false,
+            );
+        });
+
+        it('dismisses through the same conditional update', async () => {
+            const dismissed = buildMismatch({
+                resolvedAt: new Date('2026-11-08T10:00:00.000Z'),
+                resolvedBy: '412345678901234567',
+                dismissed: true,
+            });
+            repository.resolveById.mockResolvedValue(dismissed);
+
+            await expect(
+                domain.resolve(id, '412345678901234567', true),
+            ).resolves.toBe(dismissed);
+            expect(repository.resolveById).toHaveBeenCalledWith(
+                id,
+                '412345678901234567',
+                true,
             );
         });
 

@@ -56,6 +56,7 @@ export class PersonUtil {
             lastSeenAt: mismatch.lastSeenAt.toISOString(),
             resolvedAt: mismatch.resolvedAt?.toISOString() ?? null,
             resolvedBy: mismatch.resolvedBy,
+            dismissed: mismatch.dismissed,
             keptPerson: mismatch.keptPerson,
             otherPerson: mismatch.otherPerson,
         };
@@ -72,6 +73,7 @@ export class PersonUtil {
             eventId: mismatch.eventId,
             resolvedAt: (mismatch.resolvedAt as Date).toISOString(),
             resolvedBy: mismatch.resolvedBy as string,
+            dismissed: mismatch.dismissed,
         };
     }
 }

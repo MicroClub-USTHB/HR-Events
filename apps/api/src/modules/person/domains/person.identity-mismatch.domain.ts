@@ -40,14 +40,17 @@ export class PersonIdentityMismatchDomain {
         );
     }
 
+    // dismissed: HR decided the two are different people, so the pair is never recorded again.
     async resolve(
         id: string,
         resolvedBy: string,
+        dismissed = false,
     ): Promise<IPersonIdentityMismatch> {
         const resolved =
             await this.personIdentityMismatchRepository.resolveById(
                 id,
                 resolvedBy,
+                dismissed,
             );
         if (resolved) {
             return resolved;

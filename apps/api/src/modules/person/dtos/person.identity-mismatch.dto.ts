@@ -22,6 +22,7 @@ export const PersonIdentityMismatchSchema = z.object({
     lastSeenAt: z.iso.datetime(),
     resolvedAt: z.iso.datetime().nullable(),
     resolvedBy: z.string().nullable(),
+    dismissed: z.boolean(),
     keptPerson: MismatchPersonSchema,
     otherPerson: MismatchPersonSchema,
 });
@@ -45,6 +46,7 @@ export const PersonIdentityMismatchResolvedSchema = z.object({
     eventId: z.uuid().nullable(),
     resolvedAt: z.iso.datetime(),
     resolvedBy: z.string(),
+    dismissed: z.boolean(),
 });
 
 /**

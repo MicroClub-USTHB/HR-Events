@@ -144,6 +144,27 @@ export class PersonStaffController {
         );
     }
 
+    @Put('/mismatch/dismiss/:id')
+    @ApiSuccessResponse(
+        'Dismiss an identity mismatch: the two are different people',
+        PersonIdentityMismatchResolvedSchema,
+        200,
+    )
+    @RequirePermission('events.create')
+    async dismissMismatch(
+        @Param({
+            schema: PersonIdentityMismatchGetRequestSchema,
+            httpStatus: HttpStatus.BAD_REQUEST,
+        })
+        params: PersonIdentityMismatchGetRequestDto,
+        @CurrentDiscordId() discordId: string,
+    ): Promise<IResponseReturn<PersonIdentityMismatchResolvedDto>> {
+        return this.personIdentityMismatchHttpService.dismiss(
+            params,
+            discordId,
+        );
+    }
+
     @Put('/update/:eventPersonId')
     @ApiSuccessResponse('Update an event person', EventPersonSchema, 200)
     @RequirePermission('events.create')

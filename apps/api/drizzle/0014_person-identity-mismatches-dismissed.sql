@@ -1,0 +1,1 @@
+ALTER TABLE "person_identity_mismatches" ADD COLUMN "dismissed" boolean DEFAULT false NOT NULL;

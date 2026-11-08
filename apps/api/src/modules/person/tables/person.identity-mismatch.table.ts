@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+    boolean,
     pgTable,
     text,
     timestamp,
@@ -25,6 +26,8 @@ export const personIdentityMismatchTable = pgTable(
             .defaultNow(),
         resolvedAt: timestamp('resolved_at', { withTimezone: true }),
         resolvedBy: text('resolved_by'),
+        // HR decided the two really are different people: the pair is never recorded again.
+        dismissed: boolean('dismissed').notNull().default(false),
     },
     table => [
         uniqueIndex('person_identity_mismatches_unresolved_pair_unique')

@@ -51,4 +51,17 @@ export class PersonIdentityMismatchHttpService {
 
         return { data: this.personUtil.mapResolvedMismatch(mismatch) };
     }
+
+    async dismiss(
+        { id }: PersonIdentityMismatchGetRequestDto,
+        resolvedBy: string,
+    ): Promise<IResponseReturn<PersonIdentityMismatchResolvedDto>> {
+        const mismatch = await this.personIdentityMismatchDomain.resolve(
+            id,
+            resolvedBy,
+            true,
+        );
+
+        return { data: this.personUtil.mapResolvedMismatch(mismatch) };
+    }
 }

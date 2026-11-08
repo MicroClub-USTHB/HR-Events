@@ -19,6 +19,7 @@ const handlers = [
     'assignTeam',
     'listMismatches',
     'resolveMismatch',
+    'dismissMismatch',
 ] as const;
 const personTypeHandlers = [
     'listPersonTypes',
@@ -31,6 +32,7 @@ const eventPersonWriteHandlers = [
     'updateEventPerson',
     'assignTeam',
     'resolveMismatch',
+    'dismissMismatch',
 ] as const;
 const eventPersonReadHandlers = [
     'listEventPersons',
