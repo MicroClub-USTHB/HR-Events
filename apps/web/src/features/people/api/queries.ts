@@ -3,7 +3,7 @@ import type { EventPersonDto } from '@hr-event/contracts'
 import type { PaginatedResponse } from '@/shared/types'
 import type { PeopleFilters } from '../types'
 import { peopleKeys } from './keys'
-import { toEventPerson, toPeopleListParams } from './mappers'
+import { toEventPerson, toPeopleListParams, toPersonMismatch } from './mappers'
 import { peopleService } from './service'
 
 // The cache holds the wire data; select maps it for each reader. Mutations write wire data too.
@@ -55,3 +55,25 @@ export function useEventPerson(eventPersonId: string) {
     },
   })
 }
+
+// A few at a time: each one shows two people side by side.
+export const MISMATCH_PAGE_SIZE = 10
+
+// The unresolved identity mismatches of an event: found in it, or either person is in it.
+export const mismatchListOptions = (eventId: string, page: number) =>
+  queryOptions({
+    queryKey: peopleKeys.mismatchList(eventId, page),
+    queryFn: () =>
+      peopleService.listMismatches({
+        eventId,
+        page,
+        pageSize: MISMATCH_PAGE_SIZE,
+      }),
+    select: (result) => ({
+      ...result,
+      data: result.data.map(toPersonMismatch),
+    }),
+  })
+
+export const useMismatches = (eventId: string, page: number) =>
+  useQuery(mismatchListOptions(eventId, page))

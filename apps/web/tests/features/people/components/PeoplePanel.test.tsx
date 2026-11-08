@@ -11,6 +11,7 @@ import {
   corsHeaders,
   eventDto,
   juryTypeDto,
+  mismatchDto,
   participantPersonDto,
   participantTypeDto,
   secondTeamDto,
@@ -58,6 +59,8 @@ async function renderPanel({
       onFiltersChange={onFiltersChange}
       openPersonId={openPersonId}
       onClosePerson={onClosePerson}
+      mismatchPage={1}
+      onMismatchPageChange={vi.fn()}
       teams={teams}
       teamsFailed={false}
       personTypes={personTypes}
@@ -349,6 +352,8 @@ function StatefulPanel({
       onFiltersChange={setFilters}
       openPersonId={openPersonId}
       onClosePerson={() => setOpenPersonId(undefined)}
+      mismatchPage={1}
+      onMismatchPageChange={() => undefined}
       teams={teamsFailed ? undefined : teams}
       teamsFailed={teamsFailed}
       personTypes={personTypes}
@@ -450,5 +455,191 @@ describe('PeoplePanel keyboard and links', () => {
     expect(
       screen.getByRole('combobox', { name: 'Team' }),
     ).toHaveAccessibleDescription('The teams could not be loaded.')
+  })
+})
+
+describe('PeoplePanel identity mismatches', () => {
+  // The participant is flagged and one mismatch is open until a resolve or dismiss call is made.
+  function answerOpenMismatch() {
+    let open = true
+    const calls: string[] = []
+    server.use(
+      http.get(`${apiUrl}/v1/staff/person/list`, () => {
+        const people = [
+          { ...participantPersonDto, hasUnresolvedMismatch: open },
+          staffPersonDto,
+        ]
+        return HttpResponse.json(
+          { data: people, total: 2, page: 1, pageSize: 20 },
+          { headers: corsHeaders },
+        )
+      }),
+      http.get(`${apiUrl}/v1/staff/person/mismatch/list`, () =>
+        HttpResponse.json(
+          {
+            data: open ? [mismatchDto] : [],
+            total: open ? 1 : 0,
+            page: 1,
+            pageSize: 10,
+          },
+          { headers: corsHeaders },
+        ),
+      ),
+      http.put(
+        `${apiUrl}/v1/staff/person/mismatch/:action/:id`,
+        ({ params }) => {
+          calls.push(`${String(params.action)} ${String(params.id)}`)
+          open = false
+          return HttpResponse.json(
+            {
+              data: {
+                id: mismatchDto.id,
+                keptPersonId: mismatchDto.keptPerson.personId,
+                otherPersonId: mismatchDto.otherPerson.personId,
+                eventId: eventDto.id,
+                resolvedAt: '2026-11-07T10:00:00.000Z',
+                resolvedBy: '123456789012345678',
+                dismissed: params.action === 'dismiss',
+              },
+            },
+            { headers: corsHeaders },
+          )
+        },
+      ),
+    )
+    return calls
+  }
+
+  it('shows the count, flags the person and puts both sides side by side', async () => {
+    answerOpenMismatch()
+    await renderPanel()
+
+    const section = await screen.findByRole('region', {
+      name: '1 identity mismatch to check',
+    })
+    const amina = screen.getByRole('row', { name: /Amina K\./ })
+    expect(within(amina).getByText('Identity mismatch')).toBeVisible()
+    const yanis = screen.getByRole('row', { name: /Yanis R\./ })
+    expect(within(yanis).queryByText('Identity mismatch')).toBeNull()
+
+    // The side in the event opens in the drawer; the other is read-only here.
+    expect(
+      within(section).getByRole('link', { name: 'Amina K.' }),
+    ).toBeVisible()
+    expect(within(section).getByText('Amina Kaci')).toBeVisible()
+    expect(
+      within(section).queryByRole('link', { name: 'Amina Kaci' }),
+    ).toBeNull()
+    expect(
+      within(section).getByText(
+        'Not in this event, so they cannot be changed here.',
+      ),
+    ).toBeVisible()
+    expect(within(section).getByText('amina.kaci@example.com')).toBeVisible()
+  })
+
+  it('marks a mismatch resolved and drops the flag', async () => {
+    const user = userEvent.setup()
+    const calls = answerOpenMismatch()
+    await renderPanel()
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Mark resolved' }),
+    )
+
+    expect(await screen.findByText('The mismatch is resolved.')).toBeVisible()
+    expect(calls).toEqual([`resolve ${mismatchDto.id}`])
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('region', { name: /identity mismatch/ }),
+      ).toBeNull(),
+    )
+    await waitFor(() =>
+      expect(screen.queryByText('Identity mismatch')).toBeNull(),
+    )
+  })
+
+  it('dismisses a mismatch only once HR confirms they are different people', async () => {
+    const user = userEvent.setup()
+    const calls = answerOpenMismatch()
+    await renderPanel()
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Different people' }),
+    )
+    const confirm = await screen.findByRole('alertdialog', {
+      name: 'Keep them as different people?',
+    })
+    expect(calls).toEqual([])
+    await user.click(
+      within(confirm).getByRole('button', { name: 'Different people' }),
+    )
+
+    await waitFor(() => expect(calls).toEqual([`dismiss ${mismatchDto.id}`]))
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('region', { name: /identity mismatch/ }),
+      ).toBeNull(),
+    )
+  })
+
+  it('shows a refusal next to the mismatch', async () => {
+    const user = userEvent.setup()
+    answerOpenMismatch()
+    server.use(
+      http.put(`${apiUrl}/v1/staff/person/mismatch/:action/:id`, () =>
+        HttpResponse.json(
+          { statusCode: 51213, message: 'Already resolved' },
+          { status: 409, headers: corsHeaders },
+        ),
+      ),
+    )
+    await renderPanel()
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Mark resolved' }),
+    )
+
+    expect(
+      await screen.findByText('This mismatch was already resolved.'),
+    ).toBeVisible()
+  })
+
+  it('is read-only without events.create', async () => {
+    answerOpenMismatch()
+    await renderPanel({ permissions: ['events.review'] })
+
+    const section = await screen.findByRole('region', {
+      name: '1 identity mismatch to check',
+    })
+    expect(within(section).queryByRole('button')).toBeNull()
+    expect(
+      within(section).getByRole('link', { name: 'Amina K.' }),
+    ).toBeVisible()
+  })
+
+  it('flags the open person in the drawer', async () => {
+    answerOpenMismatch()
+    server.use(
+      http.get(`${apiUrl}/v1/staff/person/get/:id`, () =>
+        HttpResponse.json(
+          { data: { ...participantPersonDto, hasUnresolvedMismatch: true } },
+          { headers: corsHeaders },
+        ),
+      ),
+    )
+    await renderPanel({ openPersonId: participantPersonDto.eventPersonId })
+
+    const drawer = await screen.findByRole('dialog')
+    expect(await within(drawer).findByText('Identity mismatch')).toBeVisible()
+  })
+
+  it('shows nothing when there is no mismatch', async () => {
+    await renderPanel()
+
+    await screen.findByRole('row', { name: /Amina K\./ })
+    expect(
+      screen.queryByRole('region', { name: /identity mismatch/ }),
+    ).toBeNull()
   })
 })

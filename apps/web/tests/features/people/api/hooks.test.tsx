@@ -120,3 +120,26 @@ describe('useUpdatePerson', () => {
     ).toMatchObject({ name: 'Amina Kaci' })
   })
 })
+
+describe('useUpdatePerson and the identity mismatches', () => {
+  it('reads the mismatches again after an edit: it may have corrected one side', async () => {
+    const { queryClient, wrapper } = setup()
+    const mismatchKey = peopleKeys.mismatchList(eventDto.id, 1)
+    queryClient.setQueryData(mismatchKey, {
+      data: [],
+      total: 0,
+      page: 1,
+      pageSize: 10,
+    })
+    const { result } = renderHook(() => useUpdatePerson(), { wrapper })
+
+    await act(() =>
+      result.current.mutateAsync({
+        id: participantPersonDto.eventPersonId,
+        changes: { email: 'amina.k@example.com' },
+      }),
+    )
+
+    expect(queryClient.getQueryState(mismatchKey)?.isInvalidated).toBe(true)
+  })
+})

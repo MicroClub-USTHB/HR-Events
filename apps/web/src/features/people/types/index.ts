@@ -14,6 +14,26 @@ export interface EventPerson {
   discordId: string | null
   organization: string | null
   phone: string | null
+  /** The person has an unresolved identity mismatch, whichever event found it (issue #61). */
+  hasUnresolvedMismatch: boolean
+}
+
+// One side of an identity mismatch. `eventPersonId` is null when that person is not in this event:
+// that side is read-only here (an edit needs an event person).
+export interface MismatchSide {
+  personId: string
+  eventPersonId: string | null
+  name: string
+  email: string
+  discordId: string | null
+  organization: string | null
+}
+
+// An unresolved identity mismatch: the email matched one person and the Discord ID another.
+export interface PersonMismatch {
+  id: string
+  keptPerson: MismatchSide
+  otherPerson: MismatchSide
 }
 
 // The list state of the People tab; it lives in the URL, owned by the route.

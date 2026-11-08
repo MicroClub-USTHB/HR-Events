@@ -25,6 +25,7 @@ const person: EventPerson = {
   discordId: '234567890123456789',
   organization: null,
   phone: null,
+  hasUnresolvedMismatch: false,
 }
 
 function captureUpdate() {

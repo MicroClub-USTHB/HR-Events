@@ -3,10 +3,15 @@ import {
   toEventPerson,
   toPeopleListParams,
   toPersonError,
+  toPersonMismatch,
   toUpdatePersonDto,
 } from '@/features/people/api/mappers'
 import { ApiError } from '@/shared/types'
-import { participantPersonDto, teamDto } from '../../../mocks/handlers'
+import {
+  mismatchDto,
+  participantPersonDto,
+  teamDto,
+} from '../../../mocks/handlers'
 
 describe('people mappers', () => {
   it('maps the event person field by field, under its eventPersonId', () => {
@@ -23,7 +28,25 @@ describe('people mappers', () => {
       discordId: '234567890123456789',
       organization: null,
       phone: null,
+      hasUnresolvedMismatch: false,
     })
+  })
+
+  it('maps a mismatch with both sides, keeping a side outside the event', () => {
+    const mismatch = toPersonMismatch(mismatchDto)
+    expect(mismatch).toEqual({
+      id: mismatchDto.id,
+      keptPerson: mismatchDto.keptPerson,
+      otherPerson: mismatchDto.otherPerson,
+    })
+    expect(mismatch.otherPerson.eventPersonId).toBeNull()
+  })
+
+  it('words the mismatch refusals', () => {
+    const refusal = (statusCode: number) =>
+      toPersonError(new ApiError(409, 'Conflict', { statusCode })).message
+    expect(refusal(51212)).toBe('This mismatch no longer exists.')
+    expect(refusal(51213)).toBe('This mismatch was already resolved.')
   })
 
   it('builds the list query from the event and the filters', () => {

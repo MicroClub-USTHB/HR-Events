@@ -4,10 +4,15 @@ import {
   EnumPersonStatusCodeError,
   EnumTeamStatusCodeError,
 } from '@hr-event/contracts'
-import type { EventPersonDto, UpdateEventPersonDto } from '@hr-event/contracts'
+import type {
+  EventPersonDto,
+  PersonMismatchDto,
+  UpdateEventPersonDto,
+} from '@hr-event/contracts'
 import { ApiError } from '@/shared/types'
 import type {
   EventPerson,
+  PersonMismatch,
   PeopleFilters,
   PeopleListParams,
   PersonError,
@@ -30,6 +35,24 @@ export function toEventPerson(dto: EventPersonDto): EventPerson {
     discordId: dto.discordId,
     organization: dto.organization,
     phone: dto.phone,
+    hasUnresolvedMismatch: dto.hasUnresolvedMismatch,
+  }
+}
+
+// Field by field, like toEventPerson; who resolved it and when is not shown (only unresolved ones are listed).
+export function toPersonMismatch(dto: PersonMismatchDto): PersonMismatch {
+  const side = (person: PersonMismatchDto['keptPerson']) => ({
+    personId: person.personId,
+    eventPersonId: person.eventPersonId,
+    name: person.name,
+    email: person.email,
+    discordId: person.discordId,
+    organization: person.organization,
+  })
+  return {
+    id: dto.id,
+    keptPerson: side(dto.keptPerson),
+    otherPerson: side(dto.otherPerson),
   }
 }
 
@@ -94,6 +117,12 @@ const PERSON_ERRORS: Partial<Record<number, PersonErrorText>> = {
   [EnumPersonStatusCodeError.discordIdTaken]: {
     message: 'This Discord ID already belongs to another person.',
     field: 'discordId',
+  },
+  [EnumPersonStatusCodeError.mismatchNotFound]: {
+    message: 'This mismatch no longer exists.',
+  },
+  [EnumPersonStatusCodeError.mismatchAlreadyResolved]: {
+    message: 'This mismatch was already resolved.',
   },
   [EnumTeamStatusCodeError.notFound]: {
     message: 'This team no longer exists.',

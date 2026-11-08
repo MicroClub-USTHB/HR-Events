@@ -1,5 +1,6 @@
 import { Pencil } from 'lucide-react'
 import { useState } from 'react'
+import { McAlert } from '@/shared/components/ui/mc-alert'
 import { McButton } from '@/shared/components/ui/mc-button'
 import {
   McDialogDescription,
@@ -52,6 +53,14 @@ export function PersonSummary({
           Their details are shared by every event they join.
         </McDialogDescription>
       </McDialogHeader>
+
+      {person.hasUnresolvedMismatch && (
+        <McAlert
+          variant="destructive"
+          title="Identity mismatch"
+          description="Their email or Discord ID also matched another person. The mismatch is listed above the people: correct the details here, then mark it resolved there."
+        />
+      )}
 
       {editable && (
         <McButton

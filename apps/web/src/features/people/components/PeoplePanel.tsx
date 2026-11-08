@@ -14,6 +14,7 @@ import { PeopleTable } from './PeopleTable'
 import { PeopleToolbar } from './PeopleToolbar'
 import type { PeopleFiltersChange } from './PeopleToolbar'
 import { PersonDrawer } from './PersonDrawer'
+import { PersonMismatches } from './PersonMismatches'
 
 interface PeoplePanelProps {
   eventId: string
@@ -25,6 +26,9 @@ interface PeoplePanelProps {
   /** The open event person (the drawer); the table opens one through a link. */
   openPersonId: string | undefined
   onClosePerson: () => void
+  /** The page of the identity mismatches, in the URL too. */
+  mismatchPage: number
+  onMismatchPageChange: (page: number) => void
   /** The event's teams and the person types, read by the route from their own features. */
   teams: PeopleOption[] | undefined
   teamsFailed: boolean
@@ -40,6 +44,8 @@ export function PeoplePanel({
   onFiltersChange,
   openPersonId,
   onClosePerson,
+  mismatchPage,
+  onMismatchPageChange,
   teams,
   teamsFailed,
   personTypes,
@@ -75,6 +81,14 @@ export function PeoplePanel({
       >
         People
       </h2>
+
+      <PersonMismatches
+        eventId={eventId}
+        editable={editable}
+        page={mismatchPage}
+        onPageChange={onMismatchPageChange}
+        afterChange={headingRef}
+      />
 
       <PeopleToolbar
         filters={filters}

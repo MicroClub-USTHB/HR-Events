@@ -8,7 +8,9 @@ import type {
   AssignEventPersonTeamDto,
   CreateTeamDto,
   EventPersonDto,
+  PersonMismatchDto,
   PersonTypeDto,
+  ResolvedPersonMismatchDto,
   ReorderEventPhasesDto,
   TeamDto,
   UpdateEventDto,
@@ -116,6 +118,7 @@ export const participantPersonDto: EventPersonDto = {
   discordId: '234567890123456789',
   organization: null,
   phone: null,
+  hasUnresolvedMismatch: false,
 }
 
 export const staffPersonDto: EventPersonDto = {
@@ -133,9 +136,39 @@ export const staffPersonDto: EventPersonDto = {
   discordId: '345678901234567890',
   organization: 'Micro Club',
   phone: '+213 555 00 00 00',
+  hasUnresolvedMismatch: false,
 }
 
 export const eventPersonDtos = [participantPersonDto, staffPersonDto]
+
+// The participant's Discord ID matched the staff member and their email a person who is not in eventDto.
+// The default list handler answers none; a test serves this one with server.use.
+export const mismatchDto: PersonMismatchDto = {
+  id: '1d3f5b7a-0c2e-4e4a-8b6d-9e1f3a5c7b09',
+  eventId: eventDto.id,
+  source: 'submission',
+  firstSeenAt: '2026-11-06T10:00:00.000Z',
+  lastSeenAt: '2026-11-06T10:00:00.000Z',
+  resolvedAt: null,
+  resolvedBy: null,
+  dismissed: false,
+  keptPerson: {
+    personId: participantPersonDto.personId,
+    eventPersonId: participantPersonDto.eventPersonId,
+    name: participantPersonDto.name,
+    email: participantPersonDto.email,
+    discordId: participantPersonDto.discordId,
+    organization: null,
+  },
+  otherPerson: {
+    personId: '2e4a6c8b-1d3f-4f5b-9c7e-0f2a4b6d8c10',
+    eventPersonId: null,
+    name: 'Amina Kaci',
+    email: 'amina.kaci@example.com',
+    discordId: null,
+    organization: 'USTHB',
+  },
+}
 
 export const meDto: IAuthMeResponse = {
   discordId: '123456789012345678',
@@ -393,6 +426,30 @@ export const handlers = [
             ...(await request.json()),
             eventPersonId: params.id,
           },
+        },
+        { headers: corsHeaders },
+      ),
+  ),
+  http.get(`${apiUrl}/v1/staff/person/mismatch/list`, () =>
+    HttpResponse.json(
+      { data: [], total: 0, page: 1, pageSize: 10 },
+      { headers: corsHeaders },
+    ),
+  ),
+  http.put<{ action: string; id: string }>(
+    `${apiUrl}/v1/staff/person/mismatch/:action/:id`,
+    ({ params }) =>
+      HttpResponse.json(
+        {
+          data: {
+            id: params.id,
+            keptPersonId: mismatchDto.keptPerson.personId,
+            otherPersonId: mismatchDto.otherPerson.personId,
+            eventId: mismatchDto.eventId,
+            resolvedAt: '2026-11-07T10:00:00.000Z',
+            resolvedBy: meDto.discordId,
+            dismissed: params.action === 'dismiss',
+          } satisfies ResolvedPersonMismatchDto,
         },
         { headers: corsHeaders },
       ),

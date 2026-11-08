@@ -4,6 +4,7 @@ import {
   DataTable,
   createDataTableColumns,
 } from '@/shared/components/common/DataTable'
+import { McBadge } from '@/shared/components/ui/mc-badge'
 import { optionName } from '../lib/options'
 import type { EventPerson, PeopleOption } from '../types'
 
@@ -17,16 +18,21 @@ const columns = column.columns([
     header: 'Name',
     // A link, not a button: the open person lives in the URL, so the drawer can be shared and survives a refresh.
     cell: (info) => (
-      <Link
-        from="/dashboard/events/$eventId"
-        search={(prev) => ({ ...prev, person: info.row.original.id })}
-        // Found by personLinkSelector (lib/person-link.ts) to give focus back on close.
-        data-person-link={info.row.original.id}
-        // 44px tall: on a phone this link is the only way to open the person.
-        className="inline-flex min-h-11 items-center rounded-sm font-medium break-words text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-      >
-        {info.getValue()}
-      </Link>
+      <span className="inline-flex flex-wrap items-center gap-2">
+        <Link
+          from="/dashboard/events/$eventId"
+          search={(prev) => ({ ...prev, person: info.row.original.id })}
+          // Found by personLinkSelector (lib/person-link.ts) to give focus back on close.
+          data-person-link={info.row.original.id}
+          // 44px tall: on a phone this link is the only way to open the person.
+          className="inline-flex min-h-11 items-center rounded-sm font-medium break-words text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          {info.getValue()}
+        </Link>
+        {info.row.original.hasUnresolvedMismatch && (
+          <McBadge variant="destructive">Identity mismatch</McBadge>
+        )}
+      </span>
     ),
   }),
   column.accessor('email', {

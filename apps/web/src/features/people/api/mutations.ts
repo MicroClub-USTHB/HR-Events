@@ -26,6 +26,8 @@ export function useUpdatePerson() {
     }) => {
       const dto = await peopleService.update(id, toUpdatePersonDto(changes))
       storeEventPerson(queryClient, dto)
+      // A mismatch shows both persons' email and Discord ID, which this edit may have just corrected.
+      void queryClient.invalidateQueries({ queryKey: peopleKeys.mismatches() })
       // The person is global: their detail cached for other events is outdated too. It is dropped,
       // so opening it there reads the new values instead of showing the old ones first.
       queryClient.removeQueries({
@@ -58,5 +60,17 @@ export function useAssignTeam() {
       storeEventPerson(queryClient, dto)
       return toEventPerson(dto)
     },
+  })
+}
+
+// Resolving or dismissing (`dismiss: true`, different people) clears the flag of both persons, in every
+// event they are in: every people query is read again.
+export function useResolveMismatch() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, dismiss }: { id: string; dismiss: boolean }) =>
+      peopleService.resolveMismatch(id, dismiss),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: peopleKeys.all }),
   })
 }

@@ -19,6 +19,7 @@ const person: EventPerson = {
   discordId: null,
   organization: 'Nexa',
   phone: null,
+  hasUnresolvedMismatch: false,
 }
 
 describe('person form', () => {

@@ -27,7 +27,12 @@ import {
 } from '@/features/teams'
 import { ApiError } from '@/shared/types'
 
-const defaultSearch = { tab: EVENT_TABS[0], page: 1, pageSize: 20 }
+const defaultSearch = {
+  tab: EVENT_TABS[0],
+  page: 1,
+  pageSize: 20,
+  mismatchPage: 1,
+}
 
 // The open tab lives in the URL, so a link can point at it; an unknown tab falls back to the first.
 // The People tab's list state and open person live there too. Changing tab drops them (see onTabChange).
@@ -46,6 +51,12 @@ const eventSearchSchema = z.object({
   teamId: z.uuid().optional().catch(undefined),
   personTypeId: z.uuid().optional().catch(undefined),
   person: z.uuid().optional().catch(undefined),
+  mismatchPage: z
+    .number()
+    .int()
+    .min(1)
+    .default(defaultSearch.mismatchPage)
+    .catch(defaultSearch.mismatchPage),
 })
 
 export const Route = createFileRoute('/dashboard/events/$eventId')({
@@ -116,7 +127,7 @@ const panels: EventTabPanels = {
 
 // Route-level composition: the People tab names teams and person types, which belong to other features.
 function PeopleTab({ event }: { event: HrEvent }) {
-  const { page, pageSize, search, teamId, personTypeId, person } =
+  const { page, pageSize, search, teamId, personTypeId, person, mismatchPage } =
     Route.useSearch()
   const navigate = Route.useNavigate()
   const teams = useTeams(event.id)
@@ -133,6 +144,7 @@ function PeopleTab({ event }: { event: HrEvent }) {
           search: (prev) => ({
             tab: prev.tab,
             person: prev.person,
+            mismatchPage: prev.mismatchPage,
             ...filters,
           }),
         })
@@ -140,6 +152,10 @@ function PeopleTab({ event }: { event: HrEvent }) {
       openPersonId={person}
       onClosePerson={() =>
         void navigate({ search: (prev) => ({ ...prev, person: undefined }) })
+      }
+      mismatchPage={mismatchPage}
+      onMismatchPageChange={(next) =>
+        void navigate({ search: (prev) => ({ ...prev, mismatchPage: next }) })
       }
       teams={teams.data}
       teamsFailed={teams.isError}

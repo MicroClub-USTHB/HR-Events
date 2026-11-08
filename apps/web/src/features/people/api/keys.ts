@@ -7,4 +7,7 @@ export const peopleKeys = {
   list: (params: PeopleListParams) => [...peopleKeys.lists(), params] as const,
   details: () => [...peopleKeys.all, 'detail'] as const,
   detail: (id: string) => [...peopleKeys.details(), id] as const,
+  mismatches: () => [...peopleKeys.all, 'mismatches'] as const,
+  mismatchList: (eventId: string, page: number) =>
+    [...peopleKeys.mismatches(), eventId, page] as const,
 }
