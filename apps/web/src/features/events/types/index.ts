@@ -25,6 +25,10 @@ export interface CreateEventInput {
 // An edit sends only the fields that changed. phaseId can be changed but not cleared (the API takes no null).
 export type UpdateEventInput = Partial<CreateEventInput>
 
+// How the events list is shown. It lives in the URL but is not a filter: it never reaches the API or the cache key.
+export const EVENTS_VIEWS = ['grid', 'table'] as const
+export type EventsView = (typeof EVENTS_VIEWS)[number]
+
 // Optional filters are left out when unset, so "no search" always shares one cache entry.
 export interface EventFilters {
   page: number
