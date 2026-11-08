@@ -4,26 +4,13 @@ import {
   DataTable,
   createDataTableColumns,
 } from '@/shared/components/common/DataTable'
-import { McBadge } from '@/shared/components/ui/mc-badge'
 import { formatDateTime } from '../lib/date'
+import { phaseNameOf } from '../lib/phase-name'
 import type { EventPhase, HrEvent } from '../types'
+import { EventStatusBadge } from './EventStatusBadge'
 
-// An event stores only its phase id; the row carries the name read from the phase list.
+// The row carries the phase name, read from the phase list.
 type EventRow = HrEvent & { phaseName: string }
-
-function phaseNameOf(
-  phaseId: string | null,
-  phases: EventPhase[] | undefined,
-  phasesFailed: boolean,
-): string {
-  if (phaseId === null) {
-    return 'No phase'
-  }
-  if (phases === undefined) {
-    return phasesFailed ? 'Not available' : 'Loading…'
-  }
-  return phases.find((phase) => phase.id === phaseId)?.name ?? 'Unknown phase'
-}
 
 const column = createDataTableColumns<EventRow>()
 
@@ -52,12 +39,7 @@ const columns = column.columns([
   column.accessor('location', { header: 'Location' }),
   column.accessor('archived', {
     header: 'Status',
-    cell: (info) =>
-      info.getValue() ? (
-        <McBadge variant="secondary">Archived</McBadge>
-      ) : (
-        <McBadge variant="outline">Active</McBadge>
-      ),
+    cell: (info) => <EventStatusBadge archived={info.getValue()} />,
   }),
 ])
 
