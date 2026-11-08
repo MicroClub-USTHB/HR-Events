@@ -8,6 +8,8 @@ interface PagerProps {
   /** What the list counts, in the singular and the plural (e.g. event, events). */
   unit: { one: string; other: string }
   onPageChange: (page: number) => void
+  /** Names the landmark; two pagers on one screen need different names. */
+  label?: string
 }
 
 // Previous / next for a server-paged list, with the page and the total count.
@@ -17,12 +19,13 @@ export function Pager({
   total,
   unit,
   onPageChange,
+  label = 'Pagination',
 }: PagerProps) {
   const pageCount = Math.max(1, Math.ceil(total / pageSize))
 
   return (
     <nav
-      aria-label="Pagination"
+      aria-label={label}
       className="flex flex-wrap items-center justify-between gap-3"
     >
       <p className="paragraph-sm text-muted-foreground" aria-live="polite">
