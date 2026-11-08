@@ -9,18 +9,23 @@ import { useCan } from '@/shared/hooks/use-can'
 import { cn } from '@/shared/lib/utils'
 import { toEventError } from '../api/mappers'
 import { useEvents, usePhases } from '../api/queries'
-import type { EventFilters, HrEvent } from '../types'
+import type { EventFilters, EventsView, HrEvent } from '../types'
 import { EventFormDialog } from './EventFormDialog'
-import { EventsTableSkeleton } from './EventsListSkeleton'
+import { EventsGrid } from './EventsGrid'
+import { EventsResultsSkeleton } from './EventsListSkeleton'
 import { EventsPager } from './EventsPager'
 import { EventsTable } from './EventsTable'
 import { EventsToolbar } from './EventsToolbar'
 import type { EventFiltersChange } from './EventsToolbar'
+import { EventsViewSwitch } from './EventsViewSwitch'
 
 interface EventsListPageProps {
   filters: EventFilters
   /** The route owns the filters (they live in the URL); the page only asks for a change. */
   onFiltersChange: (filters: EventFilters) => void
+  /** Grid or table. Also in the URL, but not a filter: changing it keeps the page and never refetches. */
+  view: EventsView
+  onViewChange: (view: EventsView) => void
   /** Called once a new event is saved; the route opens its detail page. */
   onEventCreated: (event: HrEvent) => void
 }
@@ -28,6 +33,8 @@ interface EventsListPageProps {
 export function EventsListPage({
   filters,
   onFiltersChange,
+  view,
+  onViewChange,
   onEventCreated,
 }: EventsListPageProps) {
   const events = useEvents(filters)
@@ -92,6 +99,13 @@ export function EventsListPage({
         onChange={changeFilters}
       />
 
+      {/* Only where switching changes something: while loading and when there are events, not on an empty or failed list. */}
+      {(events.data === undefined
+        ? !events.isError
+        : events.data.data.length > 0) && (
+        <EventsViewSwitch view={view} onChange={onViewChange} />
+      )}
+
       {phases.data === undefined && phases.isError && (
         <div className="flex flex-col items-start gap-3">
           <McAlert
@@ -111,7 +125,7 @@ export function EventsListPage({
 
       {/* A failed background refresh keeps the last data: the alert is for having no data at all. */}
       {events.data === undefined && !events.isError ? (
-        <EventsTableSkeleton />
+        <EventsResultsSkeleton view={view} />
       ) : events.data === undefined ? (
         <div className="flex flex-col items-start gap-3">
           <McAlert
@@ -175,11 +189,19 @@ export function EventsListPage({
           )}
           aria-busy={events.isPlaceholderData}
         >
-          <EventsTable
-            events={events.data.data}
-            phases={phases.data}
-            phasesFailed={phases.isError}
-          />
+          {view === 'grid' ? (
+            <EventsGrid
+              events={events.data.data}
+              phases={phases.data}
+              phasesFailed={phases.isError}
+            />
+          ) : (
+            <EventsTable
+              events={events.data.data}
+              phases={phases.data}
+              phasesFailed={phases.isError}
+            />
+          )}
           <EventsPager
             page={events.data.page}
             pageSize={events.data.pageSize}
