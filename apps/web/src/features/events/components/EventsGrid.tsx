@@ -1,11 +1,11 @@
 import { Link } from '@tanstack/react-router'
 import { CalendarDays, Layers, MapPin } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { McBadge } from '@/shared/components/ui/mc-badge'
 import { McCard } from '@/shared/components/ui/mc-card'
 import { formatDateTime } from '../lib/date'
 import { phaseNameOf } from '../lib/phase-name'
 import type { EventPhase, HrEvent } from '../types'
+import { EventStatusBadge } from './EventStatusBadge'
 
 interface EventsGridProps {
   events: HrEvent[]
@@ -27,7 +27,7 @@ export function EventsGrid({
     >
       {events.map((event) => (
         <li key={event.id} className="flex">
-          <McCard className="relative gap-3 transition-colors hover:border-primary has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-ring">
+          <McCard interactive className="relative gap-3">
             <div className="flex items-start justify-between gap-3">
               <h2 className="header-xs min-w-0 break-words text-foreground">
                 <Link
@@ -38,11 +38,7 @@ export function EventsGrid({
                   {event.name}
                 </Link>
               </h2>
-              {event.archived ? (
-                <McBadge variant="secondary">Archived</McBadge>
-              ) : (
-                <McBadge variant="outline">Active</McBadge>
-              )}
+              <EventStatusBadge archived={event.archived} />
             </div>
 
             <dl className="paragraph-sm flex flex-col gap-2 text-muted-foreground">

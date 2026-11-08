@@ -10,16 +10,22 @@ const McCardDirectionContext = React.createContext<{
 } | null>(null)
 
 const cardVariants = cva(
-  'flex gap-4 rounded-lg border border-border bg-card p-4 text-card-foreground shadow-sm w-full',
+  // shadow-xs, not none: light cards share the page's white and would vanish without it.
+  'flex gap-4 rounded-lg border border-border bg-card p-4 text-card-foreground shadow-xs w-full',
   {
     variants: {
       direction: {
         row: 'flex-row',
         column: 'flex-col',
       },
+      interactive: {
+        true: 'transition-[box-shadow,border-color] duration-75 hover:border-primary hover:ring-2 hover:ring-primary has-[a:focus-visible]:border-primary has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-primary motion-reduce:transition-none',
+        false: '',
+      },
     },
     defaultVariants: {
       direction: 'column',
+      interactive: false,
     },
   },
 )
@@ -27,14 +33,19 @@ const cardVariants = cva(
 function McCard({
   className,
   direction = 'column',
+  interactive = false,
   children,
   ...props
-}: React.ComponentProps<'div'> & { direction?: 'row' | 'column' }) {
+}: React.ComponentProps<'div'> & {
+  direction?: 'row' | 'column'
+  /** The card opens something (a link inside it): purple ring on hover. */
+  interactive?: boolean
+}) {
   return (
     <McCardDirectionContext.Provider value={{ direction }}>
       <div
         data-slot="card"
-        className={cn(cardVariants({ direction }), className)}
+        className={cn(cardVariants({ direction, interactive }), className)}
         {...props}
       >
         {children}

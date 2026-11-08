@@ -20,7 +20,7 @@ interface EventsViewSwitchProps {
 // Two toggle buttons. The pressed one gets a check mark (and aria-pressed), so colour is not the only signal.
 export function EventsViewSwitch({ view, onChange }: EventsViewSwitchProps) {
   return (
-    <fieldset className="flex gap-2 self-start">
+    <fieldset className="flex gap-2 self-start sm:self-end">
       <legend className="sr-only">Events view</legend>
       {OPTIONS.map((option) => (
         <McButton

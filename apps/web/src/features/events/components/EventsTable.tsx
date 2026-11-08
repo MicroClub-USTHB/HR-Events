@@ -4,10 +4,10 @@ import {
   DataTable,
   createDataTableColumns,
 } from '@/shared/components/common/DataTable'
-import { McBadge } from '@/shared/components/ui/mc-badge'
 import { formatDateTime } from '../lib/date'
 import { phaseNameOf } from '../lib/phase-name'
 import type { EventPhase, HrEvent } from '../types'
+import { EventStatusBadge } from './EventStatusBadge'
 
 // The row carries the phase name, read from the phase list.
 type EventRow = HrEvent & { phaseName: string }
@@ -39,12 +39,7 @@ const columns = column.columns([
   column.accessor('location', { header: 'Location' }),
   column.accessor('archived', {
     header: 'Status',
-    cell: (info) =>
-      info.getValue() ? (
-        <McBadge variant="secondary">Archived</McBadge>
-      ) : (
-        <McBadge variant="outline">Active</McBadge>
-      ),
+    cell: (info) => <EventStatusBadge archived={info.getValue()} />,
   }),
 ])
 

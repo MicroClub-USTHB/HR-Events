@@ -2,6 +2,7 @@ import { CalendarDays, FileX, Plus, SearchX } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { EmptyState } from '@/shared/components/common/EmptyState'
+import { PageHeader } from '@/shared/components/common/PageHeader'
 import { McAlert } from '@/shared/components/ui/mc-alert'
 import { McButton } from '@/shared/components/ui/mc-button'
 import { toast } from '@/shared/components/ui/mc-sonner'
@@ -73,15 +74,12 @@ export function EventsListPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex flex-col gap-1">
-          <h1 className="header-xs sm:header-sm text-foreground">Events</h1>
-          <p className="paragraph-sm text-muted-foreground">
-            Every club event, its dates and its current phase.
-          </p>
-        </div>
-        {canCreate && newEventButton('New event')}
-      </header>
+      <PageHeader
+        eyebrow="Workspace"
+        title="Events"
+        description="Every club event, its dates and its current phase."
+        actions={canCreate && newEventButton('New event')}
+      />
 
       <EventFormDialog
         open={isCreating}
