@@ -97,7 +97,24 @@ describe('App (boot, no database connection)', () => {
             Object.values(path),
         );
 
-        expect(Object.keys(paths)).toHaveLength(60);
+        expect(Object.keys(paths)).toHaveLength(67);
+        expect(paths['/v1/staff/person/list']).toHaveProperty('get');
+        expect(paths['/v1/staff/person/mismatch/list']).toHaveProperty('get');
+        expect(paths['/v1/staff/person/mismatch/dismiss/{id}']).toHaveProperty(
+            'put',
+        );
+        expect(paths['/v1/staff/person/mismatch/resolve/{id}']).toHaveProperty(
+            'put',
+        );
+        expect(paths['/v1/staff/person/get/{eventPersonId}']).toHaveProperty(
+            'get',
+        );
+        expect(paths['/v1/staff/person/update/{eventPersonId}']).toHaveProperty(
+            'put',
+        );
+        expect(
+            paths['/v1/staff/person/assign-team/{eventPersonId}'],
+        ).toHaveProperty('put');
         expect(paths['/v1/staff/discord/get/{eventId}']).toHaveProperty('get');
         expect(paths['/v1/staff/discord-layout/list']).toHaveProperty('get');
         expect(paths['/v1/public/auth/callback']).toHaveProperty('get');

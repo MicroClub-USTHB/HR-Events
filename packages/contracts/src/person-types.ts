@@ -29,4 +29,6 @@ export enum EnumPersonStatusCodeError {
   personNotFound = 51209,
   emailTaken = 51210,
   discordIdTaken = 51211,
+  mismatchNotFound = 51212,
+  mismatchAlreadyResolved = 51213,
 }

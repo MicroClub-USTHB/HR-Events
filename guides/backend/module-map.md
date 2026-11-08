@@ -17,7 +17,7 @@ real swappable seam), `worker` (interval job harness, no tables). Features live 
 | `event` | S2, S3 | `events`, `event_phases` | none |
 | `team` | S6 | `teams` | event |
 | `staff` | S5, S6 | `event_staff` | event (+ kit `mcid` for the membership check) |
-| `person` | S5, S12 | `person_types`, `persons`, `event_persons` | event, team |
+| `person` | S5, S12 | `person_types`, `persons`, `event_persons`, `person_identity_mismatches` | event, team |
 | `workflow` | S11 | `workflows`, `workflow_stages`, `stage_transitions` | event, person |
 | `form` | S7 | `forms`, `form_fields` | event, workflow |
 | `submission` | S8, S9 | `submissions`, `answers`, `ingest_cursors`, `registration_outbox` | form, workflow, person |
@@ -68,7 +68,8 @@ see [exceptions-status-codes.md](exceptions-status-codes.md)): `team`, `person`,
    check. Every other type has no rule, and no module hardcodes any other type name. The type list itself is data that HR and executives expand.
 4. **Only `workflow` changes an event person's stage**, and it writes a `stage_transitions` row each time. `review`, `checkin` and `submission` ask it to move.
 5. **A person is matched, never merged silently**: Discord ID first, then normalised email. If the two point at different persons, the Discord ID wins and
-   the mismatch is logged for HR.
+   the mismatch is recorded in `person_identity_mismatches` (once per unresolved pair, not per event) and shown to HR in every event either person is in, who fix it, mark it resolved, or dismiss it (different people: never recorded again). Callers of
+   `matchOrCreatePerson` pass the event and source when known; recording never makes the match fail.
 6. **An event person is unique per event and person.** It stores the person's type in that event, and its workflow must be a workflow of that type.
    A team belongs to one event, groups participants only (no kind), and an event person is in at most one team of its event.
    Event staff are a separate record (`event_staff`: Discord ID and a free-text department label), not part of `team` or `person`.

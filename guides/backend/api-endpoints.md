@@ -69,8 +69,11 @@ Event staff records: a club member on one event's staff with a free-text departm
 | `POST /v1/staff/person-type/create` | create | add a type name |
 | `PUT /v1/staff/person-type/update/:id` | create | rename (409 for the built-in `staff` and `participant`) |
 | `POST /v1/staff/person-type/archive/:id` | create | archive (409 for the built-in types; hidden from new workflows, existing ones keep working) |
-| `GET /v1/staff/person/list` | create, review or read | event persons of an event (filters: workflow, stage, team, type, search) |
-| `GET /v1/staff/person/get/:eventPersonId` | create, review or read | one event person with its person (never answers) |
+| `GET /v1/staff/person/list` | create, review or read | event persons of an event (filters: workflow, stage, team, type, search); each item has `hasUnresolvedMismatch` |
+| `GET /v1/staff/person/get/:eventPersonId` | create, review or read | one event person with its person and `hasUnresolvedMismatch` (any unresolved mismatch of that person, whichever event found it; never answers) |
+| `GET /v1/staff/person/mismatch/list` | create, review or read | identity mismatches of an event: found in it, or either person is in it (`eventId`, `resolved` default false, `page`); both persons side by side with their `eventPersonId` in that event (null when not in it) |
+| `PUT /v1/staff/person/mismatch/resolve/:id` | create | mark a mismatch resolved (records who and when; 404 unknown, 409 already resolved). Corrections go through `person/update` |
+| `PUT /v1/staff/person/mismatch/dismiss/:id` | create | the two really are different people: resolves it with `dismissed: true`, and the pair is never recorded again (404 unknown, 409 already resolved) |
 | `PUT /v1/staff/person/update/:eventPersonId` | create | edit the person's name, email, organization, phone, Discord ID |
 | `PUT /v1/staff/person/assign-team/:eventPersonId` | create | set or clear the team (409 unless the event person's type is `participant`) |
 

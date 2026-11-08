@@ -20,7 +20,10 @@ import { FormStaffController } from '@modules/form/controllers/form.staff.contro
 import { FormHttpModule } from '@modules/form/form.http.module';
 import { WorkflowStaffController } from '@modules/workflow/controllers/workflow.staff.controller';
 import { WorkflowHttpModule } from '@modules/workflow/workflow.http.module';
-import { PersonStaffController } from '@modules/person/controllers/person.staff.controller';
+import {
+    PersonStaffController,
+    PersonTypeStaffController,
+} from '@modules/person/controllers/person.staff.controller';
 import { PersonHttpModule } from '@modules/person/person.http.module';
 import { TeamStaffController } from '@modules/team/controllers/team.staff.controller';
 import { TeamHttpModule } from '@modules/team/team.http.module';
@@ -37,6 +40,7 @@ import { EventHttpModule } from '@modules/event/event.http.module';
         EventPhaseStaffController,
         TeamStaffController,
         PersonStaffController,
+        PersonTypeStaffController,
         WorkflowStaffController,
         FormStaffController,
         SubmissionStaffController,

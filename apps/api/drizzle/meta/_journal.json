@@ -71,6 +71,41 @@
       "when": 1793869262719,
       "tag": "0009_staff-table",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1793888351723,
+      "tag": "0010_persons-and-event-persons",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1793888361396,
+      "tag": "0011_persons-last-fk",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1794096064864,
+      "tag": "0012_person-identity-mismatches",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1794096065266,
+      "tag": "0013_person-identity-mismatches-fk",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1794097237781,
+      "tag": "0014_person-identity-mismatches-dismissed",
+      "breakpoints": true
     }
   ]
 }
