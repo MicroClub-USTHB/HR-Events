@@ -1,10 +1,10 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import type { EventPermission } from '@hr-event/contracts'
 import { describe, expect, it, vi } from 'vitest'
 import { EventsListPage } from '@/features/events'
-import type { EventFilters } from '@/features/events'
+import type { EventFilters, EventsView } from '@/features/events'
 import {
   apiUrl,
   corsHeaders,
@@ -19,18 +19,22 @@ const defaults: EventFilters = { page: 1, pageSize: 20, includeArchived: false }
 async function renderPage(
   filters: EventFilters = defaults,
   permissions: EventPermission[] = [],
+  view: EventsView = 'grid',
 ) {
   const onFiltersChange = vi.fn()
+  const onViewChange = vi.fn()
   const onEventCreated = vi.fn()
   await renderWithRouter(
     <EventsListPage
       filters={filters}
       onFiltersChange={onFiltersChange}
+      view={view}
+      onViewChange={onViewChange}
       onEventCreated={onEventCreated}
     />,
     { permissions },
   )
-  return { onFiltersChange, onEventCreated }
+  return { onFiltersChange, onViewChange, onEventCreated }
 }
 
 function answerList(page: object, status = 200) {
@@ -203,5 +207,57 @@ describe('EventsListPage', () => {
         expect.objectContaining({ name: 'Robotics day' }),
       ),
     )
+  })
+
+  it('shows the events as cards by default', async () => {
+    await renderPage()
+
+    const grid = await screen.findByRole('list', { name: 'Events' })
+    expect(within(grid).getAllByRole('listitem')).toHaveLength(1)
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Grid' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+  })
+
+  it('shows the events as a table in the table view', async () => {
+    await renderPage(defaults, [], 'table')
+
+    expect(await screen.findByRole('table')).toBeVisible()
+    expect(
+      screen.queryByRole('list', { name: 'Events' }),
+    ).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Table' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+  })
+
+  it('asks for the other view without touching the filters', async () => {
+    const { onViewChange, onFiltersChange } = await renderPage()
+    await screen.findByText('Hackathon')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Table' }))
+
+    expect(onViewChange).toHaveBeenCalledWith('table')
+    expect(onFiltersChange).not.toHaveBeenCalled()
+  })
+
+  it('hides the view switch when there are no events to show', async () => {
+    answerList({ data: [], total: 0, page: 1, pageSize: 20 })
+    await renderPage()
+
+    expect(await screen.findByText('No events yet')).toBeVisible()
+    expect(
+      screen.queryByRole('group', { name: 'Events view' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('names the view switch', async () => {
+    await renderPage()
+    await screen.findByText('Hackathon')
+
+    expect(screen.getByRole('group', { name: 'Events view' })).toBeVisible()
   })
 })

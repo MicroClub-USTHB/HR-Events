@@ -18,7 +18,7 @@ export {
   useDeletePhase,
   useReorderPhases,
 } from './api/mutations'
-export { EVENT_TABS } from './types'
+export { EVENT_TABS, EVENTS_VIEWS } from './types'
 export type {
   EventTab,
   EventTabPanel,
@@ -27,5 +27,6 @@ export type {
   CreateEventInput,
   UpdateEventInput,
   EventFilters,
+  EventsView,
   EventPhase,
 } from './types'
