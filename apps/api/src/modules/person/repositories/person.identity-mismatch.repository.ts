@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, count, desc, eq, isNotNull, isNull } from 'drizzle-orm';
+import { and, asc, count, desc, eq, isNotNull, isNull, or } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { DatabaseService } from '@common/database/services/database.service';
 import type { IPaginationOffsetParams } from '@common/pagination/interfaces/pagination.interface';
@@ -49,11 +49,25 @@ export class PersonIdentityMismatchRepository implements IPersonIdentityMismatch
         const other = alias(personTable, 'other_person');
         const keptLink = alias(eventPersonTable, 'kept_event_person');
         const otherLink = alias(eventPersonTable, 'other_event_person');
+        // A mismatch belongs to a pair, not an event: it shows in every event either person is in,
+        // and in the event it was found in.
         const where = and(
-            eq(personIdentityMismatchTable.eventId, eventId),
+            or(
+                eq(personIdentityMismatchTable.eventId, eventId),
+                isNotNull(keptLink.id),
+                isNotNull(otherLink.id),
+            ),
             resolved
                 ? isNotNull(personIdentityMismatchTable.resolvedAt)
                 : isNull(personIdentityMismatchTable.resolvedAt),
+        );
+        const keptOn = and(
+            eq(keptLink.personId, personIdentityMismatchTable.keptPersonId),
+            eq(keptLink.eventId, eventId),
+        );
+        const otherOn = and(
+            eq(otherLink.personId, personIdentityMismatchTable.otherPersonId),
+            eq(otherLink.eventId, eventId),
         );
         const client = this.databaseService.client;
         const [rows, totals] = await Promise.all([
@@ -74,20 +88,8 @@ export class PersonIdentityMismatchRepository implements IPersonIdentityMismatch
                     other,
                     eq(personIdentityMismatchTable.otherPersonId, other.id),
                 )
-                .leftJoin(
-                    keptLink,
-                    and(
-                        eq(keptLink.personId, kept.id),
-                        eq(keptLink.eventId, eventId),
-                    ),
-                )
-                .leftJoin(
-                    otherLink,
-                    and(
-                        eq(otherLink.personId, other.id),
-                        eq(otherLink.eventId, eventId),
-                    ),
-                )
+                .leftJoin(keptLink, keptOn)
+                .leftJoin(otherLink, otherOn)
                 .where(where)
                 .orderBy(
                     desc(personIdentityMismatchTable.lastSeenAt),
@@ -98,6 +100,8 @@ export class PersonIdentityMismatchRepository implements IPersonIdentityMismatch
             client
                 .select({ total: count() })
                 .from(personIdentityMismatchTable)
+                .leftJoin(keptLink, keptOn)
+                .leftJoin(otherLink, otherOn)
                 .where(where),
         ]);
         const data = rows.map(row => ({

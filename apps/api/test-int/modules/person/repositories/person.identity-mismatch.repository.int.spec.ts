@@ -60,7 +60,15 @@ async function seed(database: ITestDatabaseService) {
         stageId,
     });
 
-    return { mismatches, eventPersons, eventId, kept, other, keptLink };
+    return {
+        mismatches,
+        eventPersons,
+        eventId,
+        typeId: types[0]!.id,
+        kept,
+        other,
+        keptLink,
+    };
 }
 
 describe('PersonIdentityMismatchRepository (integration)', () => {
@@ -181,6 +189,65 @@ describe('PersonIdentityMismatchRepository (integration)', () => {
                 (await eventPersons.findOneDetailById(keptLink.id))
                     ?.hasUnresolvedMismatch,
             ).toBe(false);
+        });
+    });
+
+    it('shows the pair in another event that one of the persons is in', async () => {
+        await withIsolatedDatabase(async database => {
+            const { mismatches, eventPersons, eventId, typeId, kept, other } =
+                await seed(database);
+            await mismatches.record({
+                keptPersonId: kept.id,
+                otherPersonId: other.id,
+                eventId,
+                source: null,
+            });
+            const events = await database.client
+                .insert(eventTable)
+                .values({
+                    name: 'Workshop',
+                    startsAt: new Date('2026-12-01T09:00:00.000Z'),
+                    endsAt: new Date('2026-12-01T18:00:00.000Z'),
+                    location: 'campus',
+                })
+                .returning();
+            const secondEventId = events[0]!.id;
+            const otherLink = await eventPersons.create({
+                eventId: secondEventId,
+                personId: other.id,
+                typeId,
+                workflowId,
+                stageId,
+            });
+
+            const list = await mismatches.findWithPaginationOffsetByStaff(
+                firstPage,
+                { eventId: secondEventId, resolved: false },
+            );
+
+            expect(list.data).toHaveLength(1);
+            expect(list.data[0]).toMatchObject({
+                keptPerson: { personId: kept.id, eventPersonId: null },
+                otherPerson: { personId: other.id, eventPersonId: otherLink.id },
+            });
+            expect(
+                (await eventPersons.findOneDetailById(otherLink.id))
+                    ?.hasUnresolvedMismatch,
+            ).toBe(true);
+            const unrelated = await database.client
+                .insert(eventTable)
+                .values({
+                    name: 'Meetup',
+                    startsAt: new Date('2026-12-05T09:00:00.000Z'),
+                    endsAt: new Date('2026-12-05T18:00:00.000Z'),
+                    location: 'campus',
+                })
+                .returning();
+            const none = await mismatches.findWithPaginationOffsetByStaff(
+                firstPage,
+                { eventId: unrelated[0]!.id, resolved: false },
+            );
+            expect(none.data).toHaveLength(0);
         });
     });
 });
