@@ -1,8 +1,11 @@
 import { http, HttpResponse } from 'msw'
 import type {
   CreateEventDto,
+  CreateEmailTemplateDto,
   CreateEventPhaseDto,
+  EmailTemplateDto,
   EventDto,
+  PreviewEmailTemplateDto,
   EventPhaseDto,
   IAuthMeResponse,
   CreateTeamDto,
@@ -10,6 +13,7 @@ import type {
   ReorderEventPhasesDto,
   TeamDto,
   UpdateEventDto,
+  UpdateEmailTemplateDto,
   UpdateEventPhaseDto,
 } from '@hr-event/contracts'
 
@@ -96,6 +100,39 @@ export const personTypeDtos = [
   juryTypeDto,
   archivedTypeDto,
 ]
+
+export const acceptedDefaultDto: EmailTemplateDto = {
+  id: '7a1e2c3d-4b5f-4a6e-8c7d-9e0f1a2b3c01',
+  eventId: null,
+  personTypeId: null,
+  kind: 'accepted',
+  subject: 'You are in: {{eventName}}',
+  body: 'Hi {{name}},\n\nSee you at {{eventLocation}}.\n{{qrCode}}',
+  updatedBy: '123456789012345678',
+}
+
+export const rejectedDefaultDto: EmailTemplateDto = {
+  id: '7a1e2c3d-4b5f-4a6e-8c7d-9e0f1a2b3c02',
+  eventId: null,
+  personTypeId: null,
+  kind: 'rejected',
+  subject: 'About {{eventName}}',
+  body: 'Hi {{name}},\n\nThank you for applying.',
+  updatedBy: '123456789012345678',
+}
+
+// The hackathon's own acceptance email for jury members.
+export const acceptedOverrideDto: EmailTemplateDto = {
+  id: '7a1e2c3d-4b5f-4a6e-8c7d-9e0f1a2b3c03',
+  eventId: '0b0b8b6e-8f0f-4a53-9a43-2a5f3f2d9e11',
+  personTypeId: '3f7a6e4c-8d1b-4c5f-9e3a-4b6c8d1f2a33',
+  kind: 'accepted',
+  subject: 'Judge {{eventName}}',
+  body: 'Dear {{name}},\n\nThank you for judging.',
+  updatedBy: '123456789012345678',
+}
+
+export const defaultTemplateDtos = [acceptedDefaultDto, rejectedDefaultDto]
 
 export const meDto: IAuthMeResponse = {
   discordId: '123456789012345678',
@@ -303,6 +340,80 @@ export const handlers = [
         },
         { headers: corsHeaders },
       ),
+  ),
+  http.get(`${apiUrl}/v1/staff/email-template/list`, ({ request }) => {
+    const eventId = new URL(request.url).searchParams.get('eventId')
+    const overrides =
+      eventId === acceptedOverrideDto.eventId ? [acceptedOverrideDto] : []
+    return HttpResponse.json(
+      { data: [...defaultTemplateDtos, ...overrides] },
+      { headers: corsHeaders },
+    )
+  }),
+  http.post<never, CreateEmailTemplateDto>(
+    `${apiUrl}/v1/staff/email-template/create`,
+    async ({ request }) => {
+      const input = await request.json()
+      return HttpResponse.json(
+        {
+          data: {
+            ...acceptedDefaultDto,
+            id: '7a1e2c3d-4b5f-4a6e-8c7d-9e0f1a2b3c99',
+            ...input,
+            eventId: input.eventId ?? null,
+            personTypeId: input.personTypeId ?? null,
+          },
+        },
+        { status: 201, headers: corsHeaders },
+      )
+    },
+  ),
+  http.put<{ id: string }, UpdateEmailTemplateDto>(
+    `${apiUrl}/v1/staff/email-template/update/:id`,
+    async ({ request, params }) =>
+      HttpResponse.json(
+        {
+          data: {
+            ...acceptedDefaultDto,
+            ...(await request.json()),
+            id: params.id,
+          },
+        },
+        { headers: corsHeaders },
+      ),
+  ),
+  http.delete<{ id: string }>(
+    `${apiUrl}/v1/staff/email-template/delete/:id`,
+    ({ params }) =>
+      HttpResponse.json(
+        { data: { ...acceptedOverrideDto, id: params.id } },
+        { headers: corsHeaders },
+      ),
+  ),
+  // Fills the variables with the API's sample person and escapes the body, as the real preview does.
+  http.post<never, PreviewEmailTemplateDto>(
+    `${apiUrl}/v1/staff/email-template/preview`,
+    async ({ request }) => {
+      const { subject, body } = await request.json()
+      const fill = (text: string) =>
+        text
+          .replaceAll('{{name}}', 'Sample Person')
+          .replaceAll('{{eventName}}', 'Sample Event')
+          .replaceAll('{{qrCode}}', '[QR code]')
+      const escaped = fill(body)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+      return HttpResponse.json(
+        {
+          data: {
+            subject: fill(subject),
+            body: escaped.replace(/\n/g, '<br>\n'),
+          },
+        },
+        { status: 201, headers: corsHeaders },
+      )
+    },
   ),
   http.get(`${apiUrl}/v1/staff/auth/me`, () =>
     HttpResponse.json({ data: meDto }, { headers: corsHeaders }),
