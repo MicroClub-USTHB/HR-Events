@@ -68,6 +68,35 @@ describe('EventDetailPage', () => {
     expect(onTabChange).toHaveBeenCalledWith('overview')
   })
 
+  it.each([
+    [['events.create'], ['Overview', 'People', 'Teams']],
+    [['events.review'], ['Overview', 'People', 'Teams']],
+    [['events.responses.read'], ['Overview', 'People', 'Teams']],
+    // Sending emails alone does not open the people of an event.
+    [['events.email.send'], ['Overview', 'Teams']],
+  ] satisfies [EventPermission[], string[]][])(
+    'with %j shows the tabs %j',
+    async (permissions, tabs) => {
+      await renderWithRouter(
+        <EventDetailPage
+          eventId={eventDto.id}
+          tab="overview"
+          onTabChange={vi.fn()}
+          panels={{
+            people: { render: () => <p>People</p> },
+            teams: { render: () => <p>Teams</p> },
+          }}
+        />,
+        { permissions },
+      )
+
+      await screen.findByRole('heading', { level: 1, name: 'Hackathon' })
+      expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(
+        tabs,
+      )
+    },
+  )
+
   it("adds a tab's overview section, which can open that tab", async () => {
     const onTabChange = vi.fn()
     await renderWithRouter(

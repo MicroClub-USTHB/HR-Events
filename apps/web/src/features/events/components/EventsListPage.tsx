@@ -3,6 +3,7 @@ import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { EmptyState } from '@/shared/components/common/EmptyState'
 import { PageHeader } from '@/shared/components/common/PageHeader'
+import { Pager } from '@/shared/components/common/Pager'
 import { McAlert } from '@/shared/components/ui/mc-alert'
 import { McButton } from '@/shared/components/ui/mc-button'
 import { toast } from '@/shared/components/ui/mc-sonner'
@@ -14,7 +15,6 @@ import type { EventFilters, EventsView, HrEvent } from '../types'
 import { EventFormDialog } from './EventFormDialog'
 import { EventsGrid } from './EventsGrid'
 import { EventsResultsSkeleton } from './EventsListSkeleton'
-import { EventsPager } from './EventsPager'
 import { EventsTable } from './EventsTable'
 import { EventsToolbar } from './EventsToolbar'
 import type { EventFiltersChange } from './EventsToolbar'
@@ -200,10 +200,11 @@ export function EventsListPage({
               phasesFailed={phases.isError}
             />
           )}
-          <EventsPager
+          <Pager
             page={events.data.page}
             pageSize={events.data.pageSize}
             total={events.data.total}
+            unit={{ one: 'event', other: 'events' }}
             onPageChange={(page) => onFiltersChange({ ...filters, page })}
           />
         </div>
