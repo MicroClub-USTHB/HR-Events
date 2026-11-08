@@ -3,4 +3,5 @@
 export * from './components'
 export { emailTemplatesKeys } from './api/keys'
 export { emailTemplateListOptions, useEmailTemplates } from './api/queries'
-export type { EmailTemplate, TemplateKind } from './types'
+export { TEMPLATE_KINDS } from './types'
+export type { EmailTemplate, PersonTypeOption, TemplateKind } from './types'

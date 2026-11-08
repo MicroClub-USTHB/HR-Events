@@ -48,7 +48,12 @@ export function useDeleteEmailTemplate() {
 export function usePreviewEmailTemplate() {
   return useMutation({
     mutationFn: async (
-      input: TemplateText & { kind: TemplateKind; eventId: string | null },
+      input: TemplateText & {
+        kind: TemplateKind
+        /** A real event fills the event variables; null uses the API's sample event. */
+        eventId: string | null
+        sample?: { personType: string }
+      },
     ) => {
       const { eventId, ...rest } = input
       const dto = await emailTemplatesService.preview(

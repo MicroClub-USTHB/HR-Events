@@ -50,3 +50,24 @@ export interface EmailTemplateError {
   message: string
   fields: Partial<Record<string, string>>
 }
+
+/** A person type as the editor needs it; the route hands the list in (route-level composition). */
+export interface PersonTypeOption {
+  id: string
+  name: string
+  /** Still named on its templates, but never offered for a new one. */
+  archived: boolean
+}
+
+/** What the editor opens on: a new template (with the person-type scopes still free), or an existing one. */
+export type EditorTarget =
+  | {
+      mode: 'create'
+      eventId: string | null
+      kind: TemplateKind
+      /** The free scopes, in display order; null is "every person type". Never empty. */
+      choices: (string | null)[]
+      /** Starting text, such as the default an event override starts from. */
+      initial?: TemplateText
+    }
+  | { mode: 'edit' | 'view'; template: EmailTemplate }
