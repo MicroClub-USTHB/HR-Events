@@ -44,7 +44,7 @@ export class EventPersonRepository implements IEventPersonRepository {
             discordId: personTable.discordId,
             organization: personTable.organization,
             phone: personTable.phone,
-            hasUnresolvedMismatch: sql<boolean>`exists (select 1 from ${personIdentityMismatchTable} where ${personIdentityMismatchTable.resolvedAt} is null and ${personIdentityMismatchTable.eventId} = ${eventPersonTable.eventId} and (${personIdentityMismatchTable.keptPersonId} = ${eventPersonTable.personId} or ${personIdentityMismatchTable.otherPersonId} = ${eventPersonTable.personId}))`,
+            hasUnresolvedMismatch: sql<boolean>`exists (select 1 from ${personIdentityMismatchTable} where ${personIdentityMismatchTable.resolvedAt} is null and (${personIdentityMismatchTable.keptPersonId} = ${eventPersonTable.personId} or ${personIdentityMismatchTable.otherPersonId} = ${eventPersonTable.personId}))`,
         };
     }
 

@@ -68,7 +68,7 @@ see [exceptions-status-codes.md](exceptions-status-codes.md)): `team`, `person`,
    check. Every other type has no rule, and no module hardcodes any other type name. The type list itself is data that HR and executives expand.
 4. **Only `workflow` changes an event person's stage**, and it writes a `stage_transitions` row each time. `review`, `checkin` and `submission` ask it to move.
 5. **A person is matched, never merged silently**: Discord ID first, then normalised email. If the two point at different persons, the Discord ID wins and
-   the mismatch is recorded in `person_identity_mismatches` (once per unresolved pair) and shown to HR, who fix it or mark it resolved. Callers of
+   the mismatch is recorded in `person_identity_mismatches` (once per unresolved pair, not per event) and shown to HR in every event either person is in, who fix it or mark it resolved. Callers of
    `matchOrCreatePerson` pass the event and source when known; recording never makes the match fail.
 6. **An event person is unique per event and person.** It stores the person's type in that event, and its workflow must be a workflow of that type.
    A team belongs to one event, groups participants only (no kind), and an event person is in at most one team of its event.
