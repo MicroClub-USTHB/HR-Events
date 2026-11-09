@@ -14,6 +14,7 @@ import { WorkflowNotFoundException } from '@modules/workflow/exceptions/workflow
 import { WorkflowReviewRequiredException } from '@modules/workflow/exceptions/workflow.review-required.exception';
 import { WorkflowStageHoldsEventPersonsException } from '@modules/workflow/exceptions/workflow.stage-holds-event-persons.exception';
 import { WorkflowStageReorderInvalidException } from '@modules/workflow/exceptions/workflow.stage-reorder-invalid.exception';
+import { WorkflowSourceInvalidException } from '@modules/workflow/exceptions/workflow.source-invalid.exception';
 import { WorkflowTypeArchivedException } from '@modules/workflow/exceptions/workflow.type-archived.exception';
 import { WorkflowTypeLockedException } from '@modules/workflow/exceptions/workflow.type-locked.exception';
 import { WorkflowDomain } from '@modules/workflow/domains/workflow.domain';
@@ -272,7 +273,11 @@ describe('WorkflowDomain', () => {
         });
 
         it('clones stages when fromWorkflowId is supplied', async () => {
-            const sourceWf = buildWorkflow({ id: 'source-id' });
+            const sourceWf = buildWorkflow({
+                id: 'source-id',
+                eventId: null,
+                isDefault: true,
+            });
             const sourceStage = buildStage({
                 id: 'source-stage',
                 name: 'Custom',
@@ -304,6 +309,41 @@ describe('WorkflowDomain', () => {
                 ],
             );
         });
+
+        it.each([
+            ['is not a default', { eventId, isDefault: false }],
+            [
+                'belongs to another person type',
+                {
+                    eventId: null,
+                    isDefault: true,
+                    personTypeId: 'f1e2d3c4-b5a6-4978-8a6b-5c4d3e2f1a0b',
+                },
+            ],
+        ])(
+            'throws WorkflowSourceInvalidException when the source %s',
+            async (_label, overrides) => {
+                workflowRepository.findOneById.mockResolvedValue(
+                    buildWorkflow({ id: 'source-id', ...overrides }),
+                );
+                workflowStageRepository.findAllByWorkflowId.mockResolvedValue(
+                    [],
+                );
+                workflowRepository.findOneByEventIdAndName.mockResolvedValue(
+                    null,
+                );
+
+                await expect(
+                    domain.create({
+                        eventId,
+                        name: 'New WF',
+                        personTypeId,
+                        fromWorkflowId: 'source-id',
+                    }),
+                ).rejects.toBeInstanceOf(WorkflowSourceInvalidException);
+                expect(workflowRepository.createInTx).not.toHaveBeenCalled();
+            },
+        );
 
         it('throws EventArchivedException when event is archived', async () => {
             eventDomain.getOneById.mockResolvedValue({

@@ -3,26 +3,26 @@
  * @public
  */
 export type WorkflowStageKind =
-  | 'intake'
-  | 'review'
-  | 'accepted'
-  | 'waitlisted'
-  | 'rejected'
-  | 'checkpoint'
-  | 'attended'
+  | "intake"
+  | "review"
+  | "accepted"
+  | "waitlisted"
+  | "rejected"
+  | "checkpoint"
+  | "attended";
 
 /**
  * Wire shape of a WorkflowStage (spec "Data model"): camelCase, ISO-8601 strings.
  * @public
  */
 export interface WorkflowStageDto {
-  id: string
-  workflowId: string
-  name: string
-  kind: WorkflowStageKind
-  position: number
-  createdAt: string
-  updatedAt: string
+  id: string;
+  workflowId: string;
+  name: string;
+  kind: WorkflowStageKind;
+  position: number;
+  createdAt: string;
+  updatedAt: string;
 }
 
 /**
@@ -30,14 +30,14 @@ export interface WorkflowStageDto {
  * @public
  */
 export interface WorkflowDto {
-  id: string
-  eventId: string | null
-  name: string
-  personTypeId: string
-  isDefault: boolean
-  stages: WorkflowStageDto[]
-  createdAt: string
-  updatedAt: string
+  id: string;
+  eventId: string | null;
+  name: string;
+  personTypeId: string;
+  isDefault: boolean;
+  stages: WorkflowStageDto[];
+  createdAt: string;
+  updatedAt: string;
 }
 
 /**
@@ -45,13 +45,13 @@ export interface WorkflowDto {
  * @public
  */
 export interface StageTransitionDto {
-  id: string
-  eventPersonId: string
-  fromStageId: string | null
-  toStageId: string
-  actor: string
-  reason: string | null
-  createdAt: string
+  id: string;
+  eventPersonId: string;
+  fromStageId: string | null;
+  toStageId: string;
+  actor: string;
+  reason: string | null;
+  createdAt: string;
 }
 
 /**
@@ -59,11 +59,11 @@ export interface StageTransitionDto {
  * @public
  */
 export interface CreateWorkflowDto {
-  eventId?: string | null
-  name: string
-  personTypeId: string
-  fromWorkflowId?: string | null
-  isDefault?: boolean
+  eventId?: string | null;
+  name: string;
+  personTypeId: string;
+  fromWorkflowId?: string | null;
+  isDefault?: boolean;
 }
 
 /**
@@ -71,9 +71,9 @@ export interface CreateWorkflowDto {
  * @public
  */
 export interface UpdateWorkflowDto {
-  name?: string
-  personTypeId?: string
-  isDefault?: boolean
+  name?: string;
+  personTypeId?: string;
+  isDefault?: boolean;
 }
 
 /**
@@ -81,10 +81,10 @@ export interface UpdateWorkflowDto {
  * @public
  */
 export interface CreateWorkflowStageDto {
-  workflowId: string
-  name: string
-  kind: WorkflowStageKind
-  position?: number
+  workflowId: string;
+  name: string;
+  kind: WorkflowStageKind;
+  position?: number;
 }
 
 /**
@@ -92,8 +92,8 @@ export interface CreateWorkflowStageDto {
  * @public
  */
 export interface UpdateWorkflowStageDto {
-  name?: string
-  kind?: WorkflowStageKind
+  name?: string;
+  kind?: WorkflowStageKind;
 }
 
 /**
@@ -101,7 +101,7 @@ export interface UpdateWorkflowStageDto {
  * @public
  */
 export interface ReorderWorkflowStagesDto {
-  stageIds: string[]
+  stageIds: string[];
 }
 
 /**
@@ -124,4 +124,5 @@ export enum EnumWorkflowStatusCodeError {
   stageReorderInvalid = 51311,
   decisionRequired = 51312,
   invalidTransition = 51313,
+  sourceInvalid = 51314,
 }
