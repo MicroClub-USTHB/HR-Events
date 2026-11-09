@@ -15,6 +15,13 @@ import {
   EventsLoadError,
 } from '@/features/events'
 import type { EventTabPanels, HrEvent } from '@/features/events'
+import { meOptions } from '@/features/auth'
+import {
+  EventEmailsPanel,
+  TEMPLATE_KINDS,
+  TEMPLATE_READ_PERMISSIONS,
+  emailTemplateListOptions,
+} from '@/features/email-templates'
 import { PeoplePanel, peopleListOptions } from '@/features/people'
 import type { PeopleFilters } from '@/features/people'
 import { personTypeListOptions, usePersonTypes } from '@/features/person-types'
@@ -32,11 +39,12 @@ const defaultSearch = {
   page: 1,
   pageSize: 20,
   mismatchPage: 1,
+  template: TEMPLATE_KINDS[0],
 }
 
 // The open tab lives in the URL, so a link can point at it; an unknown tab falls back to the first.
-// The People tab's list state and open person live there too. Changing tab drops them (see onTabChange).
-// A broken value falls back instead of failing.
+// The People tab's list state and open person live there too, and so does the Emails tab's template kind.
+// Changing tab drops them (see onTabChange). A broken value falls back instead of failing.
 const eventSearchSchema = z.object({
   tab: z.enum(EVENT_TABS).default(defaultSearch.tab).catch(defaultSearch.tab),
   page: z.number().int().min(1).default(defaultSearch.page).catch(1),
@@ -57,6 +65,10 @@ const eventSearchSchema = z.object({
     .min(1)
     .default(defaultSearch.mismatchPage)
     .catch(defaultSearch.mismatchPage),
+  template: z
+    .enum(TEMPLATE_KINDS)
+    .default(defaultSearch.template)
+    .catch(defaultSearch.template),
 })
 
 export const Route = createFileRoute('/dashboard/events/$eventId')({
@@ -75,10 +87,22 @@ export const Route = createFileRoute('/dashboard/events/$eventId')({
     }
     void context.queryClient.prefetchQuery(phaseListOptions())
     void context.queryClient.prefetchQuery(teamListOptions(params.eventId))
-    if (deps.tab === 'people') {
+    if (deps.tab === 'people' || deps.tab === 'emails') {
       void context.queryClient.prefetchQuery(personTypeListOptions())
+    }
+    if (deps.tab === 'people') {
       void context.queryClient.prefetchQuery(
         peopleListOptions(params.eventId, deps.people),
+      )
+    }
+    // The dashboard guard has just cached the member: no request for the templates the API would refuse.
+    const me = context.queryClient.getQueryData(meOptions().queryKey)
+    if (
+      deps.tab === 'emails' &&
+      TEMPLATE_READ_PERMISSIONS.some((p) => me?.permissions.includes(p))
+    ) {
+      void context.queryClient.prefetchQuery(
+        emailTemplateListOptions(params.eventId),
       )
     }
     try {
@@ -123,6 +147,39 @@ const panels: EventTabPanels = {
       <TeamsSummary eventId={event.id} onOpen={openTab} />
     ),
   },
+  emails: {
+    render: (event) => (
+      <EmailsTab eventId={event.id} eventArchived={event.archived} />
+    ),
+  },
+}
+
+// The email templates name person types: the route composes both features.
+function EmailsTab({
+  eventId,
+  eventArchived,
+}: {
+  eventId: string
+  eventArchived: boolean
+}) {
+  const personTypes = usePersonTypes()
+  const { template } = Route.useSearch()
+  const navigate = Route.useNavigate()
+  return (
+    <EventEmailsPanel
+      eventId={eventId}
+      eventArchived={eventArchived}
+      personTypes={personTypes.data}
+      kind={template}
+      onKindChange={(next) =>
+        void navigate({
+          search: (prev) => ({ ...prev, template: next }),
+          replace: true,
+          resetScroll: false,
+        })
+      }
+    />
+  )
 }
 
 // Route-level composition: the People tab names teams and person types, which belong to other features.
@@ -173,7 +230,12 @@ function EventRoute() {
     <EventDetailPage
       eventId={eventId}
       tab={tab}
-      onTabChange={(next) => void navigate({ search: { tab: next } })}
+      onTabChange={(next) =>
+        // Only the template kind carries over; the People tab's list state is dropped.
+        void navigate({
+          search: (prev) => ({ tab: next, template: prev.template }),
+        })
+      }
       panels={panels}
     />
   )

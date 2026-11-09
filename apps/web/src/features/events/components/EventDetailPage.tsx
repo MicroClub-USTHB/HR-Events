@@ -44,6 +44,11 @@ const TABS: { id: EventTab; label: string; permissions?: EventPermission[] }[] =
       permissions: ['events.create', 'events.review', 'events.responses.read'],
     },
     { id: 'teams', label: 'Teams' },
+    {
+      id: 'emails',
+      label: 'Emails',
+      permissions: ['events.create', 'events.email.send'],
+    },
   ]
 
 // Select values are strings; this one stands for "no phase".
