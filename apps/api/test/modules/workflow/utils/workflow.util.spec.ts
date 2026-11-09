@@ -1,16 +1,53 @@
-import type { IWorkflow } from '@modules/workflow/interfaces/workflow.interface';
 import { WorkflowUtil } from '@modules/workflow/utils/workflow.util';
 
 describe('WorkflowUtil', () => {
-    it('maps a row to its wire DTO', () => {
-        const workflow = {
-            id: '0b0b8b6e-8f0f-4a53-9a43-2a5f3f2d9e11',
-            name: 'Example',
-        } as IWorkflow;
+    const util = new WorkflowUtil();
 
-        expect(new WorkflowUtil().mapDto(workflow)).toEqual({
-            id: workflow.id,
-            name: 'Example',
+    describe('countKinds', () => {
+        it('counts occurrences of each stage kind', () => {
+            const stages = [
+                { kind: 'intake' },
+                { kind: 'review' },
+                { kind: 'review' },
+                { kind: 'accepted' },
+            ];
+
+            expect(util.countKinds(stages)).toEqual({
+                intake: 1,
+                review: 2,
+                accepted: 1,
+            });
+        });
+    });
+
+    describe('validateReorder', () => {
+        it('returns updated positions for a valid permutation', () => {
+            const current = ['id-1', 'id-2', 'id-3'];
+            const requested = ['id-3', 'id-1', 'id-2'];
+
+            expect(util.validateReorder(current, requested)).toEqual([
+                { id: 'id-3', position: 1 },
+                { id: 'id-1', position: 2 },
+                { id: 'id-2', position: 3 },
+            ]);
+        });
+
+        it('returns null when lengths differ', () => {
+            expect(
+                util.validateReorder(['id-1', 'id-2'], ['id-1']),
+            ).toBeNull();
+        });
+
+        it('returns null when an unknown ID is provided', () => {
+            expect(
+                util.validateReorder(['id-1', 'id-2'], ['id-1', 'id-99']),
+            ).toBeNull();
+        });
+
+        it('returns null when duplicate IDs are provided', () => {
+            expect(
+                util.validateReorder(['id-1', 'id-2'], ['id-1', 'id-1']),
+            ).toBeNull();
         });
     });
 });
