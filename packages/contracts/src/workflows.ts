@@ -84,7 +84,6 @@ export interface CreateWorkflowStageDto {
   workflowId: string;
   name: string;
   kind: WorkflowStageKind;
-  position?: number;
 }
 
 /**
