@@ -52,7 +52,6 @@ export interface IWorkflowStageCreateInput {
     workflowId: string;
     name: string;
     kind: EnumWorkflowStageKind;
-    position?: number;
 }
 
 export interface IWorkflowStageUpdateInput {
@@ -380,13 +379,12 @@ export class WorkflowDomain {
             workflow.stages.length > 0
                 ? Math.max(...workflow.stages.map(s => s.position))
                 : 0;
-        const position = input.position ?? maxPosition + 1;
 
         return this.workflowStageRepository.create({
             workflowId: input.workflowId,
             name: input.name.trim(),
             kind: input.kind,
-            position,
+            position: maxPosition + 1,
         });
     }
 

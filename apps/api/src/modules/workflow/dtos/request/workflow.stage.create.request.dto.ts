@@ -17,7 +17,6 @@ export const WorkflowStageCreateRequestSchema = z.object({
         .min(WorkflowStageNameMinLength)
         .max(WorkflowStageNameMaxLength),
     kind: z.nativeEnum(EnumWorkflowStageKind),
-    position: z.number().int().min(1).optional(),
 });
 
 /**
