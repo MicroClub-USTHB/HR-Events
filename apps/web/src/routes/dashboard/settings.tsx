@@ -12,9 +12,12 @@ import {
   phaseListOptions,
   EventsLoadError,
 } from '@/features/events'
+import { meOptions } from '@/features/auth'
 import {
   EmailTemplatesSettings,
   TEMPLATE_KINDS,
+  TEMPLATE_READ_PERMISSIONS,
+  emailTemplateListOptions,
 } from '@/features/email-templates'
 import {
   PersonTypesSettings,
@@ -40,6 +43,11 @@ export const Route = createFileRoute('/dashboard/settings')({
   // which never throws, so a failure there stays in its own section (error and retry) and the phases still show.
   loader: async ({ context }) => {
     void context.queryClient.prefetchQuery(personTypeListOptions())
+    // The dashboard guard has just cached the member: no request for the templates the API would refuse.
+    const me = context.queryClient.getQueryData(meOptions().queryKey)
+    if (TEMPLATE_READ_PERMISSIONS.some((p) => me?.permissions.includes(p))) {
+      void context.queryClient.prefetchQuery(emailTemplateListOptions(null))
+    }
     await context.queryClient.ensureQueryData(phaseListOptions())
   },
   pendingComponent: SettingsPending,

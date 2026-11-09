@@ -15,7 +15,13 @@ import {
   EventsLoadError,
 } from '@/features/events'
 import type { EventTabPanels, HrEvent } from '@/features/events'
-import { EventEmailsPanel, TEMPLATE_KINDS } from '@/features/email-templates'
+import { meOptions } from '@/features/auth'
+import {
+  EventEmailsPanel,
+  TEMPLATE_KINDS,
+  TEMPLATE_READ_PERMISSIONS,
+  emailTemplateListOptions,
+} from '@/features/email-templates'
 import { PeoplePanel, peopleListOptions } from '@/features/people'
 import type { PeopleFilters } from '@/features/people'
 import { personTypeListOptions, usePersonTypes } from '@/features/person-types'
@@ -87,6 +93,16 @@ export const Route = createFileRoute('/dashboard/events/$eventId')({
     if (deps.tab === 'people') {
       void context.queryClient.prefetchQuery(
         peopleListOptions(params.eventId, deps.people),
+      )
+    }
+    // The dashboard guard has just cached the member: no request for the templates the API would refuse.
+    const me = context.queryClient.getQueryData(meOptions().queryKey)
+    if (
+      deps.tab === 'emails' &&
+      TEMPLATE_READ_PERMISSIONS.some((p) => me?.permissions.includes(p))
+    ) {
+      void context.queryClient.prefetchQuery(
+        emailTemplateListOptions(params.eventId),
       )
     }
     try {
@@ -215,7 +231,10 @@ function EventRoute() {
       eventId={eventId}
       tab={tab}
       onTabChange={(next) =>
-        void navigate({ search: (prev) => ({ ...prev, tab: next }) })
+        // Only the template kind carries over; the People tab's list state is dropped.
+        void navigate({
+          search: (prev) => ({ tab: next, template: prev.template }),
+        })
       }
       panels={panels}
     />

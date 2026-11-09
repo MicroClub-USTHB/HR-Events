@@ -2,8 +2,15 @@ import {
   EMAIL_TEMPLATE_KINDS,
   EMAIL_TEMPLATE_VARIABLES,
 } from '@hr-event/contracts'
+import type { EventPermission } from '@hr-event/contracts'
 
 // UI shapes of the email templates (scope S14). The wire shapes (EmailTemplateDto, ...) live in @hr-event/contracts.
+
+/** Any one of these reads templates (the API's list guard); writing needs events.create. */
+export const TEMPLATE_READ_PERMISSIONS = [
+  'events.create',
+  'events.email.send',
+] as const satisfies readonly EventPermission[]
 
 /** The emails HR sends by hand, in display order. */
 export const TEMPLATE_KINDS = EMAIL_TEMPLATE_KINDS
@@ -67,7 +74,7 @@ export type EditorTarget =
       kind: TemplateKind
       /** The free scopes, in display order; null is "every person type". Never empty. */
       choices: (string | null)[]
-      /** Starting text, such as the default an event override starts from. */
-      initial?: TemplateText
+      /** Starting text for a person-type choice, such as the text an event override replaces. */
+      initialFor?: (personTypeId: string | null) => TemplateText | undefined
     }
   | { mode: 'edit' | 'view'; template: EmailTemplate }

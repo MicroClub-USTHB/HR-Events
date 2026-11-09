@@ -16,6 +16,7 @@ import { useDeleteEmailTemplate } from '../api/mutations'
 import { useEmailTemplates } from '../api/queries'
 import { KIND_LABELS, personTypePhrase } from '../lib/labels'
 import { templatesOf } from '../lib/resolve'
+import { TEMPLATE_READ_PERMISSIONS } from '../types'
 import type {
   EditorTarget,
   EmailTemplate,
@@ -38,7 +39,7 @@ interface EmailTemplatesSettingsProps {
 // The shared default emails (S14), edited by HR and executives. Only members who may read templates see the
 // section: Settings is also open to reviewers and check-in staff, whom the API refuses.
 export function EmailTemplatesSettings(props: EmailTemplatesSettingsProps) {
-  const canRead = useCan('events.create', 'events.email.send')
+  const canRead = useCan(...TEMPLATE_READ_PERMISSIONS)
   return canRead ? (
     <McCard>
       <DefaultTemplates {...props} />
@@ -158,7 +159,7 @@ function DefaultTemplates({
                     size="sm"
                     icon="leading"
                     iconDefinition={<Plus aria-hidden="true" />}
-                    aria-label={`Add a ${KIND_LABELS[kind].toLowerCase()} email`}
+                    aria-label={`Add ${KIND_LABELS[kind] === 'Acceptance' ? 'an' : 'a'} ${KIND_LABELS[kind].toLowerCase()} email`}
                     onClick={() =>
                       open({
                         mode: 'create',
