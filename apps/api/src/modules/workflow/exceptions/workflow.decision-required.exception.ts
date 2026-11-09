@@ -13,6 +13,8 @@ export class WorkflowDecisionRequiredException extends AppBaseException {
     readonly httpStatus = HttpStatus.CONFLICT;
 
     constructor() {
-        super('Moving an event person to accepted, waitlisted or rejected requires a review decision');
+        super(
+            'Moving an event person to accepted, waitlisted or rejected requires a review decision',
+        );
     }
 }

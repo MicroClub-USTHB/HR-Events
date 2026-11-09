@@ -13,6 +13,8 @@ export class WorkflowTypeLockedException extends AppBaseException {
     readonly httpStatus = HttpStatus.CONFLICT;
 
     constructor() {
-        super('Cannot change the person type of a workflow that holds event persons');
+        super(
+            'Cannot change the person type of a workflow that holds event persons',
+        );
     }
 }

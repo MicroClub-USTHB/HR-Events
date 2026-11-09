@@ -39,7 +39,7 @@ describe('WorkflowStaffController', () => {
         expect(
             Reflect.getMetadata(
                 AuthRequireAnyPermissionMetaKey,
-                WorkflowStaffController.prototype.history,
+                WorkflowStaffController.prototype['history'],
             ),
         ).toEqual(['events.create', 'events.review', 'events.responses.read']);
     });

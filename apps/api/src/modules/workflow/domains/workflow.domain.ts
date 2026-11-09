@@ -128,7 +128,8 @@ export class WorkflowDomain {
             throw new WorkflowNotFoundException();
         }
 
-        const stages = await this.workflowStageRepository.findAllByWorkflowId(id);
+        const stages =
+            await this.workflowStageRepository.findAllByWorkflowId(id);
 
         return {
             ...workflow,
@@ -350,7 +351,9 @@ export class WorkflowDomain {
         await this.workflowRepository.deleteById(id);
     }
 
-    async createStage(input: IWorkflowStageCreateInput): Promise<IWorkflowStage> {
+    async createStage(
+        input: IWorkflowStageCreateInput,
+    ): Promise<IWorkflowStage> {
         const workflow = await this.getOneById(input.workflowId);
 
         if (workflow.eventId) {

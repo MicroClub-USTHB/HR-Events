@@ -14,8 +14,6 @@ export const stageTransitionTable = pgTable(
             .defaultNow(),
     },
     table => [
-        index('stage_transitions_event_person_id_idx').on(
-            table.eventPersonId,
-        ),
+        index('stage_transitions_event_person_id_idx').on(table.eventPersonId),
     ],
 );

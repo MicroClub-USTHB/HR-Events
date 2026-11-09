@@ -13,6 +13,8 @@ export class WorkflowStageReorderInvalidException extends AppBaseException {
     readonly httpStatus = HttpStatus.BAD_REQUEST;
 
     constructor() {
-        super('Invalid stage reorder request: stage IDs must match all existing workflow stages');
+        super(
+            'Invalid stage reorder request: stage IDs must match all existing workflow stages',
+        );
     }
 }

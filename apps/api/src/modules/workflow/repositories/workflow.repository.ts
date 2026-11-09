@@ -41,7 +41,10 @@ export class WorkflowRepository implements IWorkflowRepository {
         name: string,
     ): Promise<IWorkflow | null> {
         const condition = eventId
-            ? and(eq(workflowTable.eventId, eventId), eq(workflowTable.name, name))
+            ? and(
+                  eq(workflowTable.eventId, eventId),
+                  eq(workflowTable.name, name),
+              )
             : and(isNull(workflowTable.eventId), eq(workflowTable.name, name));
 
         const rows = await this.databaseService.client

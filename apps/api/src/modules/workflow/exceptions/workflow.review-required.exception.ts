@@ -13,6 +13,8 @@ export class WorkflowReviewRequiredException extends AppBaseException {
     readonly httpStatus = HttpStatus.CONFLICT;
 
     constructor() {
-        super('A workflow for staff or participant requires at least one review stage');
+        super(
+            'A workflow for staff or participant requires at least one review stage',
+        );
     }
 }

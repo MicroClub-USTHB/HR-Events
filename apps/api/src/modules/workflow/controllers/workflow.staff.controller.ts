@@ -30,15 +30,12 @@ import { WorkflowStageUpdateRequestSchema } from '@modules/workflow/dtos/request
 import type { WorkflowStageUpdateRequestDto } from '@modules/workflow/dtos/request/workflow.stage.update.request.dto';
 import { WorkflowUpdateRequestSchema } from '@modules/workflow/dtos/request/workflow.update.request.dto';
 import type { WorkflowUpdateRequestDto } from '@modules/workflow/dtos/request/workflow.update.request.dto';
-import { WorkflowDto, WorkflowSchema } from '@modules/workflow/dtos/workflow.dto';
-import {
-    WorkflowStageDto,
-    WorkflowStageSchema,
-} from '@modules/workflow/dtos/workflow.stage.dto';
-import {
-    StageTransitionDto,
-    StageTransitionSchema,
-} from '@modules/workflow/dtos/workflow.transition.dto';
+import { WorkflowSchema } from '@modules/workflow/dtos/workflow.dto';
+import type { WorkflowDto } from '@modules/workflow/dtos/workflow.dto';
+import { WorkflowStageSchema } from '@modules/workflow/dtos/workflow.stage.dto';
+import type { WorkflowStageDto } from '@modules/workflow/dtos/workflow.stage.dto';
+import { StageTransitionSchema } from '@modules/workflow/dtos/workflow.transition.dto';
+import type { StageTransitionDto } from '@modules/workflow/dtos/workflow.transition.dto';
 import { WorkflowHttpService } from '@modules/workflow/services/workflow.http.service';
 
 @Controller({ version: '1', path: '/workflow' })
@@ -47,7 +44,12 @@ export class WorkflowStaffController {
     constructor(private readonly workflowHttpService: WorkflowHttpService) {}
 
     @Get('/list')
-    @ApiSuccessResponse('List workflows of an event or defaults', WorkflowSchema, 200, 'list')
+    @ApiSuccessResponse(
+        'List workflows of an event or defaults',
+        WorkflowSchema,
+        200,
+        'list',
+    )
     @RequireAnyPermission([...DashboardEventPermissions])
     async list(
         @Query({ schema: WorkflowListRequestSchema })
@@ -99,7 +101,11 @@ export class WorkflowStaffController {
     }
 
     @Post('/stage/create')
-    @ApiSuccessResponse('Create a stage in a workflow', WorkflowStageSchema, 201)
+    @ApiSuccessResponse(
+        'Create a stage in a workflow',
+        WorkflowStageSchema,
+        201,
+    )
     @RequirePermission('events.create')
     async createStage(
         @Body({ schema: WorkflowStageCreateRequestSchema })
@@ -121,7 +127,12 @@ export class WorkflowStaffController {
     }
 
     @Put('/stage/reorder/:id')
-    @ApiSuccessResponse('Reorder stages of a workflow', WorkflowStageSchema, 200, 'list')
+    @ApiSuccessResponse(
+        'Reorder stages of a workflow',
+        WorkflowStageSchema,
+        200,
+        'list',
+    )
     @RequirePermission('events.create')
     async reorderStages(
         @Param({ schema: WorkflowGetRequestSchema })
@@ -143,8 +154,17 @@ export class WorkflowStaffController {
     }
 
     @Get('/history/:eventPersonId')
-    @ApiSuccessResponse('Get stage transition history of an event person', StageTransitionSchema, 200, 'list')
-    @RequireAnyPermission(['events.create', 'events.review', 'events.responses.read'])
+    @ApiSuccessResponse(
+        'Get stage transition history of an event person',
+        StageTransitionSchema,
+        200,
+        'list',
+    )
+    @RequireAnyPermission([
+        'events.create',
+        'events.review',
+        'events.responses.read',
+    ])
     async history(
         @Param({ schema: WorkflowHistoryRequestSchema })
         params: WorkflowHistoryRequestDto,

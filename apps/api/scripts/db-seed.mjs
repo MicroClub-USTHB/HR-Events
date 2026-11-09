@@ -33,6 +33,13 @@ try {
     const { seedEmailTemplates } = await import(templatesModule);
     await seedEmailTemplates(drizzle(pool));
     writeSync(1, '[seed] email templates ensured\n');
+
+    const workflowsModule = pathToFileURL(
+        resolve(appRoot, 'dist/migration/workflows.util.js'),
+    ).href;
+    const { seedWorkflows } = await import(workflowsModule);
+    await seedWorkflows(drizzle(pool));
+    writeSync(1, '[seed] default workflows ensured\n');
 } finally {
     await pool.end();
 }
