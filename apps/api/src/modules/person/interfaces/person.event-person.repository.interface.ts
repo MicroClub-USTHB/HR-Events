@@ -29,4 +29,6 @@ export interface IEventPersonRepository {
         id: string,
         data: IEventPersonUpdateData,
     ): Promise<IEventPerson | null>;
+    countByWorkflowId(workflowId: string): Promise<number>;
+    countByStageId(stageId: string): Promise<number>;
 }

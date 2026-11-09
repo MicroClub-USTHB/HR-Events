@@ -317,6 +317,23 @@ export class PersonDomain {
         return moved;
     }
 
+    async getEventPersonById(id: string): Promise<IEventPerson> {
+        const eventPerson = await this.eventPersonRepository.findOneById(id);
+        if (!eventPerson) {
+            throw new EventPersonNotFoundException();
+        }
+
+        return eventPerson;
+    }
+
+    async countByWorkflowId(workflowId: string): Promise<number> {
+        return this.eventPersonRepository.countByWorkflowId(workflowId);
+    }
+
+    async countByStageId(stageId: string): Promise<number> {
+        return this.eventPersonRepository.countByStageId(stageId);
+    }
+
     async updatePerson(
         eventPersonId: string,
         dto: EventPersonUpdateRequestDto,
