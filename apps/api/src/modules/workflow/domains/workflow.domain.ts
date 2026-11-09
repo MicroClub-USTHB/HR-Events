@@ -14,6 +14,7 @@ import { WorkflowMultipleIntakeStagesException } from '@modules/workflow/excepti
 import { WorkflowNameTakenException } from '@modules/workflow/exceptions/workflow.name-taken.exception';
 import { WorkflowNotFoundException } from '@modules/workflow/exceptions/workflow.not-found.exception';
 import { WorkflowReviewRequiredException } from '@modules/workflow/exceptions/workflow.review-required.exception';
+import { WorkflowSourceInvalidException } from '@modules/workflow/exceptions/workflow.source-invalid.exception';
 import { WorkflowStageHoldsEventPersonsException } from '@modules/workflow/exceptions/workflow.stage-holds-event-persons.exception';
 import { WorkflowStageNotFoundException } from '@modules/workflow/exceptions/workflow.stage-not-found.exception';
 import { WorkflowStageReorderInvalidException } from '@modules/workflow/exceptions/workflow.stage-reorder-invalid.exception';
@@ -178,6 +179,12 @@ export class WorkflowDomain {
 
         if (input.fromWorkflowId) {
             const sourceWorkflow = await this.getOneById(input.fromWorkflowId);
+            if (
+                !sourceWorkflow.isDefault ||
+                sourceWorkflow.personTypeId !== input.personTypeId
+            ) {
+                throw new WorkflowSourceInvalidException();
+            }
             stagesToCreate = sourceWorkflow.stages.map(s => ({
                 name: s.name,
                 kind: s.kind,
