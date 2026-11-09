@@ -137,6 +137,8 @@ describe('PersonDomain', () => {
         create: vi.fn(),
         createInTx: vi.fn(),
         updateById: vi.fn(),
+        countByWorkflowId: vi.fn(),
+        countByStageId: vi.fn(),
     };
     const eventPersonRepository = {
         findWithPaginationOffsetByStaff: vi.fn(),
@@ -146,6 +148,8 @@ describe('PersonDomain', () => {
         create: vi.fn(),
         createInTx: vi.fn(),
         updateById: vi.fn(),
+        countByWorkflowId: vi.fn(),
+        countByStageId: vi.fn(),
     };
     const personTypeDomain = {
         getOneById: vi.fn(),
@@ -770,6 +774,47 @@ describe('PersonDomain', () => {
                 domain.moveStage(eventPersonId, stageId),
             ).rejects.toBeInstanceOf(EventPersonNotFoundException);
             expect(eventPersonRepository.updateById).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('getEventPersonById', () => {
+        it('returns the event person when it exists', async () => {
+            const eventPerson = buildEventPerson();
+            eventPersonRepository.findOneById.mockResolvedValue(eventPerson);
+
+            await expect(domain.getEventPersonById(eventPersonId)).resolves.toBe(
+                eventPerson,
+            );
+        });
+
+        it('throws EventPersonNotFoundException when missing', async () => {
+            eventPersonRepository.findOneById.mockResolvedValue(null);
+
+            await expect(
+                domain.getEventPersonById(eventPersonId),
+            ).rejects.toBeInstanceOf(EventPersonNotFoundException);
+        });
+    });
+
+    describe('countByWorkflowId', () => {
+        it('delegates to the repository', async () => {
+            eventPersonRepository.countByWorkflowId.mockResolvedValue(3);
+
+            await expect(domain.countByWorkflowId(workflowId)).resolves.toBe(3);
+            expect(eventPersonRepository.countByWorkflowId).toHaveBeenCalledWith(
+                workflowId,
+            );
+        });
+    });
+
+    describe('countByStageId', () => {
+        it('delegates to the repository', async () => {
+            eventPersonRepository.countByStageId.mockResolvedValue(5);
+
+            await expect(domain.countByStageId(stageId)).resolves.toBe(5);
+            expect(eventPersonRepository.countByStageId).toHaveBeenCalledWith(
+                stageId,
+            );
         });
     });
 

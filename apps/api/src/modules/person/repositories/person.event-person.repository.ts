@@ -188,4 +188,22 @@ export class EventPersonRepository implements IEventPersonRepository {
 
         return rows[0] ?? null;
     }
+
+    async countByWorkflowId(workflowId: string): Promise<number> {
+        const rows = await this.databaseService.client
+            .select({ total: count() })
+            .from(eventPersonTable)
+            .where(eq(eventPersonTable.workflowId, workflowId));
+
+        return rows[0]?.total ?? 0;
+    }
+
+    async countByStageId(stageId: string): Promise<number> {
+        const rows = await this.databaseService.client
+            .select({ total: count() })
+            .from(eventPersonTable)
+            .where(eq(eventPersonTable.stageId, stageId));
+
+        return rows[0]?.total ?? 0;
+    }
 }
