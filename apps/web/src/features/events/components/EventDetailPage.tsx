@@ -1,12 +1,13 @@
 import { Link } from '@tanstack/react-router'
 import { Archive, ArrowLeft, Pencil } from 'lucide-react'
-import { Fragment, useId, useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { EventPermission } from '@hr-event/contracts'
 import { ConfirmDialog } from '@/shared/components/common/ConfirmDialog'
+import { PageHeader } from '@/shared/components/common/PageHeader'
 import { McAlert } from '@/shared/components/ui/mc-alert'
-import { McBadge } from '@/shared/components/ui/mc-badge'
 import { McButton } from '@/shared/components/ui/mc-button'
+import { McCard } from '@/shared/components/ui/mc-card'
 import {
   McSelect,
   McSelectContent,
@@ -30,11 +31,18 @@ import { useEvent, usePhases } from '../api/queries'
 import type { EventPhase, EventTab, EventTabPanels, HrEvent } from '../types'
 import { EventDetailSkeleton } from './EventDetailSkeleton'
 import { EventFormDialog } from './EventFormDialog'
+import { EventStatusBadge } from './EventStatusBadge'
 
 // Each tab names the permissions that open it (any one); none means every member who can open the event.
 const TABS: { id: EventTab; label: string; permissions?: EventPermission[] }[] =
   [
     { id: 'overview', label: 'Overview' },
+    // Reading people needs one of these (issue #13); events.email.send and events.checkin alone do not.
+    {
+      id: 'people',
+      label: 'People',
+      permissions: ['events.create', 'events.review', 'events.responses.read'],
+    },
     { id: 'teams', label: 'Teams' },
     {
       id: 'emails',
@@ -211,51 +219,43 @@ function EventDetail({
         Events
       </Link>
 
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex min-w-0 flex-col gap-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1
-              ref={headingRef}
-              tabIndex={-1}
-              className="header-xs sm:header-sm min-w-0 break-words text-foreground outline-none"
-            >
-              {event.name}
-            </h1>
-            {event.archived ? (
-              <McBadge variant="secondary">Archived</McBadge>
-            ) : (
-              <McBadge variant="outline">Active</McBadge>
-            )}
-          </div>
-          <p className="paragraph-sm break-words text-muted-foreground">
+      <PageHeader
+        eyebrow="Event"
+        title={event.name}
+        titleRef={headingRef}
+        titleAddon={<EventStatusBadge archived={event.archived} />}
+        description={
+          <>
             {formatDateTime(event.startsAt)} – {formatDateTime(event.endsAt)} ·{' '}
             {event.location}
-          </p>
-        </div>
-        {editable && (
-          <div className="flex gap-2">
-            <McButton
-              variant="secondary"
-              icon="leading"
-              iconDefinition={<Pencil aria-hidden="true" />}
-              onClick={() => setIsEditing(true)}
-              className="min-h-11"
-            >
-              Edit
-            </McButton>
-            <McButton
-              variant="secondary"
-              destructive
-              icon="leading"
-              iconDefinition={<Archive aria-hidden="true" />}
-              onClick={() => setIsArchiving(true)}
-              className="min-h-11"
-            >
-              Archive
-            </McButton>
-          </div>
-        )}
-      </header>
+          </>
+        }
+        actions={
+          editable && (
+            <>
+              <McButton
+                variant="secondary"
+                icon="leading"
+                iconDefinition={<Pencil aria-hidden="true" />}
+                onClick={() => setIsEditing(true)}
+                className="min-h-11"
+              >
+                Edit
+              </McButton>
+              <McButton
+                variant="secondary"
+                destructive
+                icon="leading"
+                iconDefinition={<Archive aria-hidden="true" />}
+                onClick={() => setIsArchiving(true)}
+                className="min-h-11"
+              >
+                Archive
+              </McButton>
+            </>
+          )
+        }
+      />
 
       {event.archived && (
         <McAlert
@@ -268,7 +268,7 @@ function EventDetail({
       <div className="flex flex-col gap-1.5">
         <span
           id={phaseLabelId}
-          className="paragraph-sm font-medium text-muted-foreground"
+          className="paragraph-xs font-semibold tracking-wider text-muted-foreground uppercase"
         >
           Phase
         </span>
@@ -334,7 +334,7 @@ function EventDetail({
           value={activeTab}
           onValueChange={(value: EventTab) => onTabChange(value)}
         >
-          <McTabsList>
+          <McTabsList variant="line">
             {tabs.map(({ id, label }) => (
               <McTabsTrigger key={id} value={id} className="min-h-11 gap-2">
                 {label}
@@ -350,9 +350,9 @@ function EventDetail({
                 const section =
                   id === 'overview' ? undefined : panels[id]?.overview
                 return section ? (
-                  <Fragment key={id}>
+                  <McCard key={id}>
                     {section(event, () => onTabChange(id))}
-                  </Fragment>
+                  </McCard>
                 ) : null
               })}
             </EventOverview>
@@ -415,24 +415,30 @@ function EventOverview({
     { term: 'Phase', value: phaseName },
   ]
   return (
-    <div className="flex flex-col gap-6">
-      <dl className="grid gap-4 sm:grid-cols-2">
-        {details.map(({ term, value }) => (
-          <div key={term} className="flex flex-col gap-0.5">
-            <dt className="paragraph-sm text-muted-foreground">{term}</dt>
-            <dd className="paragraph-md break-words text-foreground">
-              {value}
-            </dd>
-          </div>
-        ))}
-      </dl>
-      <section className="flex flex-col gap-1.5">
-        <h2 className="header-xs text-foreground">Description</h2>
-        {/* Plain text, never HTML: line breaks are kept by CSS. */}
-        <p className="paragraph-sm break-words whitespace-pre-line text-muted-foreground">
-          {event.description || 'No description.'}
-        </p>
-      </section>
+    <div className="grid gap-4 lg:grid-cols-2">
+      <McCard>
+        <dl className="grid gap-4 sm:grid-cols-2">
+          {details.map(({ term, value }) => (
+            <div key={term} className="flex flex-col gap-1">
+              <dt className="paragraph-xs font-semibold tracking-wider text-muted-foreground uppercase">
+                {term}
+              </dt>
+              <dd className="paragraph-md break-words text-foreground">
+                {value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </McCard>
+      <McCard className="gap-1.5">
+        <section className="flex flex-col gap-1.5">
+          <h2 className="header-xs text-foreground">Description</h2>
+          {/* Plain text, never HTML: line breaks are kept by CSS. */}
+          <p className="paragraph-sm break-words whitespace-pre-line text-muted-foreground">
+            {event.description || 'No description.'}
+          </p>
+        </section>
+      </McCard>
       {children}
     </div>
   )

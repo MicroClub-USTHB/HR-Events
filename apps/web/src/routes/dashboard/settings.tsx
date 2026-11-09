@@ -4,6 +4,8 @@ import {
   useRouter,
 } from '@tanstack/react-router'
 import { z } from 'zod'
+import { PageHeader } from '@/shared/components/common/PageHeader'
+import { McCard } from '@/shared/components/ui/mc-card'
 import {
   EventPhasesSettings,
   EventPhasesSkeleton,
@@ -56,12 +58,26 @@ function SettingsErrorBoundary({ error }: { error: unknown }) {
   )
 }
 
+function SettingsHeader() {
+  return (
+    <PageHeader
+      eyebrow="Manage"
+      title="Settings"
+      description="What every event shares: phases, person types and default emails."
+    />
+  )
+}
+
 function SettingsPending() {
   return (
-    <div className="flex flex-col gap-8">
-      <h1 className="header-xs sm:header-sm text-foreground">Settings</h1>
-      <EventPhasesSkeleton />
-      <PersonTypesSkeleton />
+    <div className="flex flex-col gap-6">
+      <SettingsHeader />
+      <McCard>
+        <EventPhasesSkeleton />
+      </McCard>
+      <McCard>
+        <PersonTypesSkeleton />
+      </McCard>
     </div>
   )
 }
@@ -72,21 +88,27 @@ function SettingsPage() {
   const { template } = Route.useSearch()
   const navigate = Route.useNavigate()
   return (
-    <div className="flex flex-col gap-8">
-      <h1 className="header-xs sm:header-sm text-foreground">Settings</h1>
-      <EventPhasesSettings />
-      <PersonTypesSettings />
-      <EmailTemplatesSettings
-        personTypes={personTypes.data}
-        kind={template}
-        onKindChange={(next) =>
-          void navigate({
-            search: (prev) => ({ ...prev, template: next }),
-            replace: true,
-            resetScroll: false,
-          })
-        }
-      />
+    <div className="flex flex-col gap-6">
+      <SettingsHeader />
+      <McCard>
+        <EventPhasesSettings />
+      </McCard>
+      <McCard>
+        <PersonTypesSettings />
+      </McCard>
+      <McCard>
+        <EmailTemplatesSettings
+          personTypes={personTypes.data}
+          kind={template}
+          onKindChange={(next) =>
+            void navigate({
+              search: (prev) => ({ ...prev, template: next }),
+              replace: true,
+              resetScroll: false,
+            })
+          }
+        />
+      </McCard>
     </div>
   )
 }

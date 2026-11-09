@@ -63,3 +63,9 @@ full height (an owner-approved edit of `mc-sidebar.tsx`). `mc-button.tsx` adds a
 shipped with `outline-none` and no keyboard focus style (issue #5). Two owner-approved token edits in `globals.css` (issue #7):
 the light `--muted-foreground` is `var(--gray-blue-100)` (the theme's `#c4b5fd` is 1.8:1 on white; never reuse `--primary` for
 muted text), and the `header-*` utilities set `font-weight: 700` (the theme sets none, so headings rendered at 400).
+Dashboard restyle (owner-approved, Purple Stream-inspired, tokens only): `mc-sidebar.tsx` marks the active item with a
+`sidebar-primary` left bar and a `sidebar-primary/15` tint (hover `/10`) instead of the orange `sidebar-accent`, and group labels are
+uppercase; `mc-card.tsx` adds an `interactive` variant (primary ring on hover and on a focused link inside); `mc-tabs.tsx` adds a `line`
+variant to `McTabsList` (primary underline on the active tab) and an `outline-primary` focus outline on every trigger (a ring would be
+hidden by the active tab's ring); `mc-badge.tsx` badges are 4px-radius uppercase semibold chips. Every page heading is `PageHeader`
+(`shared/components/common`): an uppercase area label, the `h1`, description and actions.

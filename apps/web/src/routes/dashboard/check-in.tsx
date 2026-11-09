@@ -1,9 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { PageHeader } from '@/shared/components/common/PageHeader'
 
 export const Route = createFileRoute('/dashboard/check-in')({
   component: CheckinPage,
 })
 
 function CheckinPage() {
-  return <h1 className="header-xs sm:header-sm text-foreground">Check-in</h1>
+  return <PageHeader eyebrow="Workspace" title="Check-in" />
 }

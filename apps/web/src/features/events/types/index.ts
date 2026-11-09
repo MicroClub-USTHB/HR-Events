@@ -52,7 +52,7 @@ export interface EventPhase {
 }
 
 // The tabs of the event detail page, in display order. Later features (forms, responses, ...) each add theirs.
-export const EVENT_TABS = ['overview', 'teams', 'emails'] as const
+export const EVENT_TABS = ['overview', 'people', 'teams', 'emails'] as const
 export type EventTab = (typeof EVENT_TABS)[number]
 
 // A tab other than the overview shows another feature's screen. A feature never imports another,

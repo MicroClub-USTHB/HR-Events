@@ -14,23 +14,51 @@ import {
   phaseListOptions,
   EventsLoadError,
 } from '@/features/events'
-import type { EventTabPanels } from '@/features/events'
+import type { EventTabPanels, HrEvent } from '@/features/events'
 import { EventEmailsPanel, TEMPLATE_KINDS } from '@/features/email-templates'
+import { PeoplePanel, peopleListOptions } from '@/features/people'
+import type { PeopleFilters } from '@/features/people'
 import { personTypeListOptions, usePersonTypes } from '@/features/person-types'
 import {
   TeamsCount,
   TeamsPanel,
   TeamsSummary,
   teamListOptions,
+  useTeams,
 } from '@/features/teams'
 import { ApiError } from '@/shared/types'
 
-const defaultSearch = { tab: EVENT_TABS[0], template: TEMPLATE_KINDS[0] }
+const defaultSearch = {
+  tab: EVENT_TABS[0],
+  page: 1,
+  pageSize: 20,
+  mismatchPage: 1,
+  template: TEMPLATE_KINDS[0],
+}
 
-// The open tab and the email template on screen live in the URL, so a link can point at them;
-// an unknown value falls back to the first.
+// The open tab lives in the URL, so a link can point at it; an unknown tab falls back to the first.
+// The People tab's list state and open person live there too, and so does the Emails tab's template kind.
+// Changing tab drops them (see onTabChange). A broken value falls back instead of failing.
 const eventSearchSchema = z.object({
   tab: z.enum(EVENT_TABS).default(defaultSearch.tab).catch(defaultSearch.tab),
+  page: z.number().int().min(1).default(defaultSearch.page).catch(1),
+  pageSize: z
+    .number()
+    .int()
+    .min(1)
+    .max(100)
+    .default(defaultSearch.pageSize)
+    .catch(defaultSearch.pageSize),
+  search: z.string().trim().max(120).optional().catch(undefined),
+  teamId: z.uuid().optional().catch(undefined),
+  personTypeId: z.uuid().optional().catch(undefined),
+  person: z.uuid().optional().catch(undefined),
+  mismatchPage: z
+    .number()
+    .int()
+    .min(1)
+    .default(defaultSearch.mismatchPage)
+    .catch(defaultSearch.mismatchPage),
   template: z
     .enum(TEMPLATE_KINDS)
     .default(defaultSearch.template)
@@ -40,14 +68,27 @@ const eventSearchSchema = z.object({
 export const Route = createFileRoute('/dashboard/events/$eventId')({
   validateSearch: eventSearchSchema,
   search: { middlewares: [stripSearchParams(defaultSearch)] },
-  loader: async ({ context, params }) => {
+  loaderDeps: ({
+    search: { tab, page, pageSize, search, teamId, personTypeId },
+  }) => ({
+    tab,
+    people: { page, pageSize, search, teamId, personTypeId },
+  }),
+  loader: async ({ context, params, deps }) => {
     // A malformed id cannot name an event: no request needed.
     if (!z.uuid().safeParse(params.eventId).success) {
       throw notFound()
     }
     void context.queryClient.prefetchQuery(phaseListOptions())
     void context.queryClient.prefetchQuery(teamListOptions(params.eventId))
-    void context.queryClient.prefetchQuery(personTypeListOptions())
+    if (deps.tab === 'people' || deps.tab === 'emails') {
+      void context.queryClient.prefetchQuery(personTypeListOptions())
+    }
+    if (deps.tab === 'people') {
+      void context.queryClient.prefetchQuery(
+        peopleListOptions(params.eventId, deps.people),
+      )
+    }
     try {
       await context.queryClient.ensureQueryData(
         eventDetailOptions(params.eventId),
@@ -78,6 +119,9 @@ function EventErrorBoundary({ error }: { error: unknown }) {
 
 // The event page belongs to the events feature; the other tabs come from their own features.
 const panels: EventTabPanels = {
+  people: {
+    render: (event) => <PeopleTab event={event} />,
+  },
   teams: {
     render: (event) => (
       <TeamsPanel eventId={event.id} eventArchived={event.archived} />
@@ -118,6 +162,46 @@ function EmailsTab({
           resetScroll: false,
         })
       }
+    />
+  )
+}
+
+// Route-level composition: the People tab names teams and person types, which belong to other features.
+function PeopleTab({ event }: { event: HrEvent }) {
+  const { page, pageSize, search, teamId, personTypeId, person, mismatchPage } =
+    Route.useSearch()
+  const navigate = Route.useNavigate()
+  const teams = useTeams(event.id)
+  const personTypes = usePersonTypes()
+
+  return (
+    <PeoplePanel
+      eventId={event.id}
+      eventArchived={event.archived}
+      filters={{ page, pageSize, search, teamId, personTypeId }}
+      // The new filters replace the old ones whole, so a cleared filter leaves the URL.
+      onFiltersChange={(filters: PeopleFilters) =>
+        void navigate({
+          search: (prev) => ({
+            tab: prev.tab,
+            person: prev.person,
+            mismatchPage: prev.mismatchPage,
+            ...filters,
+          }),
+        })
+      }
+      openPersonId={person}
+      onClosePerson={() =>
+        void navigate({ search: (prev) => ({ ...prev, person: undefined }) })
+      }
+      mismatchPage={mismatchPage}
+      onMismatchPageChange={(next) =>
+        void navigate({ search: (prev) => ({ ...prev, mismatchPage: next }) })
+      }
+      teams={teams.data}
+      teamsFailed={teams.isError}
+      personTypes={personTypes.data}
+      personTypesFailed={personTypes.isError}
     />
   )
 }
