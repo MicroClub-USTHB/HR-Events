@@ -1,4 +1,9 @@
 import { McButton } from '@/shared/components/ui/mc-button'
+import {
+  McTooltip,
+  McTooltipContent,
+  McTooltipTrigger,
+} from '@/shared/components/ui/mc-tooltip'
 import { formatVariable } from '../api/mappers'
 import { VARIABLE_HINTS, allowedVariables } from '../lib/variables'
 import type { TemplateKind, TemplateVariable } from '../types'
@@ -19,19 +24,26 @@ export function VariablePicker({ kind, onInsert }: VariablePickerProps) {
       <ul className="flex flex-wrap gap-2">
         {allowedVariables(kind).map((variable) => (
           <li key={variable}>
-            <McButton
-              type="button"
-              variant="secondary"
-              size="sm"
-              title={VARIABLE_HINTS[variable]}
-              aria-label={`Insert ${formatVariable(variable)}: ${VARIABLE_HINTS[variable]}`}
-              // Keeps the caret in the field: the button would otherwise take focus before the click.
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => onInsert(variable)}
-              className="min-h-11 font-mono"
-            >
-              {formatVariable(variable)}
-            </McButton>
+            {/* The hint shows on hover and on keyboard focus; screen readers get it in the name. */}
+            <McTooltip>
+              <McTooltipTrigger
+                render={
+                  <McButton
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    aria-label={`Insert ${formatVariable(variable)}: ${VARIABLE_HINTS[variable]}`}
+                    // Keeps the caret in the field: the button would otherwise take focus before the click.
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => onInsert(variable)}
+                    className="min-h-11 font-mono"
+                  >
+                    {formatVariable(variable)}
+                  </McButton>
+                }
+              />
+              <McTooltipContent>{VARIABLE_HINTS[variable]}</McTooltipContent>
+            </McTooltip>
           </li>
         ))}
       </ul>
