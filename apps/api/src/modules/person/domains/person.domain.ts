@@ -36,6 +36,7 @@ import type {
 import { EventPersonRepository } from '@modules/person/repositories/person.event-person.repository';
 import { PersonRepository } from '@modules/person/repositories/person.repository';
 import { DatabaseUtil } from '@common/database/utils/database.util';
+import type { IDatabaseTransactionClient } from '@common/database/interfaces/database.interface';
 
 @Injectable()
 export class PersonDomain {
@@ -307,6 +308,27 @@ export class PersonDomain {
         }
 
         const moved = await this.eventPersonRepository.updateById(
+            eventPersonId,
+            { stageId },
+        );
+        if (!moved) {
+            throw new EventPersonNotFoundException();
+        }
+
+        return moved;
+    }
+
+    /**
+     * Moves an event person inside the caller's transaction, so the workflow
+     * domain writes the stage and its transition row atomically.
+     */
+    async moveStageInTx(
+        tx: IDatabaseTransactionClient,
+        eventPersonId: string,
+        stageId: string,
+    ): Promise<IEventPerson> {
+        const moved = await this.eventPersonRepository.updateByIdInTx(
+            tx,
             eventPersonId,
             { stageId },
         );
