@@ -98,16 +98,18 @@ function TemplateEditor({ target, personTypes, onSaved }: TemplateEditorProps) {
     existing?.kind ?? (target.mode === 'create' ? target.kind : 'accepted')
   const eventId =
     target.mode === 'create' ? target.eventId : (existing?.eventId ?? null)
-  const initial =
-    existing ?? (target.mode === 'create' ? target.initial : undefined)
+  const initialFor = (typeId: string | null) =>
+    existing ??
+    (target.mode === 'create' ? target.initialFor?.(typeId) : undefined)
+  const firstType =
+    target.mode === 'create'
+      ? (target.choices[0] ?? null)
+      : (existing?.personTypeId ?? null)
+  const initial = initialFor(firstType)
 
   const [subject, setSubject] = useState(initial?.subject ?? '')
   const [body, setBody] = useState(initial?.body ?? '')
-  const [personTypeId, setPersonTypeId] = useState<string | null>(
-    target.mode === 'create'
-      ? (target.choices[0] ?? null)
-      : (existing?.personTypeId ?? null),
-  )
+  const [personTypeId, setPersonTypeId] = useState<string | null>(firstType)
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({})
   const [formError, setFormError] = useState<string>()
 
@@ -148,6 +150,18 @@ function TemplateEditor({ target, personTypes, onSaved }: TemplateEditorProps) {
     previewTemplate.data && previewedText === currentText
       ? previewTemplate.data
       : undefined
+
+  // Text not edited yet follows the chosen type, so it starts from what that type gets now.
+  function changeType(value: string | null) {
+    const next = value === ALL_TYPES || value === null ? null : value
+    const before = initialFor(personTypeId)
+    if (subject === (before?.subject ?? '') && body === (before?.body ?? '')) {
+      const after = initialFor(next)
+      setSubject(after?.subject ?? '')
+      setBody(after?.body ?? '')
+    }
+    setPersonTypeId(next)
+  }
 
   function insert(variable: TemplateVariable) {
     const field = lastField.current
@@ -275,11 +289,7 @@ function TemplateEditor({ target, personTypes, onSaved }: TemplateEditorProps) {
           <McSelect
             items={typeItems}
             value={personTypeId ?? ALL_TYPES}
-            onValueChange={(value) =>
-              setPersonTypeId(
-                value === ALL_TYPES || value === null ? null : value,
-              )
-            }
+            onValueChange={(value) => changeType(value)}
           >
             <McSelectTrigger
               aria-labelledby={typeLabelId}

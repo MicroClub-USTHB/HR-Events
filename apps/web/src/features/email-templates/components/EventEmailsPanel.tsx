@@ -71,14 +71,16 @@ export function EventEmailsPanel({
   }
 
   function startOverride() {
-    // Starts from the text the event uses now, so HR changes only what differs.
-    const current = resolveTemplate(list, eventId, kind, choices[0] ?? null)
+    // Starts from the text the event uses now for the chosen type, so HR changes only what differs.
     open({
       mode: 'create',
       eventId,
       kind,
       choices,
-      initial: current && { subject: current.subject, body: current.body },
+      initialFor: (personTypeId) => {
+        const current = resolveTemplate(list, eventId, kind, personTypeId)
+        return current && { subject: current.subject, body: current.body }
+      },
     })
   }
 
@@ -143,7 +145,7 @@ export function EventEmailsPanel({
                 size="sm"
                 icon="leading"
                 iconDefinition={<Plus aria-hidden="true" />}
-                aria-label={`Write this event’s own ${KIND_LABELS[kind].toLowerCase()} email`}
+                aria-label={`Override the ${KIND_LABELS[kind].toLowerCase()} email for this event`}
                 onClick={startOverride}
                 className="min-h-11"
               >

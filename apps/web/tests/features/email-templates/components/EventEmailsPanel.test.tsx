@@ -11,11 +11,13 @@ import { describe, expect, it } from 'vitest'
 import { EventEmailsPanel } from '@/features/email-templates'
 import type { TemplateKind } from '@/features/email-templates'
 import {
+  acceptedDefaultDto,
   acceptedOverrideDto,
   apiUrl,
   corsHeaders,
   defaultTemplateDtos,
   eventDto,
+  participantTypeDto,
   personTypeDtos,
   rejectedDefaultDto,
 } from '../../../mocks/handlers'
@@ -128,7 +130,7 @@ describe('EventEmailsPanel', () => {
     await pickTemplate('Rejection')
     await userEvent.click(
       await screen.findByRole('button', {
-        name: 'Write this event’s own rejection email',
+        name: 'Override the rejection email for this event',
       }),
     )
     const dialog = await screen.findByRole('dialog')
@@ -177,12 +179,48 @@ describe('EventEmailsPanel', () => {
     expect(screen.getByRole('heading', { name: 'Emails' })).toHaveFocus()
   })
 
+  it('starts from the text the chosen type uses, until it is edited', async () => {
+    answerTemplates([
+      ...defaultTemplateDtos,
+      {
+        ...acceptedDefaultDto,
+        id: '7a1e2c3d-4b5f-4a6e-8c7d-9e0f1a2b3c21',
+        personTypeId: participantTypeDto.id,
+        subject: 'Welcome, participant',
+      },
+    ])
+    await renderPanel()
+
+    await userEvent.click(
+      await screen.findByRole('button', {
+        name: 'Override the acceptance email for this event',
+      }),
+    )
+    const dialog = await screen.findByRole('dialog')
+    const subject = within(dialog).getByLabelText('Subject')
+    expect(subject).toHaveValue('You are in: {{eventName}}')
+
+    const pickType = async (name: string) => {
+      await userEvent.click(
+        within(dialog).getByRole('combobox', { name: 'Person type' }),
+      )
+      await userEvent.click(await screen.findByRole('option', { name }))
+    }
+    await pickType('participant')
+    expect(subject).toHaveValue('Welcome, participant')
+
+    // Edited text stays when the type changes.
+    await userEvent.type(subject, '!')
+    await pickType('Every person type')
+    expect(subject).toHaveValue('Welcome, participant!')
+  })
+
   it('is read-only for an archived event', async () => {
     await renderPanel({ archived: true })
 
     const accepted = await screen.findByRole('region', { name: 'Acceptance' })
     expect(
-      screen.queryByRole('button', { name: /^Write this event/ }),
+      screen.queryByRole('button', { name: /^Override the/ }),
     ).not.toBeInTheDocument()
     expect(
       within(accepted).queryByRole('button', { name: /^Remove override/ }),
