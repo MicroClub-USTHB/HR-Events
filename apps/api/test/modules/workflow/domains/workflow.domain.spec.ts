@@ -414,6 +414,27 @@ describe('WorkflowDomain', () => {
             ).rejects.toBeInstanceOf(WorkflowTypeLockedException);
         });
 
+        it('throws WorkflowDefaultAlreadyExistsException when a default moves to a type that has one', async () => {
+            workflowRepository.findOneById.mockResolvedValue(
+                buildWorkflow({ eventId: null, isDefault: true }),
+            );
+            workflowStageRepository.findAllByWorkflowId.mockResolvedValue([]);
+            personDomain.countByWorkflowId.mockResolvedValue(0);
+            personTypeDomain.getOneById.mockResolvedValue({
+                id: 'jury-type',
+                isBuiltin: false,
+                archivedAt: null,
+            });
+            workflowRepository.findOneDefaultByPersonTypeId.mockResolvedValue(
+                buildWorkflow({ id: 'jury-default', eventId: null }),
+            );
+
+            await expect(
+                domain.update(workflowId, { personTypeId: 'jury-type' }),
+            ).rejects.toBeInstanceOf(WorkflowDefaultAlreadyExistsException);
+            expect(workflowRepository.updateById).not.toHaveBeenCalled();
+        });
+
         it('throws WorkflowReviewRequiredException when changing to builtin without review stage', async () => {
             const wf = buildWorkflow();
             workflowRepository.findOneById.mockResolvedValue(wf);

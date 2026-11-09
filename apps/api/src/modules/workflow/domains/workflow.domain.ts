@@ -323,16 +323,24 @@ export class WorkflowDomain {
             input.isDefault !== workflow.isDefault &&
             workflow.eventId === null
         ) {
-            if (input.isDefault) {
-                const existingDefault =
-                    await this.workflowRepository.findOneDefaultByPersonTypeId(
-                        updateData.personTypeId ?? workflow.personTypeId,
-                    );
-                if (existingDefault && existingDefault.id !== id) {
-                    throw new WorkflowDefaultAlreadyExistsException();
-                }
-            }
             updateData.isDefault = input.isDefault;
+        }
+
+        // A workflow that stays or becomes a default must be the only default
+        // of its (possibly new) person type.
+        const endsDefault = updateData.isDefault ?? workflow.isDefault;
+        if (
+            endsDefault &&
+            (updateData.isDefault === true ||
+                updateData.personTypeId !== undefined)
+        ) {
+            const existingDefault =
+                await this.workflowRepository.findOneDefaultByPersonTypeId(
+                    updateData.personTypeId ?? workflow.personTypeId,
+                );
+            if (existingDefault && existingDefault.id !== id) {
+                throw new WorkflowDefaultAlreadyExistsException();
+            }
         }
 
         if (Object.keys(updateData).length > 0) {
