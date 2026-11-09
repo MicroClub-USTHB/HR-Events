@@ -1,12 +1,23 @@
 import { z } from 'zod';
-import { WorkflowNameMaxLength } from '@modules/workflow/constants/workflow.constant';
+import {
+    WorkflowNameMaxLength,
+    WorkflowNameMinLength,
+} from '@modules/workflow/constants/workflow.constant';
 
 /**
  * Validates the body for creating a workflow.
  * @public
  */
 export const WorkflowCreateRequestSchema = z.object({
-    name: z.string().trim().min(1).max(WorkflowNameMaxLength),
+    eventId: z.string().uuid().nullable().optional(),
+    name: z
+        .string()
+        .trim()
+        .min(WorkflowNameMinLength)
+        .max(WorkflowNameMaxLength),
+    personTypeId: z.string().uuid(),
+    fromWorkflowId: z.string().uuid().nullable().optional(),
+    isDefault: z.boolean().optional(),
 });
 
 /**
