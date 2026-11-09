@@ -125,4 +125,47 @@ describe('Workflow repositories (integration)', () => {
             expect(stages).toHaveLength(0);
         });
     });
+
+    it('swaps stage positions without breaking the position unique index', async () => {
+        await withIsolatedDatabase(async database => {
+            const workflowRepo = new WorkflowRepository(
+                database as DatabaseService,
+            );
+            const stageRepo = new WorkflowStageRepository(
+                database as DatabaseService,
+            );
+
+            const workflow = await workflowRepo.create({
+                eventId,
+                name: 'Reorder',
+                personTypeId,
+                isDefault: false,
+            });
+            const [first, second, third] = await Promise.all(
+                [1, 2, 3].map(position =>
+                    stageRepo.create({
+                        workflowId: workflow.id,
+                        name: `Stage ${position}`,
+                        kind: EnumWorkflowStageKind.checkpoint,
+                        position,
+                    }),
+                ),
+            );
+
+            await database.withTransaction(tx =>
+                stageRepo.reorderInTx(tx, [
+                    { id: third.id, position: 1 },
+                    { id: first.id, position: 2 },
+                    { id: second.id, position: 3 },
+                ]),
+            );
+
+            const stages = await stageRepo.findAllByWorkflowId(workflow.id);
+            expect(stages.map(s => s.id)).toEqual([
+                third.id,
+                first.id,
+                second.id,
+            ]);
+        });
+    });
 });

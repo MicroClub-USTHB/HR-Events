@@ -82,6 +82,14 @@ export class WorkflowStageRepository implements IWorkflowStageRepository {
         tx: IDatabaseTransactionClient,
         updates: { id: string; position: number }[],
     ): Promise<void> {
+        // The (workflow_id, position) unique index is checked per row, so park
+        // every stage on a negative position before writing the final ones.
+        for (const item of updates) {
+            await tx
+                .update(workflowStageTable)
+                .set({ position: -item.position })
+                .where(eq(workflowStageTable.id, item.id));
+        }
         for (const item of updates) {
             await tx
                 .update(workflowStageTable)
