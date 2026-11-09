@@ -160,11 +160,7 @@ export class WorkflowStaffController {
         200,
         'list',
     )
-    @RequireAnyPermission([
-        'events.create',
-        'events.review',
-        'events.responses.read',
-    ])
+    @RequireAnyPermission([...DashboardEventPermissions])
     async history(
         @Param({ schema: WorkflowHistoryRequestSchema })
         params: WorkflowHistoryRequestDto,
