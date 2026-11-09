@@ -1,7 +1,5 @@
 /**
- * Status codes raised by the `workflow` module.
+ * Status codes raised by the `workflow` module. Defined in `@hr-event/contracts`, which the web reads too.
  * @public
  */
-export enum EnumWorkflowStatusCodeError {
-    notFound = 51300,
-}
+export { EnumWorkflowStatusCodeError } from '@hr-event/contracts';

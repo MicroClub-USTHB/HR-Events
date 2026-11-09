@@ -57,7 +57,7 @@ each enum owns one **hundred block**; members run contiguously from the block ba
 | `51000`-`51007` | `modules/event` (`notFound`, `invalidDates`, `archived`, `phaseNotFound`, `phaseNameTaken`, `phaseInUse`, `phaseReorderInvalid`, `phaseListFull`) |
 | `51100`-`51102` | `modules/team` (`notFound`, `nameTaken`, `archived`) |
 | `51200`-`51213` | `modules/person` (`notFound`, `nameTaken`, `builtinLocked`, `archived`, `eventPersonNotFound`, `eventPersonAlreadyExists`, `eventPersonNotParticipant`, `eventPersonTeamEventMismatch`, `memberRequired`, `personNotFound`, `emailTaken`, `discordIdTaken`, `mismatchNotFound`, `mismatchAlreadyResolved`) |
-| `51300` | `modules/workflow` (`notFound`) |
+| `51300`-`51313` | `modules/workflow` (`notFound`, `stageNotFound`, `missingIntake`, `multipleIntakeStages`, `reviewRequired`, `stageHoldsEventPersons`, `workflowHoldsEventPersons`, `typeLocked`, `typeArchived`, `nameTaken`, `defaultAlreadyExists`, `stageReorderInvalid`, `decisionRequired`, `invalidTransition`) |
 | `51400` | `modules/form` (`notFound`) |
 | `51500` | `modules/submission` (`notFound`) |
 | `51600` | `modules/checkin` (`notFound`) |
