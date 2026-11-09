@@ -23,7 +23,7 @@ describe('WorkflowStaffController', () => {
         ).toBe('events.create');
     });
 
-    it.each(['list', 'get'] as const)(
+    it.each(['list', 'get', 'history'] as const)(
         'lets any dashboard permission read on %s',
         handler => {
             expect(
@@ -34,13 +34,4 @@ describe('WorkflowStaffController', () => {
             ).toEqual([...DashboardEventPermissions]);
         },
     );
-
-    it('requires create, review or responses.read for history', () => {
-        expect(
-            Reflect.getMetadata(
-                AuthRequireAnyPermissionMetaKey,
-                WorkflowStaffController.prototype['history'],
-            ),
-        ).toEqual(['events.create', 'events.review', 'events.responses.read']);
-    });
 });
