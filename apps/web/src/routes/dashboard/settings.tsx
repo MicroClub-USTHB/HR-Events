@@ -96,19 +96,18 @@ function SettingsPage() {
       <McCard>
         <PersonTypesSettings />
       </McCard>
-      <McCard>
-        <EmailTemplatesSettings
-          personTypes={personTypes.data}
-          kind={template}
-          onKindChange={(next) =>
-            void navigate({
-              search: (prev) => ({ ...prev, template: next }),
-              replace: true,
-              resetScroll: false,
-            })
-          }
-        />
-      </McCard>
+      {/* Renders its own card, and nothing for members who may not read templates. */}
+      <EmailTemplatesSettings
+        personTypes={personTypes.data}
+        kind={template}
+        onKindChange={(next) =>
+          void navigate({
+            search: (prev) => ({ ...prev, template: next }),
+            replace: true,
+            resetScroll: false,
+          })
+        }
+      />
     </div>
   )
 }

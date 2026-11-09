@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import { ConfirmDialog } from '@/shared/components/common/ConfirmDialog'
 import { McAlert } from '@/shared/components/ui/mc-alert'
 import { McButton } from '@/shared/components/ui/mc-button'
+import { McCard } from '@/shared/components/ui/mc-card'
 import {
   McCollapsible,
   McCollapsibleContent,
@@ -38,7 +39,11 @@ interface EmailTemplatesSettingsProps {
 // section: Settings is also open to reviewers and check-in staff, whom the API refuses.
 export function EmailTemplatesSettings(props: EmailTemplatesSettingsProps) {
   const canRead = useCan('events.create', 'events.email.send')
-  return canRead ? <DefaultTemplates {...props} /> : null
+  return canRead ? (
+    <McCard>
+      <DefaultTemplates {...props} />
+    </McCard>
+  ) : null
 }
 
 function DefaultTemplates({
