@@ -549,7 +549,8 @@ export class WorkflowDomain {
         }
 
         return this.databaseService.withTransaction(async tx => {
-            await this.personDomain.moveStage(
+            await this.personDomain.moveStageInTx(
+                tx,
                 params.eventPersonId,
                 params.toStageId,
             );

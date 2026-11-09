@@ -189,6 +189,20 @@ export class EventPersonRepository implements IEventPersonRepository {
         return rows[0] ?? null;
     }
 
+    async updateByIdInTx(
+        tx: IDatabaseTransactionClient,
+        id: string,
+        data: IEventPersonUpdateData,
+    ): Promise<IEventPerson | null> {
+        const rows = await tx
+            .update(eventPersonTable)
+            .set({ ...data, updatedAt: new Date() })
+            .where(eq(eventPersonTable.id, id))
+            .returning();
+
+        return rows[0] ?? null;
+    }
+
     async countByWorkflowId(workflowId: string): Promise<number> {
         const rows = await this.databaseService.client
             .select({ total: count() })

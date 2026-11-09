@@ -112,7 +112,7 @@ describe('WorkflowDomain', () => {
         getEventPersonById: vi.fn(),
         countByWorkflowId: vi.fn(),
         countByStageId: vi.fn(),
-        moveStage: vi.fn(),
+        moveStageInTx: vi.fn(),
     };
     const databaseService = {
         withTransaction: vi.fn(cb => cb({})),
@@ -650,7 +650,8 @@ describe('WorkflowDomain', () => {
             });
 
             expect(result).toBe(transition);
-            expect(personDomain.moveStage).toHaveBeenCalledWith(
+            expect(personDomain.moveStageInTx).toHaveBeenCalledWith(
+                expect.anything(),
                 eventPersonId,
                 'accepted-stage',
             );
@@ -711,7 +712,8 @@ describe('WorkflowDomain', () => {
                 actor: 'scanner-1',
             });
 
-            expect(personDomain.moveStage).toHaveBeenCalledWith(
+            expect(personDomain.moveStageInTx).toHaveBeenCalledWith(
+                expect.anything(),
                 eventPersonId,
                 'attended-id',
             );
