@@ -33,9 +33,7 @@ describe('WorkflowUtil', () => {
         });
 
         it('returns null when lengths differ', () => {
-            expect(
-                util.validateReorder(['id-1', 'id-2'], ['id-1']),
-            ).toBeNull();
+            expect(util.validateReorder(['id-1', 'id-2'], ['id-1'])).toBeNull();
         });
 
         it('returns null when an unknown ID is provided', () => {

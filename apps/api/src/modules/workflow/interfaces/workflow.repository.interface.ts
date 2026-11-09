@@ -11,7 +11,9 @@ export interface IWorkflowRepository {
         eventId: string | null,
         name: string,
     ): Promise<IWorkflow | null>;
-    findOneDefaultByPersonTypeId(personTypeId: string): Promise<IWorkflow | null>;
+    findOneDefaultByPersonTypeId(
+        personTypeId: string,
+    ): Promise<IWorkflow | null>;
     create(data: IWorkflowInsert): Promise<IWorkflow>;
     createInTx(
         tx: IDatabaseTransactionClient,

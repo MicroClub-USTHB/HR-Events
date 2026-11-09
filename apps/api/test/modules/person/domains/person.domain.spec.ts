@@ -782,9 +782,9 @@ describe('PersonDomain', () => {
             const eventPerson = buildEventPerson();
             eventPersonRepository.findOneById.mockResolvedValue(eventPerson);
 
-            await expect(domain.getEventPersonById(eventPersonId)).resolves.toBe(
-                eventPerson,
-            );
+            await expect(
+                domain.getEventPersonById(eventPersonId),
+            ).resolves.toBe(eventPerson);
         });
 
         it('throws EventPersonNotFoundException when missing', async () => {
@@ -801,9 +801,9 @@ describe('PersonDomain', () => {
             eventPersonRepository.countByWorkflowId.mockResolvedValue(3);
 
             await expect(domain.countByWorkflowId(workflowId)).resolves.toBe(3);
-            expect(eventPersonRepository.countByWorkflowId).toHaveBeenCalledWith(
-                workflowId,
-            );
+            expect(
+                eventPersonRepository.countByWorkflowId,
+            ).toHaveBeenCalledWith(workflowId);
         });
     });
 

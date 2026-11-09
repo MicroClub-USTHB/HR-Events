@@ -13,7 +13,6 @@ import { WorkflowNameTakenException } from '@modules/workflow/exceptions/workflo
 import { WorkflowNotFoundException } from '@modules/workflow/exceptions/workflow.not-found.exception';
 import { WorkflowReviewRequiredException } from '@modules/workflow/exceptions/workflow.review-required.exception';
 import { WorkflowStageHoldsEventPersonsException } from '@modules/workflow/exceptions/workflow.stage-holds-event-persons.exception';
-import { WorkflowStageNotFoundException } from '@modules/workflow/exceptions/workflow.stage-not-found.exception';
 import { WorkflowStageReorderInvalidException } from '@modules/workflow/exceptions/workflow.stage-reorder-invalid.exception';
 import { WorkflowTypeArchivedException } from '@modules/workflow/exceptions/workflow.type-archived.exception';
 import { WorkflowTypeLockedException } from '@modules/workflow/exceptions/workflow.type-locked.exception';
@@ -132,7 +131,10 @@ describe('WorkflowDomain', () => {
 
     beforeEach(() => {
         vi.clearAllMocks();
-        eventDomain.getOneById.mockResolvedValue({ id: eventId, archivedAt: null });
+        eventDomain.getOneById.mockResolvedValue({
+            id: eventId,
+            archivedAt: null,
+        });
         personTypeDomain.getOneById.mockResolvedValue({
             id: personTypeId,
             isBuiltin: true,
@@ -147,13 +149,19 @@ describe('WorkflowDomain', () => {
             const wf = buildWorkflow();
             const stage = buildStage();
             workflowRepository.findAllByEventId.mockResolvedValue([wf]);
-            workflowStageRepository.findAllByWorkflowIds.mockResolvedValue([stage]);
+            workflowStageRepository.findAllByWorkflowIds.mockResolvedValue([
+                stage,
+            ]);
 
             const result = await domain.getListByStaff(eventId);
 
             expect(result).toEqual([{ ...wf, stages: [stage] }]);
-            expect(workflowRepository.findAllByEventId).toHaveBeenCalledWith(eventId);
-            expect(workflowStageRepository.findAllByWorkflowIds).toHaveBeenCalledWith([wf.id]);
+            expect(workflowRepository.findAllByEventId).toHaveBeenCalledWith(
+                eventId,
+            );
+            expect(
+                workflowStageRepository.findAllByWorkflowIds,
+            ).toHaveBeenCalledWith([wf.id]);
         });
 
         it('returns empty array when no workflows match', async () => {
@@ -162,7 +170,9 @@ describe('WorkflowDomain', () => {
             const result = await domain.getListByStaff(eventId);
 
             expect(result).toEqual([]);
-            expect(workflowStageRepository.findAllByWorkflowIds).not.toHaveBeenCalled();
+            expect(
+                workflowStageRepository.findAllByWorkflowIds,
+            ).not.toHaveBeenCalled();
         });
     });
 
@@ -171,7 +181,9 @@ describe('WorkflowDomain', () => {
             const wf = buildWorkflow();
             const stage = buildStage();
             workflowRepository.findOneById.mockResolvedValue(wf);
-            workflowStageRepository.findAllByWorkflowId.mockResolvedValue([stage]);
+            workflowStageRepository.findAllByWorkflowId.mockResolvedValue([
+                stage,
+            ]);
 
             const result = await domain.getOneById(workflowId);
 
@@ -192,7 +204,9 @@ describe('WorkflowDomain', () => {
             const wf = buildWorkflow();
             workflowRepository.findOneByEventIdAndName.mockResolvedValue(null);
             workflowRepository.createInTx.mockResolvedValue(wf);
-            workflowStageRepository.createManyInTx.mockResolvedValue([buildStage()]);
+            workflowStageRepository.createManyInTx.mockResolvedValue([
+                buildStage(),
+            ]);
 
             await domain.create({
                 eventId,
@@ -211,9 +225,15 @@ describe('WorkflowDomain', () => {
             expect(workflowStageRepository.createManyInTx).toHaveBeenCalledWith(
                 expect.anything(),
                 expect.arrayContaining([
-                    expect.objectContaining({ kind: EnumWorkflowStageKind.intake }),
-                    expect.objectContaining({ kind: EnumWorkflowStageKind.review }),
-                    expect.objectContaining({ kind: EnumWorkflowStageKind.accepted }),
+                    expect.objectContaining({
+                        kind: EnumWorkflowStageKind.intake,
+                    }),
+                    expect.objectContaining({
+                        kind: EnumWorkflowStageKind.review,
+                    }),
+                    expect.objectContaining({
+                        kind: EnumWorkflowStageKind.accepted,
+                    }),
                 ]),
             );
         });
@@ -238,18 +258,29 @@ describe('WorkflowDomain', () => {
             expect(workflowStageRepository.createManyInTx).toHaveBeenCalledWith(
                 expect.anything(),
                 [
-                    expect.objectContaining({ kind: EnumWorkflowStageKind.intake }),
-                    expect.objectContaining({ kind: EnumWorkflowStageKind.accepted }),
-                    expect.objectContaining({ kind: EnumWorkflowStageKind.attended }),
+                    expect.objectContaining({
+                        kind: EnumWorkflowStageKind.intake,
+                    }),
+                    expect.objectContaining({
+                        kind: EnumWorkflowStageKind.accepted,
+                    }),
+                    expect.objectContaining({
+                        kind: EnumWorkflowStageKind.attended,
+                    }),
                 ],
             );
         });
 
         it('clones stages when fromWorkflowId is supplied', async () => {
             const sourceWf = buildWorkflow({ id: 'source-id' });
-            const sourceStage = buildStage({ id: 'source-stage', name: 'Custom' });
+            const sourceStage = buildStage({
+                id: 'source-stage',
+                name: 'Custom',
+            });
             workflowRepository.findOneById.mockResolvedValue(sourceWf);
-            workflowStageRepository.findAllByWorkflowId.mockResolvedValue([sourceStage]);
+            workflowStageRepository.findAllByWorkflowId.mockResolvedValue([
+                sourceStage,
+            ]);
 
             workflowRepository.findOneByEventIdAndName.mockResolvedValue(null);
             workflowRepository.createInTx.mockResolvedValue(buildWorkflow());
@@ -384,7 +415,9 @@ describe('WorkflowDomain', () => {
 
             await domain.delete(workflowId);
 
-            expect(workflowRepository.deleteById).toHaveBeenCalledWith(workflowId);
+            expect(workflowRepository.deleteById).toHaveBeenCalledWith(
+                workflowId,
+            );
         });
 
         it('throws WorkflowHoldsEventPersonsException when persons are in workflow', async () => {
@@ -408,7 +441,10 @@ describe('WorkflowDomain', () => {
                 buildStage(),
             ]);
             workflowStageRepository.create.mockResolvedValue(
-                buildStage({ id: 'new-stage', kind: EnumWorkflowStageKind.checkpoint }),
+                buildStage({
+                    id: 'new-stage',
+                    kind: EnumWorkflowStageKind.checkpoint,
+                }),
             );
 
             await domain.createStage({
@@ -447,7 +483,9 @@ describe('WorkflowDomain', () => {
             const stage = buildStage();
             workflowStageRepository.findOneById.mockResolvedValue(stage);
             workflowRepository.findOneById.mockResolvedValue(buildWorkflow());
-            workflowStageRepository.findAllByWorkflowId.mockResolvedValue([stage]);
+            workflowStageRepository.findAllByWorkflowId.mockResolvedValue([
+                stage,
+            ]);
             workflowStageRepository.updateById.mockResolvedValue({
                 ...stage,
                 name: 'Registered',
@@ -464,7 +502,9 @@ describe('WorkflowDomain', () => {
             const stage = buildStage({ kind: EnumWorkflowStageKind.intake });
             workflowStageRepository.findOneById.mockResolvedValue(stage);
             workflowRepository.findOneById.mockResolvedValue(buildWorkflow());
-            workflowStageRepository.findAllByWorkflowId.mockResolvedValue([stage]);
+            workflowStageRepository.findAllByWorkflowId.mockResolvedValue([
+                stage,
+            ]);
 
             await expect(
                 domain.updateStage(stageId, {
@@ -477,7 +517,9 @@ describe('WorkflowDomain', () => {
             const stage = buildStage({ kind: EnumWorkflowStageKind.intake });
             workflowStageRepository.findOneById.mockResolvedValue(stage);
             workflowRepository.findOneById.mockResolvedValue(buildWorkflow());
-            workflowStageRepository.findAllByWorkflowId.mockResolvedValue([stage]);
+            workflowStageRepository.findAllByWorkflowId.mockResolvedValue([
+                stage,
+            ]);
             personDomain.countByStageId.mockResolvedValue(0);
 
             await expect(domain.deleteStage(stageId)).rejects.toBeInstanceOf(
@@ -486,8 +528,14 @@ describe('WorkflowDomain', () => {
         });
 
         it('refuses to delete the only review stage in a participant workflow', async () => {
-            const intake = buildStage({ id: 's1', kind: EnumWorkflowStageKind.intake });
-            const review = buildStage({ id: 's2', kind: EnumWorkflowStageKind.review });
+            const intake = buildStage({
+                id: 's1',
+                kind: EnumWorkflowStageKind.intake,
+            });
+            const review = buildStage({
+                id: 's2',
+                kind: EnumWorkflowStageKind.review,
+            });
             workflowStageRepository.findOneById.mockResolvedValue(review);
             workflowRepository.findOneById.mockResolvedValue(buildWorkflow());
             workflowStageRepository.findAllByWorkflowId.mockResolvedValue([
@@ -507,10 +555,14 @@ describe('WorkflowDomain', () => {
         });
 
         it('refuses to delete a stage that holds event persons', async () => {
-            const stage = buildStage({ kind: EnumWorkflowStageKind.checkpoint });
+            const stage = buildStage({
+                kind: EnumWorkflowStageKind.checkpoint,
+            });
             workflowStageRepository.findOneById.mockResolvedValue(stage);
             workflowRepository.findOneById.mockResolvedValue(buildWorkflow());
-            workflowStageRepository.findAllByWorkflowId.mockResolvedValue([stage]);
+            workflowStageRepository.findAllByWorkflowId.mockResolvedValue([
+                stage,
+            ]);
             personDomain.countByStageId.mockResolvedValue(5);
 
             await expect(domain.deleteStage(stageId)).rejects.toBeInstanceOf(
@@ -523,7 +575,10 @@ describe('WorkflowDomain', () => {
             const s1 = buildStage({ id: 's1', position: 1 });
             const s2 = buildStage({ id: 's2', position: 2 });
             workflowRepository.findOneById.mockResolvedValue(buildWorkflow());
-            workflowStageRepository.findAllByWorkflowId.mockResolvedValue([s1, s2]);
+            workflowStageRepository.findAllByWorkflowId.mockResolvedValue([
+                s1,
+                s2,
+            ]);
 
             await domain.reorderStages(workflowId, ['s2', 's1']);
 
@@ -555,7 +610,10 @@ describe('WorkflowDomain', () => {
                 stageId,
             });
             workflowStageRepository.findOneById.mockResolvedValue(
-                buildStage({ id: 'accepted-stage', kind: EnumWorkflowStageKind.accepted }),
+                buildStage({
+                    id: 'accepted-stage',
+                    kind: EnumWorkflowStageKind.accepted,
+                }),
             );
 
             await expect(
@@ -575,7 +633,10 @@ describe('WorkflowDomain', () => {
                 stageId,
             });
             workflowStageRepository.findOneById.mockResolvedValue(
-                buildStage({ id: 'accepted-stage', kind: EnumWorkflowStageKind.accepted }),
+                buildStage({
+                    id: 'accepted-stage',
+                    kind: EnumWorkflowStageKind.accepted,
+                }),
             );
             const transition = buildTransition();
             stageTransitionRepository.createInTx.mockResolvedValue(transition);
@@ -638,7 +699,9 @@ describe('WorkflowDomain', () => {
                 buildStage(),
                 attendedStage,
             ]);
-            workflowStageRepository.findOneById.mockResolvedValue(attendedStage);
+            workflowStageRepository.findOneById.mockResolvedValue(
+                attendedStage,
+            );
             const transition = buildTransition();
             stageTransitionRepository.createInTx.mockResolvedValue(transition);
 
@@ -655,7 +718,9 @@ describe('WorkflowDomain', () => {
         });
 
         it('returns transition history for an event person', async () => {
-            personDomain.getEventPersonById.mockResolvedValue({ id: eventPersonId });
+            personDomain.getEventPersonById.mockResolvedValue({
+                id: eventPersonId,
+            });
             const transitions = [buildTransition()];
             stageTransitionRepository.findAllByEventPersonId.mockResolvedValue(
                 transitions,

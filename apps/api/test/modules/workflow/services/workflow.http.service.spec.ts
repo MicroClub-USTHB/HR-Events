@@ -63,7 +63,9 @@ describe('WorkflowHttpService', () => {
     it('maps getListByStaff results to DTOs', async () => {
         workflowDomain.getListByStaff.mockResolvedValue([workflow]);
 
-        const result = await service.getListByStaff({ eventId: workflow.eventId! });
+        const result = await service.getListByStaff({
+            eventId: workflow.eventId!,
+        });
 
         expect(result).toEqual({
             data: [
@@ -89,7 +91,9 @@ describe('WorkflowHttpService', () => {
                 },
             ],
         });
-        expect(workflowDomain.getListByStaff).toHaveBeenCalledWith(workflow.eventId);
+        expect(workflowDomain.getListByStaff).toHaveBeenCalledWith(
+            workflow.eventId,
+        );
     });
 
     it('maps getOneById result to DTO', async () => {
@@ -115,7 +119,10 @@ describe('WorkflowHttpService', () => {
     it('maps update result to DTO', async () => {
         workflowDomain.update.mockResolvedValue(workflow);
 
-        const result = await service.update({ id: workflow.id }, { name: 'New' });
+        const result = await service.update(
+            { id: workflow.id },
+            { name: 'New' },
+        );
 
         expect(result.data.id).toBe(workflow.id);
     });

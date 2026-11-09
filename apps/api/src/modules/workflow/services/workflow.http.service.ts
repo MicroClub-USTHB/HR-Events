@@ -61,7 +61,9 @@ export class WorkflowHttpService {
     async getListByStaff(
         query: WorkflowListRequestDto,
     ): Promise<IResponseReturn<WorkflowDto[]>> {
-        const workflows = await this.workflowDomain.getListByStaff(query.eventId);
+        const workflows = await this.workflowDomain.getListByStaff(
+            query.eventId,
+        );
 
         return {
             data: workflows.map(w => this.mapWorkflow(w)),
@@ -124,7 +126,10 @@ export class WorkflowHttpService {
         params: WorkflowStageGetRequestDto,
         dto: WorkflowStageUpdateRequestDto,
     ): Promise<IResponseReturn<WorkflowStageDto>> {
-        const stage = await this.workflowDomain.updateStage(params.stageId, dto);
+        const stage = await this.workflowDomain.updateStage(
+            params.stageId,
+            dto,
+        );
 
         return {
             data: this.mapStage(stage),
