@@ -14,6 +14,11 @@ import {
 } from '@/features/events'
 import { meOptions } from '@/features/auth'
 import {
+  DiscordLayoutsSettings,
+  DiscordLayoutsSkeleton,
+  discordLayoutListOptions,
+} from '@/features/discord'
+import {
   EmailTemplatesSettings,
   TEMPLATE_KINDS,
   TEMPLATE_READ_PERMISSIONS,
@@ -39,10 +44,11 @@ const settingsSearchSchema = z.object({
 export const Route = createFileRoute('/dashboard/settings')({
   validateSearch: settingsSearchSchema,
   search: { middlewares: [stripSearchParams(defaultSearch)] },
-  // Both lists load in parallel. The page waits for the phases only: the person types are prefetched,
+  // The lists load in parallel. The page waits for the phases only: the others are prefetched,
   // which never throws, so a failure there stays in its own section (error and retry) and the phases still show.
   loader: async ({ context }) => {
     void context.queryClient.prefetchQuery(personTypeListOptions())
+    void context.queryClient.prefetchQuery(discordLayoutListOptions())
     // The dashboard guard has just cached the member: no request for the templates the API would refuse.
     const me = context.queryClient.getQueryData(meOptions().queryKey)
     if (TEMPLATE_READ_PERMISSIONS.some((p) => me?.permissions.includes(p))) {
@@ -71,7 +77,7 @@ function SettingsHeader() {
     <PageHeader
       eyebrow="Manage"
       title="Settings"
-      description="What every event shares: phases, person types and default emails."
+      description="What every event shares: phases, person types, Discord layouts and default emails."
     />
   )
 }
@@ -85,6 +91,9 @@ function SettingsPending() {
       </McCard>
       <McCard>
         <PersonTypesSkeleton />
+      </McCard>
+      <McCard>
+        <DiscordLayoutsSkeleton />
       </McCard>
     </div>
   )
@@ -103,6 +112,9 @@ function SettingsPage() {
       </McCard>
       <McCard>
         <PersonTypesSettings />
+      </McCard>
+      <McCard>
+        <DiscordLayoutsSettings />
       </McCard>
       {/* Renders its own card, and nothing for members who may not read templates. */}
       <EmailTemplatesSettings
