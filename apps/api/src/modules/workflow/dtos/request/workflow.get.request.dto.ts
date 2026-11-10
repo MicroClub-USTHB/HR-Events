@@ -1,15 +1,15 @@
 import { z } from 'zod';
 
 /**
- * Validates the route params that address one workflow.
+ * Validates the route params for getting or deleting a workflow.
  * @public
  */
 export const WorkflowGetRequestSchema = z.object({
-    id: z.uuid(),
+    id: z.string().uuid(),
 });
 
 /**
- * Route params that address one workflow.
+ * Route params for getting or deleting a workflow.
  * @public
  */
 export type WorkflowGetRequestDto = z.infer<typeof WorkflowGetRequestSchema>;

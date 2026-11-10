@@ -10,6 +10,7 @@ import { McidUnavailableException } from '@common/mcid/exceptions/mcid.unavailab
 import { Logger } from '@nestjs/common';
 import { AppUnknownException } from '@app/exceptions/app.unknown.exception';
 import type { DatabaseUtil } from '@common/database/utils/database.util';
+import type { IDatabaseTransactionClient } from '@common/database/interfaces/database.interface';
 import { PersonDomain } from '@modules/person/domains/person.domain';
 import { PersonTypeArchivedException } from '@modules/person/exceptions/person.type.archived.exception';
 import { PersonTypeDomain } from '@modules/person/domains/person.type.domain';
@@ -137,6 +138,8 @@ describe('PersonDomain', () => {
         create: vi.fn(),
         createInTx: vi.fn(),
         updateById: vi.fn(),
+        countByWorkflowId: vi.fn(),
+        countByStageId: vi.fn(),
     };
     const eventPersonRepository = {
         findWithPaginationOffsetByStaff: vi.fn(),
@@ -146,6 +149,9 @@ describe('PersonDomain', () => {
         create: vi.fn(),
         createInTx: vi.fn(),
         updateById: vi.fn(),
+        updateByIdInTx: vi.fn(),
+        countByWorkflowId: vi.fn(),
+        countByStageId: vi.fn(),
     };
     const personTypeDomain = {
         getOneById: vi.fn(),
@@ -770,6 +776,78 @@ describe('PersonDomain', () => {
                 domain.moveStage(eventPersonId, stageId),
             ).rejects.toBeInstanceOf(EventPersonNotFoundException);
             expect(eventPersonRepository.updateById).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('moveStageInTx', () => {
+        it('moves the event person inside the given transaction', async () => {
+            const tx = {} as IDatabaseTransactionClient;
+            const moved = buildEventPerson({
+                stageId: '9f8e7d6c-5b4a-4c3b-8a9f-0e1d2c3b4a5f',
+            });
+            eventPersonRepository.updateByIdInTx.mockResolvedValue(moved);
+
+            await expect(
+                domain.moveStageInTx(tx, eventPersonId, moved.stageId),
+            ).resolves.toBe(moved);
+            expect(eventPersonRepository.updateByIdInTx).toHaveBeenCalledWith(
+                tx,
+                eventPersonId,
+                { stageId: moved.stageId },
+            );
+        });
+
+        it('throws EventPersonNotFoundException when no row is updated', async () => {
+            eventPersonRepository.updateByIdInTx.mockResolvedValue(null);
+
+            await expect(
+                domain.moveStageInTx(
+                    {} as IDatabaseTransactionClient,
+                    eventPersonId,
+                    stageId,
+                ),
+            ).rejects.toBeInstanceOf(EventPersonNotFoundException);
+        });
+    });
+
+    describe('getEventPersonById', () => {
+        it('returns the event person when it exists', async () => {
+            const eventPerson = buildEventPerson();
+            eventPersonRepository.findOneById.mockResolvedValue(eventPerson);
+
+            await expect(
+                domain.getEventPersonById(eventPersonId),
+            ).resolves.toBe(eventPerson);
+        });
+
+        it('throws EventPersonNotFoundException when missing', async () => {
+            eventPersonRepository.findOneById.mockResolvedValue(null);
+
+            await expect(
+                domain.getEventPersonById(eventPersonId),
+            ).rejects.toBeInstanceOf(EventPersonNotFoundException);
+        });
+    });
+
+    describe('countByWorkflowId', () => {
+        it('delegates to the repository', async () => {
+            eventPersonRepository.countByWorkflowId.mockResolvedValue(3);
+
+            await expect(domain.countByWorkflowId(workflowId)).resolves.toBe(3);
+            expect(
+                eventPersonRepository.countByWorkflowId,
+            ).toHaveBeenCalledWith(workflowId);
+        });
+    });
+
+    describe('countByStageId', () => {
+        it('delegates to the repository', async () => {
+            eventPersonRepository.countByStageId.mockResolvedValue(5);
+
+            await expect(domain.countByStageId(stageId)).resolves.toBe(5);
+            expect(eventPersonRepository.countByStageId).toHaveBeenCalledWith(
+                stageId,
+            );
         });
     });
 
