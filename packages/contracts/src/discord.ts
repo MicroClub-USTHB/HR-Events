@@ -67,3 +67,17 @@ export interface CreateDiscordLayoutDto {
   name: string;
   definition: DiscordLayoutDefinitionDto;
 }
+
+/**
+ * `statusCode` in the error body of the Discord endpoints (51900 block).
+ * Raised by the API's Discord exceptions and read by the web to word the refusal, so both use this one list.
+ * @public
+ */
+export enum EnumDiscordStatusCodeError {
+  notFound = 51900,
+  notLinked = 51901,
+  alreadyProvisioned = 51902,
+  layoutNotFound = 51903,
+  layoutNameTaken = 51904,
+  mcidEndpointUnavailable = 51905,
+}

@@ -44,6 +44,8 @@ const TABS: { id: EventTab; label: string; permissions?: EventPermission[] }[] =
       permissions: ['events.create', 'events.review', 'events.responses.read'],
     },
     { id: 'teams', label: 'Teams' },
+    // Any member who opens the event reads its Discord (scope S4); only events.create changes it.
+    { id: 'discord', label: 'Discord' },
   ]
 
 // Select values are strings; this one stands for "no phase".

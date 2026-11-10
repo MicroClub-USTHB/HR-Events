@@ -15,6 +15,7 @@ import {
   EventsLoadError,
 } from '@/features/events'
 import type { EventTabPanels, HrEvent } from '@/features/events'
+import { DiscordPanel, eventDiscordOptions } from '@/features/discord'
 import { PeoplePanel, peopleListOptions } from '@/features/people'
 import type { PeopleFilters } from '@/features/people'
 import { personTypeListOptions, usePersonTypes } from '@/features/person-types'
@@ -75,6 +76,11 @@ export const Route = createFileRoute('/dashboard/events/$eventId')({
     }
     void context.queryClient.prefetchQuery(phaseListOptions())
     void context.queryClient.prefetchQuery(teamListOptions(params.eventId))
+    if (deps.tab === 'discord') {
+      void context.queryClient.prefetchQuery(
+        eventDiscordOptions(params.eventId),
+      )
+    }
     if (deps.tab === 'people') {
       void context.queryClient.prefetchQuery(personTypeListOptions())
       void context.queryClient.prefetchQuery(
@@ -122,6 +128,9 @@ const panels: EventTabPanels = {
     overview: (event, openTab) => (
       <TeamsSummary eventId={event.id} onOpen={openTab} />
     ),
+  },
+  discord: {
+    render: (event) => <DiscordPanel eventId={event.id} />,
   },
 }
 
