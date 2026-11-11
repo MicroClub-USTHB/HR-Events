@@ -1,10 +1,11 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import type { EventPermission } from '@hr-event/contracts'
 import { describe, expect, it, vi } from 'vitest'
-import { EventsListPage } from '@/features/events'
+import { EventsListPage, EventsListSkeleton } from '@/features/events'
 import type { EventFilters, EventsView } from '@/features/events'
+import { EventsResultsSkeleton } from '@/features/events/components/EventsListSkeleton'
 import {
   apiUrl,
   corsHeaders,
@@ -44,6 +45,34 @@ function answerList(page: object, status = 200) {
     ),
   )
 }
+
+function expectVisualSkeletonsHidden(container: HTMLElement) {
+  const skeletons = container.querySelectorAll('[data-slot="skeleton"]')
+  expect(skeletons.length).toBeGreaterThan(0)
+  expect(
+    container.querySelectorAll('[data-slot="skeleton"][aria-hidden="true"]'),
+  ).toHaveLength(skeletons.length)
+}
+
+describe('Events list loading skeletons', () => {
+  it('announces the full-page loading state once', () => {
+    const { container } = render(<EventsListSkeleton />)
+
+    const announcements = screen.getAllByRole('status')
+    expect(announcements).toHaveLength(1)
+    expect(announcements[0]).toHaveTextContent('Loading events')
+    expectVisualSkeletonsHidden(container)
+  })
+
+  it('announces the results loading state once', () => {
+    const { container } = render(<EventsResultsSkeleton view="grid" />)
+
+    const announcements = screen.getAllByRole('status')
+    expect(announcements).toHaveLength(1)
+    expect(announcements[0]).toHaveTextContent('Loading events')
+    expectVisualSkeletonsHidden(container)
+  })
+})
 
 describe('EventsListPage', () => {
   it('lists the events', async () => {

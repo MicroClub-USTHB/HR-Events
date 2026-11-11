@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { http, HttpResponse } from 'msw'
+import { delay, http, HttpResponse } from 'msw'
 import type { TeamDto } from '@hr-event/contracts'
 import { describe, expect, it, vi } from 'vitest'
 import { TeamsCount, TeamsSummary } from '@/features/teams'
@@ -26,6 +26,30 @@ function answerTeams(teams: TeamDto[]) {
 }
 
 describe('TeamsSummary', () => {
+  it('announces team loading once and hides its visual skeleton', async () => {
+    server.use(
+      http.get(`${apiUrl}/v1/staff/team/list`, async () => {
+        await delay('infinite')
+        return HttpResponse.json(
+          { data: [], total: 0, page: 1, pageSize: 100 },
+          { headers: corsHeaders },
+        )
+      }),
+    )
+    await renderWithRouter(
+      <TeamsSummary eventId={eventDto.id} onOpen={vi.fn()} />,
+    )
+
+    const announcements = screen.getAllByRole('status')
+    expect(announcements).toHaveLength(1)
+    expect(announcements[0]).toHaveTextContent('Loading the teams')
+    const skeletons = document.querySelectorAll('[data-slot="skeleton"]')
+    expect(skeletons).toHaveLength(1)
+    expect(
+      document.querySelectorAll('[data-slot="skeleton"][aria-hidden="true"]'),
+    ).toHaveLength(skeletons.length)
+  })
+
   it('counts the teams and opens the Teams tab', async () => {
     answerTeams([teamDto, secondTeamDto])
     const onOpen = vi.fn()
