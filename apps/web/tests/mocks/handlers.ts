@@ -10,6 +10,8 @@ import type {
   IAuthMeResponse,
   AssignEventPersonTeamDto,
   CreateTeamDto,
+  DiscordDto,
+  DiscordLayoutDto,
   EventPersonDto,
   PersonMismatchDto,
   PersonTypeDto,
@@ -205,6 +207,55 @@ export const mismatchDto: PersonMismatchDto = {
     discordId: null,
     organization: 'USTHB',
   },
+}
+
+// A linked Discord with nothing created in it yet (the API answers null for an event with no Discord).
+export const discordDto: DiscordDto = {
+  eventId: eventDto.id,
+  guildId: '900000000000000001',
+  inviteUrl: null,
+  categoryId: null,
+  scheduledEventId: null,
+  provisionedAt: null,
+  categories: [],
+  roles: [],
+}
+
+export const provisionedDiscordDto: DiscordDto = {
+  ...discordDto,
+  inviteUrl: 'https://discord.gg/abc123',
+  categoryId: '910000000000000002',
+  provisionedAt: '2026-11-25T10:00:00.000Z',
+  categories: [
+    {
+      id: '910000000000000002',
+      name: 'Hackathon 2026',
+      channels: [
+        { id: '920000000000000003', name: 'announcements', type: 'text' },
+        { id: '920000000000000004', name: 'voice-room', type: 'voice' },
+      ],
+    },
+  ],
+  roles: [{ id: '930000000000000005', name: 'Participant' }],
+}
+
+export const discordLayoutDto: DiscordLayoutDto = {
+  id: '2c71a3e4-5b6c-4d7e-8f90-a1b2c3d4e5f6',
+  name: 'Hackathon',
+  definition: {
+    categories: [
+      {
+        name: '{event}',
+        channels: [
+          { name: 'announcements', type: 'text' },
+          { name: 'voice-room', type: 'voice' },
+        ],
+      },
+    ],
+    roles: [{ name: 'Participant', color: 0x5865f2 }, { name: 'Mentor' }],
+  },
+  updatedBy: 'Sara B.',
+  updatedAt: '2026-11-08T09:00:00.000Z',
 }
 
 export const meDto: IAuthMeResponse = {
@@ -571,5 +622,15 @@ export const handlers = [
   http.post(
     `${apiUrl}/v1/staff/auth/logout`,
     () => new HttpResponse(null, { status: 204, headers: corsHeaders }),
+  ),
+  // By default an event has no Discord; a test overrides it with server.use(...).
+  http.get(`${apiUrl}/v1/staff/discord/get/:eventId`, () =>
+    HttpResponse.json({ data: null }, { headers: corsHeaders }),
+  ),
+  http.get(`${apiUrl}/v1/staff/discord-layout/list`, () =>
+    HttpResponse.json(
+      { data: [discordLayoutDto], total: 1, page: 1, pageSize: 100 },
+      { headers: corsHeaders },
+    ),
   ),
 ]

@@ -16,6 +16,7 @@ import {
 } from '@/features/events'
 import type { EventTabPanels, HrEvent } from '@/features/events'
 import { meOptions } from '@/features/auth'
+import { DiscordPanel, eventDiscordOptions } from '@/features/discord'
 import {
   EventEmailsPanel,
   TEMPLATE_KINDS,
@@ -87,6 +88,11 @@ export const Route = createFileRoute('/dashboard/events/$eventId')({
     }
     void context.queryClient.prefetchQuery(phaseListOptions())
     void context.queryClient.prefetchQuery(teamListOptions(params.eventId))
+    if (deps.tab === 'discord') {
+      void context.queryClient.prefetchQuery(
+        eventDiscordOptions(params.eventId),
+      )
+    }
     if (deps.tab === 'people' || deps.tab === 'emails') {
       void context.queryClient.prefetchQuery(personTypeListOptions())
     }
@@ -151,6 +157,9 @@ const panels: EventTabPanels = {
     render: (event) => (
       <EmailsTab eventId={event.id} eventArchived={event.archived} />
     ),
+  },
+  discord: {
+    render: (event) => <DiscordPanel eventId={event.id} />,
   },
 }
 
