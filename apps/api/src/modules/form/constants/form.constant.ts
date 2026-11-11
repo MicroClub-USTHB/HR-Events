@@ -29,10 +29,10 @@ export const FormSlugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const FormFieldKeyMaxLength = 50;
 
 /**
- * Regex pattern for field key.
+ * Regex pattern for field key: a subset of MCID's `[a-zA-Z_][a-zA-Z0-9_]*`.
  * @public
  */
-export const FormFieldKeyPattern = /^[a-z0-9_]+$/;
+export const FormFieldKeyPattern = /^[a-z_][a-z0-9_]*$/;
 
 /**
  * Longest field label accepted.
@@ -51,3 +51,15 @@ export const FormFieldHelpTextMaxLength = 1000;
  * @public
  */
 export const FormReservedDiscordFieldKey = 'discord_id';
+
+/**
+ * Reserved field key the platform adds to every MCID webhook schema.
+ * @public
+ */
+export const FormClientRefFieldKey = 'client_ref';
+
+/**
+ * Longest short text answer, sent to MCID as the `string` field `maxLength`.
+ * @public
+ */
+export const FormShortTextMaxLength = 255;

@@ -1,19 +1,30 @@
 import { Injectable } from '@nestjs/common';
+import {
+    FormClientRefFieldKey,
+    FormShortTextMaxLength,
+} from '@modules/form/constants/form.constant';
 import { EnumFormFieldType } from '@modules/form/enums/form.field-type.enum';
 import type { IFormField } from '@modules/form/interfaces/form.field.interface';
 
+/**
+ * One field of an MCID flat form schema (`@mcid/form-schema` `Field`).
+ */
 export interface IMcidSchemaField {
+    key: string;
     type: string;
-    label: string;
+    label?: string;
+    description?: string;
     required: boolean;
-    options?: string[];
+    maxLength?: number;
+    options?: { value: string }[];
 }
 
+/**
+ * MCID flat form schema (`@mcid/form-schema` `FlatFormSchema`).
+ */
 export interface IMcidWebhookSchema {
-    fields: Record<
-        string,
-        IMcidSchemaField | { type: string; required: boolean }
-    >;
+    version: 1;
+    fields: IMcidSchemaField[];
 }
 
 @Injectable()
@@ -38,34 +49,38 @@ export class FormMcidSchemaUtil {
         }
     }
 
-    buildMcidSchema(fields: IFormField[]): IMcidWebhookSchema {
-        const schemaFields: Record<
-            string,
-            IMcidSchemaField | { type: string; required: boolean }
-        > = {
-            client_ref: { type: 'string', required: true },
+    private mapField(field: IFormField): IMcidSchemaField {
+        const entry: IMcidSchemaField = {
+            key: field.key,
+            type: this.mapFieldType(field.type),
+            label: field.label,
+            required: field.required,
         };
 
-        for (const field of fields) {
-            const mcidType = this.mapFieldType(field.type);
-            const entry: IMcidSchemaField = {
-                type: mcidType,
-                label: field.label,
-                required: field.required,
-            };
-
-            if (
-                field.options &&
-                (field.type === EnumFormFieldType.single_choice ||
-                    field.type === EnumFormFieldType.dropdown ||
-                    field.type === EnumFormFieldType.multiple_choice)
-            ) {
-                entry.options = field.options;
-            }
-
-            schemaFields[field.key] = entry;
+        if (field.helpText) {
+            entry.description = field.helpText;
+        }
+        if (field.type === EnumFormFieldType.short_text) {
+            entry.maxLength = FormShortTextMaxLength;
+        }
+        if (
+            field.type === EnumFormFieldType.single_choice ||
+            field.type === EnumFormFieldType.dropdown ||
+            field.type === EnumFormFieldType.multiple_choice
+        ) {
+            entry.options = (field.options ?? []).map(value => ({ value }));
         }
 
-        return { fields: schemaFields };
+        return entry;
+    }
+
+    buildMcidSchema(fields: IFormField[]): IMcidWebhookSchema {
+        return {
+            version: 1,
+            fields: [
+                { key: FormClientRefFieldKey, type: 'string', required: true },
+                ...fields.map(field => this.mapField(field)),
+            ],
+        };
     }
 }

@@ -89,41 +89,79 @@ describe('FormMcidSchemaUtil', () => {
 
         const schema = schemaUtil.buildMcidSchema(fields);
 
-        expect(schema.fields.client_ref).toEqual({
-            type: 'string',
-            required: true,
+        // Shape of `@mcid/form-schema` FlatFormSchema: a versioned field list.
+        expect(schema).toEqual({
+            version: 1,
+            fields: [
+                { key: 'client_ref', type: 'string', required: true },
+                {
+                    key: 'discord_id',
+                    type: 'string',
+                    label: 'Discord ID',
+                    required: true,
+                    maxLength: 255,
+                },
+                {
+                    key: 'bio',
+                    type: 'text',
+                    label: 'Biography',
+                    required: false,
+                },
+                {
+                    key: 'level',
+                    type: 'enum',
+                    label: 'Level',
+                    required: true,
+                    options: [
+                        { value: 'Beginner' },
+                        { value: 'Intermediate' },
+                        { value: 'Advanced' },
+                    ],
+                },
+                {
+                    key: 'interests',
+                    type: 'multi_enum',
+                    label: 'Interests',
+                    required: false,
+                    options: [
+                        { value: 'AI' },
+                        { value: 'Web' },
+                        { value: 'Mobile' },
+                    ],
+                },
+                {
+                    key: 'email',
+                    type: 'email',
+                    label: 'Email',
+                    required: true,
+                },
+                {
+                    key: 'phone',
+                    type: 'phone',
+                    label: 'Phone Number',
+                    required: false,
+                },
+            ],
         });
-        expect(schema.fields.discord_id).toEqual({
-            type: 'string',
-            label: 'Discord ID',
-            required: true,
-        });
-        expect(schema.fields.bio).toEqual({
-            type: 'text',
-            label: 'Biography',
-            required: false,
-        });
-        expect(schema.fields.level).toEqual({
-            type: 'enum',
-            label: 'Level',
-            required: true,
-            options: ['Beginner', 'Intermediate', 'Advanced'],
-        });
-        expect(schema.fields.interests).toEqual({
-            type: 'multi_enum',
-            label: 'Interests',
-            required: false,
-            options: ['AI', 'Web', 'Mobile'],
-        });
-        expect(schema.fields.email).toEqual({
-            type: 'email',
-            label: 'Email',
-            required: true,
-        });
-        expect(schema.fields.phone).toEqual({
-            type: 'phone',
-            label: 'Phone Number',
-            required: false,
-        });
+    });
+
+    it('maps help text to the MCID field description', () => {
+        const schema = schemaUtil.buildMcidSchema([
+            {
+                id: '1',
+                formId: 'f1',
+                key: 'bio',
+                type: EnumFormFieldType.long_text,
+                label: 'Biography',
+                helpText: 'A few words',
+                required: false,
+                options: null,
+                position: 1,
+                createdAt: new Date(),
+                updatedAt: new Date(),
+            },
+        ]);
+
+        expect(schema.fields[1]).toMatchObject({ description: 'A few words' });
     });
 });

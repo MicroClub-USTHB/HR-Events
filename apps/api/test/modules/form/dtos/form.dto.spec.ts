@@ -14,6 +14,7 @@ import { EnumFormStatusCodeError as ContractStatusCodes } from '@hr-event/contra
 import type { FormDetailDto, FormDto } from '@modules/form/dtos/form.dto';
 import type { FormFieldDto } from '@modules/form/dtos/form.field.dto';
 import type { FormCreateRequestDto } from '@modules/form/dtos/request/form.create.request.dto';
+import { FormFieldCreateRequestSchema } from '@modules/form/dtos/request/form.field-create.request.dto';
 import type { FormFieldCreateRequestDto } from '@modules/form/dtos/request/form.field-create.request.dto';
 import type { FormFieldReorderRequestDto } from '@modules/form/dtos/request/form.field-reorder.request.dto';
 import type { FormFieldUpdateRequestDto } from '@modules/form/dtos/request/form.field-update.request.dto';
@@ -39,5 +40,22 @@ describe('Form DTOs', () => {
 
     it('share one status code list with the contracts', () => {
         expect(EnumFormStatusCodeError).toBe(ContractStatusCodes);
+    });
+
+    it('accepts only field keys MCID accepts (no leading digit)', () => {
+        const body = {
+            formId: '0b6f6a3e-4f5d-4a3b-9c2e-1d2f3a4b5c6d',
+            type: 'short_text',
+            label: 'Team',
+        };
+
+        expect(
+            FormFieldCreateRequestSchema.safeParse({ ...body, key: 'team_2' })
+                .success,
+        ).toBe(true);
+        expect(
+            FormFieldCreateRequestSchema.safeParse({ ...body, key: '2team' })
+                .success,
+        ).toBe(false);
     });
 });
