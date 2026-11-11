@@ -288,12 +288,15 @@ function EventDetail({
             </McButton>
           </div>
         ) : phases === undefined ? (
-          <McSkeleton
-            rectangle
-            height={44}
-            className="w-full max-w-80"
-            aria-label="Loading the phases"
-          />
+          <>
+            <output className="sr-only">Loading the phases</output>
+            <McSkeleton
+              rectangle
+              height={44}
+              className="w-full max-w-80"
+              aria-hidden="true"
+            />
+          </>
         ) : editable ? (
           <McSelect
             items={phaseItems}

@@ -7,7 +7,7 @@ import {
   within,
 } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { http, HttpResponse } from 'msw'
+import { delay, http, HttpResponse } from 'msw'
 import type {
   CreateEventPhaseDto,
   EventPermission,
@@ -15,7 +15,7 @@ import type {
   UpdateEventPhaseDto,
 } from '@hr-event/contracts'
 import { describe, expect, it } from 'vitest'
-import { EventPhasesSettings } from '@/features/events'
+import { EventPhasesSettings, EventPhasesSkeleton } from '@/features/events'
 import { AccessProvider } from '@/shared/components/common/AccessProvider'
 import McSonner from '@/shared/components/ui/mc-sonner'
 import {
@@ -75,6 +75,47 @@ const refuse = (statusCode: number, status = 409) =>
   )
 
 describe('EventPhasesSettings', () => {
+  it('announces settings loading once and hides its row skeletons', () => {
+    server.use(
+      http.get(`${apiUrl}/v1/staff/event-phase/list`, async () => {
+        await delay('infinite')
+        return HttpResponse.json({ data: [] }, { headers: corsHeaders })
+      }),
+    )
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+    const { container } = render(
+      <QueryClientProvider client={queryClient}>
+        <AccessProvider permissions={['events.create']}>
+          <EventPhasesSettings />
+        </AccessProvider>
+      </QueryClientProvider>,
+    )
+
+    const announcements = screen.getAllByRole('status')
+    expect(announcements).toHaveLength(1)
+    expect(announcements[0]).toHaveTextContent('Loading the phases')
+    const skeletons = container.querySelectorAll('[data-slot="skeleton"]')
+    expect(skeletons).toHaveLength(4)
+    expect(
+      container.querySelectorAll('[data-slot="skeleton"][aria-hidden="true"]'),
+    ).toHaveLength(skeletons.length)
+  })
+
+  it('announces route loading once and hides its heading and row skeletons', () => {
+    const { container } = render(<EventPhasesSkeleton />)
+
+    const announcements = screen.getAllByRole('status')
+    expect(announcements).toHaveLength(1)
+    expect(announcements[0]).toHaveTextContent('Loading the phases')
+    const skeletons = container.querySelectorAll('[data-slot="skeleton"]')
+    expect(skeletons).toHaveLength(5)
+    expect(
+      container.querySelectorAll('[data-slot="skeleton"][aria-hidden="true"]'),
+    ).toHaveLength(skeletons.length)
+  })
+
   it('lists the phases in order', async () => {
     await renderSettings()
 

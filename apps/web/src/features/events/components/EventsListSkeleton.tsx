@@ -13,15 +13,17 @@ interface EventsListSkeletonProps {
 // Shaped like the events page (title, toolbar, list), so nothing jumps when the data arrives.
 export function EventsListSkeleton({ view = 'grid' }: EventsListSkeletonProps) {
   return (
-    <div
-      className="flex flex-col gap-6"
-      aria-busy="true"
-      aria-label="Loading events"
-    >
-      <McSkeleton rectangle height={32} className="w-full max-w-40" />
-      <McSkeleton rectangle height={44} className="w-full" />
+    <div className="flex flex-col gap-6">
+      <output className="sr-only">Loading events</output>
+      <McSkeleton
+        rectangle
+        height={32}
+        className="w-full max-w-40"
+        aria-hidden="true"
+      />
+      <McSkeleton rectangle height={44} className="w-full" aria-hidden="true" />
       {/* The Grid / Table switch. */}
-      <McSkeleton rectangle height={44} className="w-44" />
+      <McSkeleton rectangle height={44} className="w-44" aria-hidden="true" />
       {view === 'grid' ? <GridCards /> : <TableRows />}
     </div>
   )
@@ -30,7 +32,8 @@ export function EventsListSkeleton({ view = 'grid' }: EventsListSkeletonProps) {
 // The list part only: the events page already shows its title and toolbar while the list loads.
 export function EventsResultsSkeleton({ view }: { view: EventsView }) {
   return (
-    <div aria-busy="true" aria-label="Loading events">
+    <div>
+      <output className="sr-only">Loading events</output>
       {view === 'grid' ? <GridCards /> : <TableRows />}
     </div>
   )
@@ -40,7 +43,13 @@ function TableRows() {
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-border p-4">
       {Array.from({ length: ROWS }, (_, row) => (
-        <McSkeleton key={row} rectangle height={20} className="w-full" />
+        <McSkeleton
+          key={row}
+          rectangle
+          height={20}
+          className="w-full"
+          aria-hidden="true"
+        />
       ))}
     </div>
   )
@@ -52,11 +61,31 @@ function GridCards() {
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {Array.from({ length: CARDS }, (_, card) => (
         <McCard key={card} className="gap-3">
-          <McSkeleton rectangle height={32} className="w-2/3" />
+          <McSkeleton
+            rectangle
+            height={32}
+            className="w-2/3"
+            aria-hidden="true"
+          />
           <div className="flex flex-col gap-2">
-            <McSkeleton rectangle height={20} className="w-1/2" />
-            <McSkeleton rectangle height={20} className="w-full" />
-            <McSkeleton rectangle height={20} className="w-1/3" />
+            <McSkeleton
+              rectangle
+              height={20}
+              className="w-1/2"
+              aria-hidden="true"
+            />
+            <McSkeleton
+              rectangle
+              height={20}
+              className="w-full"
+              aria-hidden="true"
+            />
+            <McSkeleton
+              rectangle
+              height={20}
+              className="w-1/3"
+              aria-hidden="true"
+            />
           </div>
         </McCard>
       ))}
