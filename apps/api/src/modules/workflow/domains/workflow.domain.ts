@@ -536,6 +536,14 @@ export class WorkflowDomain {
         return intake;
     }
 
+    async isDiscordIdRequired(workflowId: string): Promise<boolean> {
+        const workflow = await this.getOneById(workflowId);
+        const personType = await this.personTypeDomain.getOneById(
+            workflow.personTypeId,
+        );
+        return personType.isBuiltin;
+    }
+
     async moveToStage(params: IMoveToStageParams): Promise<IStageTransition> {
         const eventPerson = await this.personDomain.getEventPersonById(
             params.eventPersonId,
