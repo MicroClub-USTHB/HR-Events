@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { DatabaseService } from '@common/database/services/database.service';
+import type { IDatabaseTransactionClient } from '@common/database/interfaces/database.interface';
 import { EventArchivedException } from '@modules/event/exceptions/event.archived.exception';
 import { EventDomain } from '@modules/event/domains/event.domain';
 import { PersonDomain } from '@modules/person/domains/person.domain';
@@ -627,5 +628,59 @@ export class WorkflowDomain {
         return this.stageTransitionRepository.findAllByEventPersonId(
             eventPersonId,
         );
+    }
+
+    /** The stage an event person currently sits at. */
+    async getEventPersonStage(eventPersonId: string): Promise<IWorkflowStage> {
+        const eventPerson =
+            await this.personDomain.getEventPersonById(eventPersonId);
+        const stage = await this.workflowStageRepository.findOneById(
+            eventPerson.stageId,
+        );
+        if (!stage) {
+            throw new WorkflowStageNotFoundException();
+        }
+
+        return stage;
+    }
+
+    /**
+     * Moves an event person to a stage of `kind` inside the caller's
+     * transaction, so a caller (review, check-in) writes its own row and the
+     * stage move atomically. Throws when the workflow has no stage of that kind.
+     */
+    async moveEventPersonToKindInTx(params: {
+        tx: IDatabaseTransactionClient;
+        eventPersonId: string;
+        kind: EnumWorkflowStageKind;
+        actor: string;
+        reason?: string;
+    }): Promise<IStageTransition> {
+        const eventPerson = await this.personDomain.getEventPersonById(
+            params.eventPersonId,
+        );
+        const stages = await this.workflowStageRepository.findAllByWorkflowId(
+            eventPerson.workflowId,
+        );
+        const targetStage = stages.find(s => s.kind === params.kind);
+        if (!targetStage) {
+            throw new WorkflowInvalidTransitionException(
+                `No stage of kind ${params.kind} found in workflow`,
+            );
+        }
+
+        await this.personDomain.moveStageInTx(
+            params.tx,
+            params.eventPersonId,
+            targetStage.id,
+        );
+
+        return this.stageTransitionRepository.createInTx(params.tx, {
+            eventPersonId: params.eventPersonId,
+            fromStageId: eventPerson.stageId,
+            toStageId: targetStage.id,
+            actor: params.actor,
+            reason: params.reason ?? null,
+        });
     }
 }
