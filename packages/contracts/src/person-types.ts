@@ -1,14 +1,14 @@
 // Wire shape of a person type (spec "Data model"): camelCase, ISO-8601 strings.
 export interface PersonTypeDto {
-  id: string
-  name: string
-  isBuiltin: boolean
-  archivedAt: string | null
+  id: string;
+  name: string;
+  isBuiltin: boolean;
+  archivedAt: string | null;
 }
 
-export type CreatePersonTypeDto = Pick<PersonTypeDto, 'name'>
+export type CreatePersonTypeDto = Pick<PersonTypeDto, "name">;
 
-export type UpdatePersonTypeDto = Pick<PersonTypeDto, 'name'>
+export type UpdatePersonTypeDto = Pick<PersonTypeDto, "name">;
 
 /**
  * `statusCode` in the error body of the person module (51200 block: person types,

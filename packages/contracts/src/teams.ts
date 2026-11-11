@@ -1,19 +1,16 @@
 // Wire shape of a Team (spec "Data model"): camelCase, ISO-8601 strings.
 export interface TeamDto {
-  id: string
-  eventId: string
-  name: string
-  description: string
-  archivedAt: string | null
+  id: string;
+  eventId: string;
+  name: string;
+  description: string;
+  archivedAt: string | null;
 }
 
-export type CreateTeamDto = Pick<
-  TeamDto,
-  'eventId' | 'name' | 'description'
->
+export type CreateTeamDto = Pick<TeamDto, "eventId" | "name" | "description">;
 
 // Every field optional: an edit sends only what changed. A team never moves to another event.
-export type UpdateTeamDto = Partial<Pick<TeamDto, 'name' | 'description'>>
+export type UpdateTeamDto = Partial<Pick<TeamDto, "name" | "description">>;
 
 /**
  * `statusCode` in the error body of the team endpoints (51100 block).

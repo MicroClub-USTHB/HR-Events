@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { DatabaseService } from '@common/database/services/database.service';
 import { DatabaseUtil } from '@common/database/utils/database.util';
+import type { McidCreatedWebhookDto } from '@common/mcid/dtos/mcid.dto';
+import { McidResponseException } from '@common/mcid/exceptions/mcid.response.exception';
 import { McidWebhookService } from '@common/mcid/services/mcid.webhook.service';
 import type { IPaginationOffsetParams } from '@common/pagination/interfaces/pagination.interface';
 import type { IResponsePaginationReturn } from '@common/response/interfaces/response.interface';
@@ -23,8 +25,10 @@ import { FormInvalidStatusTransitionException } from '@modules/form/exceptions/f
 import { FormNotFoundException } from '@modules/form/exceptions/form.not-found.exception';
 import { FormNotReadyToOpenException } from '@modules/form/exceptions/form.not-ready-to-open.exception';
 import { FormSchemaLockedException } from '@modules/form/exceptions/form.schema-locked.exception';
+import { FormSlugLockedException } from '@modules/form/exceptions/form.slug-locked.exception';
 import { FormSlugTakenException } from '@modules/form/exceptions/form.slug-taken.exception';
 import { FormWebhookNotLinkedException } from '@modules/form/exceptions/form.webhook-not-linked.exception';
+import { FormWebhookSyncUnavailableException } from '@modules/form/exceptions/form.webhook-sync-unavailable.exception';
 import { FormWorkflowEventMismatchException } from '@modules/form/exceptions/form.workflow-event-mismatch.exception';
 import { FormWorkflowRequiredException } from '@modules/form/exceptions/form.workflow-required.exception';
 import type {
@@ -284,8 +288,14 @@ export class FormDomain {
 
         if (input.slug !== undefined) {
             const normalizedSlug = this.normalizeSlug(input.slug);
-            await this.assertSlugAvailable(normalizedSlug, id);
-            updateData.slug = normalizedSlug;
+            if (normalizedSlug !== form.slug) {
+                // The slug is the public link: once opened it may be shared.
+                if (form.status !== EnumFormStatus.draft) {
+                    throw new FormSlugLockedException();
+                }
+                await this.assertSlugAvailable(normalizedSlug, id);
+                updateData.slug = normalizedSlug;
+            }
         }
 
         if (
@@ -699,12 +709,26 @@ export class FormDomain {
         const fields = await this.formFieldRepository.findAllByFormId(id);
         const schema = this.formMcidSchemaUtil.buildMcidSchema(fields);
 
-        const createdWebhook =
-            await this.mcidWebhookService.createProjectWebhook({
-                name: form.name,
-                slug: form.slug,
-                schema: schema as unknown as Record<string, unknown>,
-            });
+        let createdWebhook: McidCreatedWebhookDto;
+        try {
+            createdWebhook = await this.mcidWebhookService.createProjectWebhook(
+                {
+                    name: form.name,
+                    slug: form.slug,
+                    schema: schema as unknown as Record<string, unknown>,
+                },
+            );
+        } catch (error) {
+            // MCID answers 404 until the project API can create webhooks (M2,
+            // MCDI#241); then this path works without a change here.
+            if (
+                error instanceof McidResponseException &&
+                error.responseStatus === 404
+            ) {
+                throw new FormWebhookSyncUnavailableException();
+            }
+            throw error;
+        }
 
         const encryptedSecret = this.secretService.encrypt(
             createdWebhook.signingSecret,
