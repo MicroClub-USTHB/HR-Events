@@ -1,3 +1,6 @@
+-- The skeleton "forms" table held placeholder rows (name only) with no event, which
+-- cannot satisfy the NOT NULL columns below; no real form exists before this migration.
+DELETE FROM "forms";--> statement-breakpoint
 CREATE TABLE "form_fields" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"form_id" uuid NOT NULL,
