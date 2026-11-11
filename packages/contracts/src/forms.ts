@@ -156,4 +156,6 @@ export enum EnumFormStatusCodeError {
   fieldReorderInvalid = 51410,
   schemaLocked = 51411,
   workflowEventMismatch = 51412,
+  slugLocked = 51413,
+  webhookSyncUnavailable = 51414,
 }

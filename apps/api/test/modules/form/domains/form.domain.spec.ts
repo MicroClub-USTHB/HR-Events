@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DatabaseService } from '@common/database/services/database.service';
+import { McidResponseException } from '@common/mcid/exceptions/mcid.response.exception';
 import { McidUnavailableException } from '@common/mcid/exceptions/mcid.unavailable.exception';
 import type { McidWebhookService } from '@common/mcid/services/mcid.webhook.service';
 import type { SecretService } from '@common/secret/services/secret.service';
@@ -17,8 +18,10 @@ import { FormInvalidFieldSetException } from '@modules/form/exceptions/form.inva
 import { FormInvalidStatusTransitionException } from '@modules/form/exceptions/form.invalid-status-transition.exception';
 import { FormNotReadyToOpenException } from '@modules/form/exceptions/form.not-ready-to-open.exception';
 import { FormSchemaLockedException } from '@modules/form/exceptions/form.schema-locked.exception';
+import { FormSlugLockedException } from '@modules/form/exceptions/form.slug-locked.exception';
 import { FormSlugTakenException } from '@modules/form/exceptions/form.slug-taken.exception';
 import { FormWebhookNotLinkedException } from '@modules/form/exceptions/form.webhook-not-linked.exception';
+import { FormWebhookSyncUnavailableException } from '@modules/form/exceptions/form.webhook-sync-unavailable.exception';
 import { FormWorkflowEventMismatchException } from '@modules/form/exceptions/form.workflow-event-mismatch.exception';
 import { FormWorkflowRequiredException } from '@modules/form/exceptions/form.workflow-required.exception';
 import type { IFormField } from '@modules/form/interfaces/form.field.interface';
@@ -254,6 +257,39 @@ describe('FormDomain', () => {
     });
 
     describe('update', () => {
+        it('refuses a slug change once the form has been opened', async () => {
+            formRepository.findOneById.mockResolvedValueOnce({
+                ...mockForm,
+                status: EnumFormStatus.closed,
+            });
+
+            await expect(
+                domain.update(mockForm.id, { slug: 'new-slug' }),
+            ).rejects.toThrow(FormSlugLockedException);
+        });
+
+        it('accepts the unchanged slug on an open form', async () => {
+            formRepository.findOneById.mockResolvedValueOnce({
+                ...mockForm,
+                status: EnumFormStatus.open,
+            });
+
+            const updated = await domain.update(mockForm.id, {
+                slug: mockForm.slug,
+                name: 'Renamed',
+            });
+
+            expect(updated.name).toBe('Renamed');
+        });
+
+        it('allows a slug change on a draft form', async () => {
+            const updated = await domain.update(mockForm.id, {
+                slug: 'new-slug',
+            });
+
+            expect(updated.slug).toBe('new-slug');
+        });
+
         it('throws FormArchivedException when updating an archived form', async () => {
             formRepository.findOneById.mockResolvedValueOnce({
                 ...mockForm,
@@ -640,6 +676,17 @@ describe('FormDomain', () => {
                     webhookSecretEnc: 'iv:tag:cipher',
                 }),
             );
+        });
+
+        it('answers 409 while MCID cannot create project webhooks (404)', async () => {
+            mcidWebhookService.createProjectWebhook.mockRejectedValueOnce(
+                new McidResponseException(404),
+            );
+
+            await expect(domain.syncWebhook(mockForm.id)).rejects.toThrow(
+                FormWebhookSyncUnavailableException,
+            );
+            expect(formRepository.updateById).not.toHaveBeenCalled();
         });
 
         it('throws McidUnavailableException when MCID is unreachable during sync', async () => {
