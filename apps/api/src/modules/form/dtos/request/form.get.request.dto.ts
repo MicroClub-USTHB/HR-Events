@@ -1,15 +1,15 @@
 import { z } from 'zod';
 
 /**
- * Validates the route params that address one form.
+ * Validates the param for getting, opening, closing or archiving a form by ID.
  * @public
  */
 export const FormGetRequestSchema = z.object({
-    id: z.uuid(),
+    id: z.string().uuid(),
 });
 
 /**
- * Route params that address one form.
+ * Param for getting, opening, closing or archiving a form by ID.
  * @public
  */
 export type FormGetRequestDto = z.infer<typeof FormGetRequestSchema>;
