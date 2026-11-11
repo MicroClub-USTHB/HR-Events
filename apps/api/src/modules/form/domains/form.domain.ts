@@ -1,12 +1,16 @@
 import { Injectable } from '@nestjs/common';
 import { DatabaseService } from '@common/database/services/database.service';
+import { DatabaseUtil } from '@common/database/utils/database.util';
 import { McidWebhookService } from '@common/mcid/services/mcid.webhook.service';
 import type { IPaginationOffsetParams } from '@common/pagination/interfaces/pagination.interface';
 import type { IResponsePaginationReturn } from '@common/response/interfaces/response.interface';
 import { SecretService } from '@common/secret/services/secret.service';
 import { EventDomain } from '@modules/event/domains/event.domain';
 import { EventArchivedException } from '@modules/event/exceptions/event.archived.exception';
-import { FormReservedDiscordFieldKey } from '@modules/form/constants/form.constant';
+import {
+    FormClientRefFieldKey,
+    FormReservedDiscordFieldKey,
+} from '@modules/form/constants/form.constant';
 import { EnumFormFieldType } from '@modules/form/enums/form.field-type.enum';
 import { EnumFormPurpose } from '@modules/form/enums/form.purpose.enum';
 import { EnumFormStatus } from '@modules/form/enums/form.status.enum';
@@ -82,6 +86,7 @@ export class FormDomain {
         private readonly mcidWebhookService: McidWebhookService,
         private readonly databaseService: DatabaseService,
         private readonly formMcidSchemaUtil: FormMcidSchemaUtil,
+        private readonly databaseUtil: DatabaseUtil,
     ) {}
 
     private normalizeSlug(slug: string): string {
@@ -91,6 +96,16 @@ export class FormDomain {
     private assertNotArchived(form: IForm): void {
         if (form.archivedAt !== null) {
             throw new FormArchivedException();
+        }
+    }
+
+    /**
+     * Once a form has been opened, its MCID webhook schema is registered:
+     * a closed form can be reopened, so the lock holds for `closed` too.
+     */
+    private assertSchemaEditable(form: IForm): void {
+        if (form.status !== EnumFormStatus.draft) {
+            throw new FormSchemaLockedException();
         }
     }
 
@@ -145,6 +160,47 @@ export class FormDomain {
         }
     }
 
+    private createInTx(
+        input: IFormCreateInput,
+        normalizedSlug: string,
+        isDiscordRequired: boolean,
+    ): Promise<IFormWithFields> {
+        return this.databaseService.withTransaction(async tx => {
+            const formInsert: IFormInsert = {
+                eventId: input.eventId,
+                workflowId: input.workflowId ?? null,
+                purpose: input.purpose,
+                name: input.name.trim(),
+                description: input.description?.trim() ?? null,
+                slug: normalizedSlug,
+                status: EnumFormStatus.draft,
+            };
+
+            const form = await this.formRepository.createInTx(tx, formInsert);
+
+            const discordFieldInsert: IFormFieldInsert = {
+                formId: form.id,
+                key: FormReservedDiscordFieldKey,
+                type: EnumFormFieldType.short_text,
+                label: 'Discord ID',
+                helpText: null,
+                required: isDiscordRequired,
+                options: null,
+                position: 1,
+            };
+
+            const discordField = await this.formFieldRepository.createInTx(
+                tx,
+                discordFieldInsert,
+            );
+
+            return {
+                ...form,
+                fields: [discordField],
+            };
+        });
+    }
+
     async getListOffsetByStaff(
         params: IPaginationOffsetParams,
         filter: IFormListFilter,
@@ -193,40 +249,18 @@ export class FormDomain {
             );
         }
 
-        return this.databaseService.withTransaction(async tx => {
-            const formInsert: IFormInsert = {
-                eventId: input.eventId,
-                workflowId: input.workflowId ?? null,
-                purpose: input.purpose,
-                name: input.name.trim(),
-                description: input.description?.trim() ?? null,
-                slug: normalizedSlug,
-                status: EnumFormStatus.draft,
-            };
-
-            const form = await this.formRepository.createInTx(tx, formInsert);
-
-            const discordFieldInsert: IFormFieldInsert = {
-                formId: form.id,
-                key: FormReservedDiscordFieldKey,
-                type: EnumFormFieldType.short_text,
-                label: 'Discord ID',
-                helpText: null,
-                required: isDiscordRequired,
-                options: null,
-                position: 1,
-            };
-
-            const discordField = await this.formFieldRepository.createInTx(
-                tx,
-                discordFieldInsert,
+        try {
+            return await this.createInTx(
+                input,
+                normalizedSlug,
+                isDiscordRequired,
             );
-
-            return {
-                ...form,
-                fields: [discordField],
-            };
-        });
+        } catch (error) {
+            if (this.databaseUtil.isUniqueViolation(error)) {
+                throw new FormSlugTakenException();
+            }
+            throw error;
+        }
     }
 
     async update(id: string, input: IFormUpdateInput): Promise<IForm> {
@@ -304,7 +338,15 @@ export class FormDomain {
             updateData.workflowId = input.workflowId ?? null;
         }
 
-        const updated = await this.formRepository.updateById(id, updateData);
+        let updated: IForm | null;
+        try {
+            updated = await this.formRepository.updateById(id, updateData);
+        } catch (error) {
+            if (this.databaseUtil.isUniqueViolation(error)) {
+                throw new FormSlugTakenException();
+            }
+            throw error;
+        }
         if (!updated) {
             throw new FormNotFoundException();
         }
@@ -340,10 +382,7 @@ export class FormDomain {
         }
 
         this.assertNotArchived(form);
-
-        if (form.status === EnumFormStatus.open) {
-            throw new FormSchemaLockedException();
-        }
+        this.assertSchemaEditable(form);
 
         if (input.type === EnumFormFieldType.file) {
             throw new FormFieldTypeDisabledException();
@@ -353,6 +392,11 @@ export class FormDomain {
         if (trimmedKey === FormReservedDiscordFieldKey) {
             throw new FormInvalidFieldSetException(
                 'The discord_id field is reserved and already present',
+            );
+        }
+        if (trimmedKey === FormClientRefFieldKey) {
+            throw new FormInvalidFieldSetException(
+                'The client_ref key is reserved by the platform',
             );
         }
 
@@ -403,15 +447,11 @@ export class FormDomain {
 
         this.assertNotArchived(form);
 
-        if (form.status === EnumFormStatus.open) {
-            // On open forms, changing required from false to true breaks submissions
-            if (
-                input.required !== undefined &&
-                input.required &&
-                !field.required
-            ) {
-                throw new FormSchemaLockedException();
-            }
+        // Making a field mandatory or changing choice options would no longer
+        // match the schema registered on the MCID webhook.
+        const tightensRequired = input.required === true && !field.required;
+        if (tightensRequired || input.options !== undefined) {
+            this.assertSchemaEditable(form);
         }
 
         if (
@@ -473,10 +513,7 @@ export class FormDomain {
         }
 
         this.assertNotArchived(form);
-
-        if (form.status === EnumFormStatus.open) {
-            throw new FormSchemaLockedException();
-        }
+        this.assertSchemaEditable(form);
 
         if (field.key === FormReservedDiscordFieldKey) {
             throw new FormInvalidFieldSetException(
@@ -484,20 +521,21 @@ export class FormDomain {
             );
         }
 
+        // Read before the transaction: a read on the pool cannot see the
+        // uncommitted delete, so the deleted field is filtered out here.
+        const remaining = (
+            await this.formFieldRepository.findAllByFormId(form.id)
+        ).filter(f => f.id !== fieldId);
+        const updates = remaining.map((f, index) => ({
+            id: f.id,
+            position: index + 1,
+        }));
+
         return this.databaseService.withTransaction(async tx => {
             const deleted = await this.formFieldRepository.deleteByIdInTx(
                 tx,
                 fieldId,
             );
-
-            // Re-compact positions
-            const remaining = await this.formFieldRepository.findAllByFormId(
-                form.id,
-            );
-            const updates = remaining.map((f, index) => ({
-                id: f.id,
-                position: index + 1,
-            }));
 
             await this.formFieldRepository.reorderInTx(tx, updates);
 
@@ -566,7 +604,11 @@ export class FormDomain {
                 throw new FormWorkflowRequiredException();
             }
             await this.workflowDomain.getIntakeStage(form.workflowId);
+        }
 
+        // S7: discord_id is mandatory whenever the workflow is for staff or
+        // participants, whatever the form's purpose.
+        if (form.workflowId) {
             const isDiscordRequired =
                 await this.workflowDomain.isDiscordIdRequired(form.workflowId);
             if (isDiscordRequired) {

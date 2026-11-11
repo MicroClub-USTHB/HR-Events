@@ -4,6 +4,7 @@ import { McidUnavailableException } from '@common/mcid/exceptions/mcid.unavailab
 import type { McidWebhookService } from '@common/mcid/services/mcid.webhook.service';
 import type { SecretService } from '@common/secret/services/secret.service';
 import type { EventDomain } from '@modules/event/domains/event.domain';
+import { DatabaseUtil } from '@common/database/utils/database.util';
 import { FormDomain } from '@modules/form/domains/form.domain';
 import { EnumFormFieldType } from '@modules/form/enums/form.field-type.enum';
 import { EnumFormPurpose } from '@modules/form/enums/form.purpose.enum';
@@ -112,6 +113,7 @@ describe('FormDomain', () => {
         mcidWebhookService as unknown as McidWebhookService,
         databaseService as unknown as DatabaseService,
         formMcidSchemaUtil,
+        new DatabaseUtil(),
     );
 
     beforeEach(() => {
@@ -207,6 +209,22 @@ describe('FormDomain', () => {
                     purpose: EnumFormPurpose.registration,
                     name: 'Test',
                     slug: mockForm.slug,
+                }),
+            ).rejects.toThrow(FormSlugTakenException);
+        });
+
+        it('maps a concurrent slug unique violation to FormSlugTakenException', async () => {
+            formRepository.createInTx.mockRejectedValueOnce(
+                Object.assign(new Error('duplicate key'), { code: '23505' }),
+            );
+
+            await expect(
+                domain.create({
+                    eventId: mockForm.eventId,
+                    workflowId: mockForm.workflowId,
+                    purpose: EnumFormPurpose.registration,
+                    name: 'Test',
+                    slug: 'raced-slug',
                 }),
             ).rejects.toThrow(FormSlugTakenException);
         });
@@ -355,6 +373,114 @@ describe('FormDomain', () => {
             await expect(
                 domain.updateField(mockDiscordField.id, { required: true }),
             ).rejects.toThrow(FormSchemaLockedException);
+        });
+
+        it('throws FormSchemaLockedException when creating field on closed form', async () => {
+            formRepository.findOneById.mockResolvedValueOnce({
+                ...mockForm,
+                status: EnumFormStatus.closed,
+            });
+
+            await expect(
+                domain.createField({
+                    formId: mockForm.id,
+                    key: 'bio',
+                    type: EnumFormFieldType.short_text,
+                    label: 'Bio',
+                    required: false,
+                }),
+            ).rejects.toThrow(FormSchemaLockedException);
+        });
+
+        it('throws FormSchemaLockedException when deleting field on closed form', async () => {
+            formFieldRepository.findOneById.mockResolvedValueOnce({
+                ...mockDiscordField,
+                id: 'f2',
+                key: 'bio',
+            });
+            formRepository.findOneById.mockResolvedValueOnce({
+                ...mockForm,
+                status: EnumFormStatus.closed,
+            });
+
+            await expect(domain.deleteField('f2')).rejects.toThrow(
+                FormSchemaLockedException,
+            );
+        });
+
+        it('throws FormSchemaLockedException when changing choice options once opened', async () => {
+            formFieldRepository.findOneById.mockResolvedValueOnce({
+                ...mockDiscordField,
+                key: 'level',
+                type: EnumFormFieldType.single_choice,
+                options: ['A', 'B'],
+            });
+            formRepository.findOneById.mockResolvedValueOnce({
+                ...mockForm,
+                status: EnumFormStatus.closed,
+            });
+
+            await expect(
+                domain.updateField(mockDiscordField.id, {
+                    options: ['A', 'B', 'C'],
+                }),
+            ).rejects.toThrow(FormSchemaLockedException);
+        });
+
+        it('allows a label change on an open form', async () => {
+            formRepository.findOneById.mockResolvedValueOnce({
+                ...mockForm,
+                status: EnumFormStatus.open,
+            });
+
+            const updated = await domain.updateField(mockDiscordField.id, {
+                label: 'Your Discord',
+            });
+
+            expect(updated.label).toBe('Your Discord');
+        });
+
+        it('refuses the reserved client_ref key', async () => {
+            await expect(
+                domain.createField({
+                    formId: mockForm.id,
+                    key: 'client_ref',
+                    type: EnumFormFieldType.short_text,
+                    label: 'Ref',
+                    required: false,
+                }),
+            ).rejects.toThrow(FormInvalidFieldSetException);
+        });
+
+        it('re-compacts positions without the deleted field', async () => {
+            const bio = {
+                ...mockDiscordField,
+                id: 'f2',
+                key: 'bio',
+                position: 2,
+            };
+            const team = {
+                ...mockDiscordField,
+                id: 'f3',
+                key: 'team',
+                position: 3,
+            };
+            formFieldRepository.findOneById.mockResolvedValueOnce(bio);
+            formFieldRepository.findAllByFormId.mockResolvedValueOnce([
+                mockDiscordField,
+                bio,
+                team,
+            ]);
+
+            await domain.deleteField('f2');
+
+            expect(formFieldRepository.reorderInTx).toHaveBeenCalledWith(
+                expect.anything(),
+                [
+                    { id: mockDiscordField.id, position: 1 },
+                    { id: 'f3', position: 2 },
+                ],
+            );
         });
 
         it('throws FormFieldTypeDisabledException when adding file type', async () => {
