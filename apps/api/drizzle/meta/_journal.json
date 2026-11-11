@@ -134,6 +134,20 @@
       "when": 1794420800000,
       "tag": "0018_form-fields-fk",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1794420800010,
+      "tag": "0019_drop-checkins-placeholder",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1794420800020,
+      "tag": "0020_qr-tokens",
+      "breakpoints": true
     }
   ]
 }

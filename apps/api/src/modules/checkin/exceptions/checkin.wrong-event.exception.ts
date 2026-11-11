@@ -3,16 +3,16 @@ import { AppBaseException } from '@app/exceptions/app.base.exception';
 import { EnumCheckinStatusCodeError } from '@modules/checkin/enums/checkin.status-code.enum';
 
 /**
- * Raised when the requested checkin does not exist.
+ * Raised when a valid token is scanned for another event than the one it is bound to.
  * @public
  */
-export class CheckinNotFoundException extends AppBaseException {
+export class CheckinWrongEventException extends AppBaseException {
     readonly module = 'checkin';
-    readonly statusCode = EnumCheckinStatusCodeError.notFound;
+    readonly statusCode = EnumCheckinStatusCodeError.wrongEvent;
     readonly statusCodeKey = EnumCheckinStatusCodeError[this.statusCode];
-    readonly httpStatus = HttpStatus.NOT_FOUND;
+    readonly httpStatus = HttpStatus.CONFLICT;
 
     constructor() {
-        super('Checkin not found');
+        super('QR token belongs to another event');
     }
 }

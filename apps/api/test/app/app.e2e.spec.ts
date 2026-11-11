@@ -245,24 +245,26 @@ describe('App (boot, no database connection)', () => {
         });
 
         const spy = vi
-            .spyOn(CheckinHttpService.prototype, 'getOneById')
+            .spyOn(CheckinHttpService.prototype, 'getListOffsetByStaff')
             .mockResolvedValueOnce({
-                data: {
-                    id: '00000000-0000-0000-0000-000000000000',
-                } as any,
+                data: [],
+                total: 0,
+                page: 1,
+                pageSize: 20,
             });
 
         const response = await request(app.getHttpServer())
-            .get('/v1/staff/checkin/get/00000000-0000-0000-0000-000000000000')
+            .get(
+                '/v1/staff/checkin/list?eventId=00000000-0000-0000-0000-000000000000',
+            )
             .set('Cookie', cookie);
 
         fakeMcid.clearOverride();
         spy.mockRestore();
 
         expect(response.status).toBe(200);
-        expect(response.body.data.id).toBe(
-            '00000000-0000-0000-0000-000000000000',
-        );
+        expect(response.body.data).toEqual([]);
+        expect(response.body.total).toBe(0);
     });
 
     it('refuses check-in when MCID is down without cached grant (503)', async () => {
@@ -274,7 +276,9 @@ describe('App (boot, no database connection)', () => {
         });
 
         const response = await request(app.getHttpServer())
-            .get('/v1/staff/checkin/get/00000000-0000-0000-0000-000000000000')
+            .get(
+                '/v1/staff/checkin/list?eventId=00000000-0000-0000-0000-000000000000',
+            )
             .set('Cookie', cookie);
 
         fakeMcid.clearOverride();

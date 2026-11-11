@@ -1,7 +1,5 @@
 /**
- * Status codes raised by the `checkin` module.
+ * Status codes raised by the `checkin` module. Defined in `@hr-event/contracts`, which the web reads too.
  * @public
  */
-export enum EnumCheckinStatusCodeError {
-    notFound = 51600,
-}
+export { EnumCheckinStatusCodeError } from '@hr-event/contracts';
