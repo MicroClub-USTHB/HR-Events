@@ -1,7 +1,5 @@
 /**
- * Status codes raised by the `form` module.
+ * Status codes raised by the `form` module. Defined in `@hr-event/contracts`, which the web reads too.
  * @public
  */
-export enum EnumFormStatusCodeError {
-    notFound = 51400,
-}
+export { EnumFormStatusCodeError } from '@hr-event/contracts';
