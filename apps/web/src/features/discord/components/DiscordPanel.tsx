@@ -280,7 +280,7 @@ function InviteLink({ url }: { url: string | null }) {
           href={url}
           target="_blank"
           rel="noopener noreferrer"
-          className="paragraph-sm rounded-sm font-medium break-all text-foreground underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="paragraph-sm inline-flex min-h-11 items-center rounded-sm font-medium break-all text-foreground underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           {url}
         </a>
