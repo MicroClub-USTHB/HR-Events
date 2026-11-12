@@ -30,6 +30,11 @@ import {
   personTypeListOptions,
   usePersonTypes,
 } from '@/features/person-types'
+import {
+  WorkflowDefaultsSettings,
+  WorkflowDefaultsSkeleton,
+  defaultWorkflowListOptions,
+} from '@/features/workflows'
 
 const defaultSearch = { template: TEMPLATE_KINDS[0] }
 
@@ -49,6 +54,7 @@ export const Route = createFileRoute('/dashboard/settings')({
   loader: async ({ context }) => {
     void context.queryClient.prefetchQuery(personTypeListOptions())
     void context.queryClient.prefetchQuery(discordLayoutListOptions())
+    void context.queryClient.prefetchQuery(defaultWorkflowListOptions())
     // The dashboard guard has just cached the member: no request for the templates the API would refuse.
     const me = context.queryClient.getQueryData(meOptions().queryKey)
     if (TEMPLATE_READ_PERMISSIONS.some((p) => me?.permissions.includes(p))) {
@@ -77,7 +83,7 @@ function SettingsHeader() {
     <PageHeader
       eyebrow="Manage"
       title="Settings"
-      description="What every event shares: phases, person types, Discord layouts and default emails."
+      description="What every event shares: phases, person types, default workflows, Discord layouts and default emails."
     />
   )
 }
@@ -91,6 +97,9 @@ function SettingsPending() {
       </McCard>
       <McCard>
         <PersonTypesSkeleton />
+      </McCard>
+      <McCard>
+        <WorkflowDefaultsSkeleton />
       </McCard>
       <McCard>
         <DiscordLayoutsSkeleton />
@@ -112,6 +121,13 @@ function SettingsPage() {
       </McCard>
       <McCard>
         <PersonTypesSettings />
+      </McCard>
+      <McCard>
+        {/* The default workflows name person types; the route hands the list over too. */}
+        <WorkflowDefaultsSettings
+          personTypes={personTypes.data}
+          personTypesFailed={personTypes.isError}
+        />
       </McCard>
       <McCard>
         <DiscordLayoutsSettings />

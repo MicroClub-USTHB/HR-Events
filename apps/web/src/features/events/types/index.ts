@@ -57,6 +57,7 @@ export const EVENT_TABS = [
   'people',
   'teams',
   'emails',
+  'workflows',
   'discord',
 ] as const
 export type EventTab = (typeof EVENT_TABS)[number]
