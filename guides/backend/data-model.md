@@ -32,12 +32,12 @@ The platform's own PostgreSQL database, defined with Drizzle in each module's `t
 
 ### `team`
 
-| Table   | Column      | Type        | Notes                                                              |
-| ------- | ----------- | ----------- | ------------------------------------------------------------------ |
-| `teams` | event_id    | uuid ref    | `events.id`                                                        |
-|         | name        | text        | unique per event                                                   |
-|         | description | text        | what the team is about                                   |
-|         | archived_at | timestamptz | nullable                                                           |
+| Table   | Column      | Type        | Notes                  |
+| ------- | ----------- | ----------- | ---------------------- |
+| `teams` | event_id    | uuid ref    | `events.id`            |
+|         | name        | text        | unique per event       |
+|         | description | text        | what the team is about |
+|         | archived_at | timestamptz | nullable               |
 
 ### `staff`
 
@@ -51,33 +51,33 @@ The platform's own PostgreSQL database, defined with Drizzle in each module's `t
 
 ### `person`
 
-| Table           | Column               | Type        | Notes                                                                                                                    |
-| --------------- | -------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `person_types`  | name                 | text        | unique; an expandable list HR and executives maintain; seeded: staff, participant, jury, mentor, guest, sponsor, partner |
-|                 | position             | int         | display order                                                                                                            |
-|                 | is_builtin           | boolean     | true for `staff` and `participant`: locked (not renamed, not archived) because the type rules key on them                |
-|                 | archived_at          | timestamptz | nullable; hidden from new workflows, existing ones keep working                                                          |
-| `persons`       | name                 | text        |                                                                                                                          |
-|                 | email                | text        | not null, stored lower-case, unique                                                                                      |
-|                 | discord_id           | text        | nullable, unique when present                                                                                            |
-|                 | organization         | text        | nullable; sponsors and partners send a representative                                                                    |
-|                 | phone                | text        | nullable                                                                                                                 |
-| `event_persons` | event_id             | uuid ref    | `events.id`; the many-to-many link between a person and an event                                                         |
-|                 | person_id            | uuid fk     | `persons.id`                                                                                                             |
-|                 | type_id              | uuid fk     | `person_types.id`; the person's type in this event                                                                       |
-|                 | workflow_id          | uuid ref    | `workflows.id`; its person type must equal `type_id`                                                                     |
-|                 | stage_id             | uuid ref    | current `workflow_stages.id`                                                                                             |
-|                 | team_id              | uuid ref    | nullable; `teams.id` (at most one team per event; participants only)                                   |
-|                 | source_submission_id | uuid ref    | nullable; `submissions.id`                                                                                               |
-|                 | added_by             | text        | nullable; Discord ID when HR added the person directly                                                                   |
-|                 |                      |             | unique (`event_id`, `person_id`)                                                                                         |
-| `person_identity_mismatches` | kept_person_id | uuid fk | `persons.id`; the person kept (Discord ID match) |
-|                 | other_person_id      | uuid fk     | `persons.id`; the person the email pointed at                                                                            |
-|                 | event_id             | uuid ref    | nullable; `events.id` where it was found                                                                                 |
-|                 | source               | text        | nullable; `submission` or `direct_add`                                                                                   |
-|                 | first_seen_at, last_seen_at | timestamptz | seeing the same unresolved pair again only moves `last_seen_at`                                                   |
-|                 | resolved_at, resolved_by | timestamptz, text | nullable; Discord ID of the HR member; resolved rows are kept. Unique (`kept_person_id`, `other_person_id`) while unresolved |
-|                 | dismissed            | boolean     | default false; HR decided the two are different people: the pair (`kept_person_id`, `other_person_id`) is never recorded again |
+| Table                        | Column                      | Type              | Notes                                                                                                                          |
+| ---------------------------- | --------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `person_types`               | name                        | text              | unique; an expandable list HR and executives maintain; seeded: staff, participant, jury, mentor, guest, sponsor, partner       |
+|                              | position                    | int               | display order                                                                                                                  |
+|                              | is_builtin                  | boolean           | true for `staff` and `participant`: locked (not renamed, not archived) because the type rules key on them                      |
+|                              | archived_at                 | timestamptz       | nullable; hidden from new workflows, existing ones keep working                                                                |
+| `persons`                    | name                        | text              |                                                                                                                                |
+|                              | email                       | text              | not null, stored lower-case, unique                                                                                            |
+|                              | discord_id                  | text              | nullable, unique when present                                                                                                  |
+|                              | organization                | text              | nullable; sponsors and partners send a representative                                                                          |
+|                              | phone                       | text              | nullable                                                                                                                       |
+| `event_persons`              | event_id                    | uuid ref          | `events.id`; the many-to-many link between a person and an event                                                               |
+|                              | person_id                   | uuid fk           | `persons.id`                                                                                                                   |
+|                              | type_id                     | uuid fk           | `person_types.id`; the person's type in this event                                                                             |
+|                              | workflow_id                 | uuid ref          | `workflows.id`; its person type must equal `type_id`                                                                           |
+|                              | stage_id                    | uuid ref          | current `workflow_stages.id`                                                                                                   |
+|                              | team_id                     | uuid ref          | nullable; `teams.id` (at most one team per event; participants only)                                                           |
+|                              | source_submission_id        | uuid ref          | nullable; `submissions.id`                                                                                                     |
+|                              | added_by                    | text              | nullable; Discord ID when HR added the person directly                                                                         |
+|                              |                             |                   | unique (`event_id`, `person_id`)                                                                                               |
+| `person_identity_mismatches` | kept_person_id              | uuid fk           | `persons.id`; the person kept (Discord ID match)                                                                               |
+|                              | other_person_id             | uuid fk           | `persons.id`; the person the email pointed at                                                                                  |
+|                              | event_id                    | uuid ref          | nullable; `events.id` where it was found                                                                                       |
+|                              | source                      | text              | nullable; `submission` or `direct_add`                                                                                         |
+|                              | first_seen_at, last_seen_at | timestamptz       | seeing the same unresolved pair again only moves `last_seen_at`                                                                |
+|                              | resolved_at, resolved_by    | timestamptz, text | nullable; Discord ID of the HR member; resolved rows are kept. Unique (`kept_person_id`, `other_person_id`) while unresolved   |
+|                              | dismissed                   | boolean           | default false; HR decided the two are different people: the pair (`kept_person_id`, `other_person_id`) is never recorded again |
 
 ### `workflow`
 
@@ -143,15 +143,15 @@ The platform's own PostgreSQL database, defined with Drizzle in each module's `t
 
 ### `checkin`
 
-| Table       | Column          | Type        | Notes                                                    |
-| ----------- | --------------- | ----------- | -------------------------------------------------------- |
-| `qr_tokens` | event_person_id | uuid ref    | unique; `event_persons.id`                               |
-|             | event_id        | uuid ref    | the token is bound to one event                          |
-|             | token           | text        | unique; 32 random bytes, base64url, **no personal data** |
-|             | issued_at       | timestamptz |                                                          |
-|             | checked_in_at   | timestamptz | nullable; set by one conditional update                  |
-|             | checked_in_by   | text        | nullable; Discord ID of the scanner                      |
-|             | revoked_at      | timestamptz | nullable; set when a token is reissued                   |
+| Table       | Column          | Type        | Notes                                                      |
+| ----------- | --------------- | ----------- | ---------------------------------------------------------- |
+| `qr_tokens` | event_person_id | uuid ref    | unique while active; `event_persons.id`; revoked rows kept |
+|             | event_id        | uuid ref    | the token is bound to one event                            |
+|             | token           | text        | unique; 32 random bytes, base64url, **no personal data**   |
+|             | issued_at       | timestamptz |                                                            |
+|             | checked_in_at   | timestamptz | nullable; set by one conditional update                    |
+|             | checked_in_by   | text        | nullable; Discord ID of the scanner                        |
+|             | revoked_at      | timestamptz | nullable; set when a token is reissued                     |
 
 ### `review`
 
