@@ -7,6 +7,7 @@ import type {
 import { FormDomain } from '@modules/form/domains/form.domain';
 import type { FormDetailDto, FormDto } from '@modules/form/dtos/form.dto';
 import type { FormFieldDto } from '@modules/form/dtos/form.field.dto';
+import type { PublicFormDto } from '@modules/form/dtos/form.public.dto';
 import type { FormCreateRequestDto } from '@modules/form/dtos/request/form.create.request.dto';
 import type { FormFieldCreateRequestDto } from '@modules/form/dtos/request/form.field-create.request.dto';
 import type { FormFieldGetRequestDto } from '@modules/form/dtos/request/form.field-get.request.dto';
@@ -14,6 +15,7 @@ import type { FormFieldReorderRequestDto } from '@modules/form/dtos/request/form
 import type { FormFieldUpdateRequestDto } from '@modules/form/dtos/request/form.field-update.request.dto';
 import type { FormGetRequestDto } from '@modules/form/dtos/request/form.get.request.dto';
 import type { FormLinkWebhookRequestDto } from '@modules/form/dtos/request/form.link-webhook.request.dto';
+import type { FormPublicGetRequestDto } from '@modules/form/dtos/request/form.public-get.request.dto';
 import type { FormStaffListRequestDto } from '@modules/form/dtos/request/form.staff-list.request.dto';
 import type { FormUpdateRequestDto } from '@modules/form/dtos/request/form.update.request.dto';
 import { FormUtil } from '@modules/form/utils/form.util';
@@ -152,6 +154,13 @@ export class FormHttpService {
         const form = await this.formDomain.syncWebhook(id);
         const data = this.formUtil.mapDto(form);
 
+        return { data };
+    }
+
+    async getPublicDefinition({
+        slug,
+    }: FormPublicGetRequestDto): Promise<IResponseReturn<PublicFormDto>> {
+        const data = await this.formDomain.getPublicDefinition(slug);
         return { data };
     }
 }

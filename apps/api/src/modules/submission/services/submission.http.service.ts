@@ -5,10 +5,17 @@ import type {
     IResponseReturn,
 } from '@common/response/interfaces/response.interface';
 import { SubmissionDomain } from '@modules/submission/domains/submission.domain';
-import type { SubmissionDto } from '@modules/submission/dtos/submission.dto';
 import type { SubmissionCreateRequestDto } from '@modules/submission/dtos/request/submission.create.request.dto';
 import type { SubmissionGetRequestDto } from '@modules/submission/dtos/request/submission.get.request.dto';
 import type { SubmissionStaffListRequestDto } from '@modules/submission/dtos/request/submission.staff-list.request.dto';
+import type { SubmissionStatusParamDto } from '@modules/submission/dtos/request/submission.status.request.dto';
+import type {
+    SubmissionSubmitBodyDto,
+    SubmissionSubmitParamDto,
+} from '@modules/submission/dtos/request/submission.submit.request.dto';
+import type { SubmissionStatusDto } from '@modules/submission/dtos/submission.status.dto';
+import type { SubmitAnswersResponseDto } from '@modules/submission/dtos/submission.submit-response.dto';
+import type { SubmissionDto } from '@modules/submission/dtos/submission.dto';
 import { SubmissionUtil } from '@modules/submission/utils/submission.util';
 
 @Injectable()
@@ -47,6 +54,23 @@ export class SubmissionHttpService {
         const submission = await this.submissionDomain.create(dto);
         const data = this.submissionUtil.mapDto(submission);
 
+        return { data };
+    }
+
+    async submitAnswers(
+        { slug }: SubmissionSubmitParamDto,
+        { answers }: SubmissionSubmitBodyDto,
+    ): Promise<IResponseReturn<SubmitAnswersResponseDto>> {
+        const data = await this.submissionDomain.submitAnswers(slug, answers);
+        return { data };
+    }
+
+    async getStatusByFormId({
+        formId,
+    }: SubmissionStatusParamDto): Promise<
+        IResponseReturn<SubmissionStatusDto>
+    > {
+        const data = await this.submissionDomain.getStatusByFormId(formId);
         return { data };
     }
 }

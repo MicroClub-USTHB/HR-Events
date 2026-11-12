@@ -19,6 +19,10 @@ import { SubmissionGetRequestSchema } from '@modules/submission/dtos/request/sub
 import type { SubmissionGetRequestDto } from '@modules/submission/dtos/request/submission.get.request.dto';
 import { SubmissionStaffListRequestSchema } from '@modules/submission/dtos/request/submission.staff-list.request.dto';
 import type { SubmissionStaffListRequestDto } from '@modules/submission/dtos/request/submission.staff-list.request.dto';
+import { SubmissionStatusParamSchema } from '@modules/submission/dtos/request/submission.status.request.dto';
+import type { SubmissionStatusParamDto } from '@modules/submission/dtos/request/submission.status.request.dto';
+import { SubmissionStatusSchema } from '@modules/submission/dtos/submission.status.dto';
+import type { SubmissionStatusDto } from '@modules/submission/dtos/submission.status.dto';
 import { SubmissionHttpService } from '@modules/submission/services/submission.http.service';
 
 @Controller({ version: '1', path: '/submission' })
@@ -61,5 +65,15 @@ export class SubmissionStaffController {
         body: SubmissionCreateRequestDto,
     ): Promise<IResponseReturn<SubmissionDto>> {
         return this.submissionHttpService.create(body);
+    }
+
+    @Get('/status/:formId')
+    @ApiSuccessResponse('Get form outbox status', SubmissionStatusSchema, 200)
+    @RequirePermission('events.create')
+    async getStatus(
+        @Param({ schema: SubmissionStatusParamSchema })
+        params: SubmissionStatusParamDto,
+    ): Promise<IResponseReturn<SubmissionStatusDto>> {
+        return this.submissionHttpService.getStatusByFormId(params);
     }
 }

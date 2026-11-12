@@ -5,7 +5,13 @@ import { SubmissionHttpService } from '@modules/submission/services/submission.h
 import { SubmissionUtil } from '@modules/submission/utils/submission.util';
 
 describe('SubmissionHttpService', () => {
-    const submissionDomain = { getListOffsetByStaff: vi.fn() };
+    const submissionDomain = {
+        getListOffsetByStaff: vi.fn(),
+        getOneById: vi.fn(),
+        create: vi.fn(),
+        submitAnswers: vi.fn(),
+        getStatusByFormId: vi.fn(),
+    };
     const paginationService = {
         offset: vi
             .fn()
@@ -39,6 +45,43 @@ describe('SubmissionHttpService', () => {
             total: 1,
             page: 1,
             pageSize: 20,
+        });
+    });
+
+    it('delegates submitAnswers to domain and returns data envelope', async () => {
+        submissionDomain.submitAnswers.mockResolvedValue({
+            received: true,
+        });
+
+        const result = await service.submitAnswers(
+            { slug: 'hackathon-2026' },
+            { answers: { fullName: 'Alice' } },
+        );
+
+        expect(submissionDomain.submitAnswers).toHaveBeenCalledWith(
+            'hackathon-2026',
+            { fullName: 'Alice' },
+        );
+        expect(result).toEqual({
+            data: { received: true },
+        });
+    });
+
+    it('delegates getStatusByFormId to domain and returns data envelope', async () => {
+        submissionDomain.getStatusByFormId.mockResolvedValue({
+            waitingCount: 3,
+            lastError: null,
+        });
+
+        const result = await service.getStatusByFormId({
+            formId: '0b0b8b6e-8f0f-4a53-9a43-2a5f3f2d9e11',
+        });
+
+        expect(submissionDomain.getStatusByFormId).toHaveBeenCalledWith(
+            '0b0b8b6e-8f0f-4a53-9a43-2a5f3f2d9e11',
+        );
+        expect(result).toEqual({
+            data: { waitingCount: 3, lastError: null },
         });
     });
 });
