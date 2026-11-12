@@ -13,10 +13,7 @@ import {
   answerWorkflows,
   defaultWorkflowDto,
   guestType,
-  intakeStage,
   personTypes,
-  reviewStage,
-  attendedStage,
   workflowDto,
 } from '../fixtures'
 
@@ -150,34 +147,22 @@ describe('WorkflowsPanel', () => {
     ).not.toHaveAttribute('aria-disabled', 'true')
   })
 
-  it('moves a stage down and saves the new order', async () => {
+  it('gives editors a drag handle per stage with keyboard instructions', async () => {
     answerWorkflows()
     answerOccupancy()
-    let body: unknown
-    server.use(
-      http.put(
-        `${apiUrl}/v1/staff/workflow/stage/reorder/${workflowDto.id}`,
-        async ({ request }) => {
-          body = await request.json()
-          return HttpResponse.json({ data: [] }, { headers: corsHeaders })
-        },
-      ),
-    )
     await renderPanel()
 
-    await stageList()
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Move Screening down' }),
-    )
-    expect(await screen.findByText('“Screening” moved down.')).toBeVisible()
-    expect(body).toEqual({
-      stageIds: [
-        intakeStage.id,
-        acceptedStage.id,
-        reviewStage.id,
-        attendedStage.id,
-      ],
+    const stages = await stageList()
+    const handle = within(stages).getByRole('button', {
+      name: 'Move Screening',
     })
+    // The keyboard path (Space, arrows, Space) is read with the handle.
+    expect(handle).toHaveAccessibleDescription(
+      /focus it and press Space, the arrow keys, then Space again/,
+    )
+    expect(
+      within(stages).getAllByRole('button', { name: /^Move / }),
+    ).toHaveLength(4)
   })
 
   it('shows an invariant the API refuses inline', async () => {

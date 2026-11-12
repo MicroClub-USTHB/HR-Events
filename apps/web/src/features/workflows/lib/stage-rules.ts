@@ -72,22 +72,19 @@ export function isKindUnavailable(
   )
 }
 
-/** The stage ids with one stage moved a step up (-1) or down (+1); undefined at an edge. */
-export function moveStage(
+/** The stage ids after dropping one stage where another stood; undefined when nothing moves. */
+export function reorderStageIds(
   stages: WorkflowStage[],
-  stageId: string,
-  step: -1 | 1,
+  movedId: string,
+  targetId: string,
 ): string[] | undefined {
   const ids = stages.map((s) => s.id)
-  const from = ids.indexOf(stageId)
-  const to = from + step
-  if (from === -1 || to < 0 || to >= ids.length) {
+  const from = ids.indexOf(movedId)
+  const to = ids.indexOf(targetId)
+  if (from === -1 || to === -1 || from === to) {
     return undefined
   }
-  const [moved] = ids.splice(from, 1)
-  if (moved === undefined) {
-    return undefined
-  }
-  ids.splice(to, 0, moved)
+  ids.splice(from, 1)
+  ids.splice(to, 0, movedId)
   return ids
 }

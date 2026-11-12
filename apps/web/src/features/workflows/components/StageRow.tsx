@@ -1,49 +1,46 @@
-import { ArrowDown, ArrowUp, Pencil, Trash2 } from 'lucide-react'
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useSortable } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
+import { GripVertical, Pencil, Trash2 } from 'lucide-react'
+import { useCallback, useId, useRef, useState } from 'react'
 import { McBadge } from '@/shared/components/ui/mc-badge'
 import { McButton } from '@/shared/components/ui/mc-button'
+import { cn } from '@/shared/lib/utils'
 import { useStageOccupancy } from '../api/queries'
 import { STAGE_KIND_TEXT } from '../lib/stage-kinds'
 import { deleteBlockReason } from '../lib/stage-rules'
 import type { Workflow, WorkflowPersonType, WorkflowStage } from '../types'
 import { StageEditForm } from './StageEditForm'
 
-/** Asks a row to take focus on one of its move buttons after it moved; a new object for each request. */
-export interface MoveFocusRequest {
-  stageId: string
-  step: -1 | 1
-}
-
 interface StageRowProps {
   stage: WorkflowStage
+  /** Its place in the list as shown (1-based). */
+  position: number
   workflow: Workflow
   personType: WorkflowPersonType | undefined
   /** Shows the write controls (events.create, event not archived). */
   editable: boolean
-  /** Another change of this workflow runs: the move buttons wait. */
+  /** A new order of this workflow is being saved: dragging waits. */
   isBusy: boolean
-  onMove: (step: -1 | 1) => void
+  /** The id of the text that explains how to drag with the keyboard. */
+  instructionsId: string
   onDelete: () => void
   onSaved: (message: string) => void
-  focusRequest: MoveFocusRequest | undefined
 }
 
-// One stage: its place, name and kind. Editors move it, edit it in place, or delete it when nothing forbids it.
+// One stage: its place, name and kind. Editors drag it by its handle, edit it in place, or delete it when nothing forbids it.
 export function StageRow({
   stage,
+  position,
   workflow,
   personType,
   editable,
   isBusy,
-  onMove,
+  instructionsId,
   onDelete,
   onSaved,
-  focusRequest,
 }: StageRowProps) {
   const [isEditing, setIsEditing] = useState(false)
   const reasonId = useId()
-  const upRef = useRef<HTMLButtonElement>(null)
-  const downRef = useRef<HTMLButtonElement>(null)
   // Closing the edit form brings the Edit button back; focus returns to it.
   const focusEdit = useRef(false)
   const editRef = useCallback((node: HTMLButtonElement | null) => {
@@ -63,20 +60,27 @@ export function StageRow({
     personType,
     occupancy.data,
   )
-  const index = workflow.stages.findIndex((s) => s.id === stage.id)
-  const isFirst = index === 0
-  const isLast = index === workflow.stages.length - 1
-
-  // Moving a row can move its DOM node, which drops focus: the moved row's button takes it back.
-  useEffect(() => {
-    if (focusRequest?.stageId === stage.id) {
-      ;(focusRequest.step === -1 ? upRef : downRef).current?.focus()
-    }
-  }, [focusRequest, stage.id])
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: stage.id, disabled: !editable || isEditing || isBusy })
+  const sortableStyle = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+  }
 
   if (isEditing) {
     return (
-      <li className="rounded-lg border border-border bg-card p-3">
+      <li
+        ref={setNodeRef}
+        style={sortableStyle}
+        className="rounded-lg border border-border bg-card p-3"
+      >
         <StageEditForm
           stage={stage}
           workflow={workflow}
@@ -94,13 +98,33 @@ export function StageRow({
   }
 
   return (
-    <li className="flex flex-col gap-2 rounded-lg border border-border bg-card p-3 sm:flex-row sm:items-start">
+    <li
+      ref={setNodeRef}
+      style={sortableStyle}
+      className={cn(
+        'flex flex-col gap-2 rounded-lg border border-border bg-card p-3 sm:flex-row sm:items-start',
+        isDragging && 'relative z-10 shadow-md',
+      )}
+    >
       <div className="flex min-w-0 flex-1 items-start gap-3">
+        {editable && (
+          <button
+            type="button"
+            ref={setActivatorNodeRef}
+            {...attributes}
+            {...listeners}
+            aria-label={`Move ${stage.name}`}
+            aria-describedby={instructionsId}
+            className="-my-1.5 -ml-1.5 flex min-h-11 min-w-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            <GripVertical aria-hidden="true" className="size-4" />
+          </button>
+        )}
         <span
           className="paragraph-sm flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary font-semibold text-secondary-foreground"
           aria-hidden="true"
         >
-          {index + 1}
+          {position}
         </span>
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -123,31 +147,6 @@ export function StageRow({
       </div>
       {editable && (
         <div className="flex shrink-0 flex-wrap gap-1 self-end sm:self-start">
-          <McButton
-            ref={upRef}
-            variant="tertiary"
-            size="sm"
-            icon="only"
-            iconDefinition={<ArrowUp aria-hidden="true" />}
-            aria-label={`Move ${stage.name} up`}
-            // Focusable at the edge too, so focus is never dropped after a move.
-            focusableWhenDisabled
-            disabled={isFirst || isBusy}
-            onClick={() => onMove(-1)}
-            className="min-h-11 min-w-11"
-          />
-          <McButton
-            ref={downRef}
-            variant="tertiary"
-            size="sm"
-            icon="only"
-            iconDefinition={<ArrowDown aria-hidden="true" />}
-            aria-label={`Move ${stage.name} down`}
-            focusableWhenDisabled
-            disabled={isLast || isBusy}
-            onClick={() => onMove(1)}
-            className="min-h-11 min-w-11"
-          />
           <McButton
             ref={editRef}
             variant="tertiary"
