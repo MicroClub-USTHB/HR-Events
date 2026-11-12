@@ -386,6 +386,32 @@ describe('CheckinDomain', () => {
             );
             expect(checkinUtil.renderQr).toHaveBeenCalledWith(freshToken);
         });
+
+        it('keeps the arrival of a checked-in person on the fresh token', async () => {
+            const arrivedAt = new Date('2026-12-05T08:41:12Z');
+            checkinRepository.findOneActiveByEventPersonIdForUpdateInTx.mockResolvedValue(
+                buildToken({
+                    checkedInAt: arrivedAt,
+                    checkedInBy: 'scanner-1',
+                }),
+            );
+            checkinUtil.generateToken.mockReturnValue('fresh-token');
+            checkinRepository.issueInTx.mockResolvedValue(
+                buildToken({ token: 'fresh-token', checkedInAt: arrivedAt }),
+            );
+            checkinUtil.renderQr.mockResolvedValue('data:image/png;base64,qr');
+
+            await domain.reissue(eventPersonId);
+
+            expect(checkinRepository.issueInTx).toHaveBeenCalledWith(
+                {},
+                expect.objectContaining({
+                    token: 'fresh-token',
+                    checkedInAt: arrivedAt,
+                    checkedInBy: 'scanner-1',
+                }),
+            );
+        });
     });
 
     describe('renderQr', () => {
