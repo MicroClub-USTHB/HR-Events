@@ -33,6 +33,7 @@ import {
   teamListOptions,
   useTeams,
 } from '@/features/teams'
+import { WorkflowsPanel, workflowListOptions } from '@/features/workflows'
 import { ApiError } from '@/shared/types'
 
 const defaultSearch = {
@@ -93,8 +94,17 @@ export const Route = createFileRoute('/dashboard/events/$eventId')({
         eventDiscordOptions(params.eventId),
       )
     }
-    if (deps.tab === 'people' || deps.tab === 'emails') {
+    if (
+      deps.tab === 'people' ||
+      deps.tab === 'emails' ||
+      deps.tab === 'workflows'
+    ) {
       void context.queryClient.prefetchQuery(personTypeListOptions())
+    }
+    if (deps.tab === 'workflows') {
+      void context.queryClient.prefetchQuery(
+        workflowListOptions(params.eventId),
+      )
     }
     if (deps.tab === 'people') {
       void context.queryClient.prefetchQuery(
@@ -158,9 +168,25 @@ const panels: EventTabPanels = {
       <EmailsTab eventId={event.id} eventArchived={event.archived} />
     ),
   },
+  workflows: {
+    render: (event) => <WorkflowsTab event={event} />,
+  },
   discord: {
     render: (event) => <DiscordPanel eventId={event.id} />,
   },
+}
+
+// The workflows name person types: the route composes both features.
+function WorkflowsTab({ event }: { event: HrEvent }) {
+  const personTypes = usePersonTypes()
+  return (
+    <WorkflowsPanel
+      eventId={event.id}
+      eventArchived={event.archived}
+      personTypes={personTypes.data}
+      personTypesFailed={personTypes.isError}
+    />
+  )
 }
 
 // The email templates name person types: the route composes both features.
