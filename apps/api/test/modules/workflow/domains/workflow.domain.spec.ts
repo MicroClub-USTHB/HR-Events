@@ -854,6 +854,18 @@ describe('WorkflowDomain', () => {
             );
         });
 
+        it('refuses moving to a review kind in a transaction without a decision', async () => {
+            await expect(
+                domain.moveEventPersonToKindInTx({
+                    tx,
+                    eventPersonId,
+                    kind: EnumWorkflowStageKind.accepted,
+                    actor: 'scanner-1',
+                }),
+            ).rejects.toBeInstanceOf(WorkflowDecisionRequiredException);
+            expect(personDomain.moveStageInTx).not.toHaveBeenCalled();
+        });
+
         it('refuses moving to a kind the workflow has no stage of', async () => {
             personDomain.getEventPersonById.mockResolvedValue({
                 id: eventPersonId,
