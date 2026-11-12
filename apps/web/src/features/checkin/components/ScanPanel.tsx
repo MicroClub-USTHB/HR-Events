@@ -1,0 +1,239 @@
+import { useEffect, useReducer, useRef, useState } from 'react'
+import type { FormEvent } from 'react'
+import { Camera, CameraOff, LoaderCircle, WifiOff } from 'lucide-react'
+import { McButton } from '@/shared/components/ui/mc-button'
+import { McInput } from '@/shared/components/ui/mc-input'
+import { toScanFailure } from '../api/mappers'
+import { useScanToken } from '../api/mutations'
+import { useOnline } from '../lib/use-online'
+import type { ScanFailure, ScanOutcome } from '../types'
+import { QrCamera } from './QrCamera'
+import { ScanResultPanel } from './ScanResultPanel'
+
+// After this long without an answer the volunteer is offered to send the same scan again.
+export const SLOW_SCAN_MS = 6000
+
+type ScanState =
+  | { status: 'ready' }
+  | { status: 'sending'; token: string; attempt: number; slow: boolean }
+  | { status: 'done'; outcome: ScanOutcome }
+  | { status: 'failed'; token: string; failure: ScanFailure }
+
+type ScanAction =
+  | { type: 'send'; token: string; attempt: number }
+  | { type: 'slow' }
+  | { type: 'done'; outcome: ScanOutcome }
+  | { type: 'failed'; failure: ScanFailure }
+  | { type: 'reset' }
+
+function scanReducer(state: ScanState, action: ScanAction): ScanState {
+  switch (action.type) {
+    case 'send':
+      return {
+        status: 'sending',
+        token: action.token,
+        attempt: action.attempt,
+        slow: false,
+      }
+    case 'slow':
+      return state.status === 'sending' ? { ...state, slow: true } : state
+    case 'done':
+      return { status: 'done', outcome: action.outcome }
+    case 'failed':
+      return state.status === 'sending'
+        ? { status: 'failed', token: state.token, failure: action.failure }
+        : state
+    case 'reset':
+      return { status: 'ready' }
+  }
+}
+
+interface ScanPanelProps {
+  eventId: string
+}
+
+// One scan at a time: while a scan is sent or its answer is shown, new codes are ignored, so a code held in
+// front of the camera is never sent twice. A stalled scan can be resent: the API answers a repeat with
+// "already checked in" and never records a second arrival, so resending is safe.
+export function ScanPanel({ eventId }: ScanPanelProps) {
+  const scan = useScanToken(eventId)
+  const online = useOnline()
+  const [state, dispatch] = useReducer(scanReducer, { status: 'ready' })
+  const [cameraOn, setCameraOn] = useState(false)
+  const [code, setCode] = useState('')
+  const [codeError, setCodeError] = useState<string>()
+  const inFlight = useRef<AbortController | null>(null)
+  const attempts = useRef(0)
+
+  // Leaving the page drops a scan still in flight.
+  useEffect(() => () => inFlight.current?.abort(), [])
+
+  // A scan without an answer for a while becomes "slow": the retry appears.
+  const attempt = state.status === 'sending' ? state.attempt : undefined
+  useEffect(() => {
+    if (attempt === undefined) {
+      return
+    }
+    const timer = setTimeout(() => dispatch({ type: 'slow' }), SLOW_SCAN_MS)
+    return () => clearTimeout(timer)
+  }, [attempt])
+
+  function send(token: string) {
+    // A retry replaces the stalled request; its late answer, if any, is ignored.
+    inFlight.current?.abort()
+    const controller = new AbortController()
+    inFlight.current = controller
+    attempts.current += 1
+    dispatch({ type: 'send', token, attempt: attempts.current })
+    scan
+      .mutateAsync({ token, signal: controller.signal })
+      .then((outcome) => {
+        if (inFlight.current === controller) {
+          dispatch({ type: 'done', outcome })
+        }
+      })
+      .catch((error: unknown) => {
+        if (inFlight.current === controller) {
+          dispatch({ type: 'failed', failure: toScanFailure(error) })
+        }
+      })
+      .finally(() => {
+        if (inFlight.current === controller) {
+          inFlight.current = null
+        }
+      })
+  }
+
+  function onDecode(text: string) {
+    // The camera decodes several times a second: the ref also stops a second code that arrives
+    // before the screen has left "ready".
+    if (
+      state.status === 'ready' &&
+      inFlight.current === null &&
+      text.trim() !== ''
+    ) {
+      send(text.trim())
+    }
+  }
+
+  function onSubmitCode(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const token = code.trim()
+    if (token === '') {
+      setCodeError('Enter the code printed under the QR code.')
+      return
+    }
+    setCodeError(undefined)
+    send(token)
+  }
+
+  function next() {
+    setCode('')
+    dispatch({ type: 'reset' })
+  }
+
+  const busy = state.status === 'sending'
+
+  return (
+    <div className="flex flex-col gap-4">
+      {!online && (
+        <p
+          role="alert"
+          className="flex items-center gap-2 rounded-lg border border-warning bg-warning p-3 paragraph-md text-warning-foreground"
+        >
+          <WifiOff aria-hidden="true" className="size-5 shrink-0" />
+          You are offline. Scans cannot be recorded until the connection is
+          back.
+        </p>
+      )}
+
+      <div aria-live="polite">
+        {state.status === 'sending' && (
+          <output className="flex flex-col gap-3 rounded-lg border-2 border-border bg-card p-5">
+            <p className="flex items-center gap-3 header-sm text-foreground">
+              <LoaderCircle
+                aria-hidden="true"
+                className="size-6 shrink-0 animate-spin"
+              />
+              Checking the code…
+            </p>
+            {state.slow && (
+              <>
+                <p className="paragraph-lg text-muted-foreground">
+                  This is taking longer than usual. The connection may be weak.
+                  Sending the same scan again is safe.
+                </p>
+                <McButton
+                  size="xl"
+                  variant="secondary"
+                  className="min-h-12 w-full sm:w-auto"
+                  onClick={() => send(state.token)}
+                >
+                  Send again
+                </McButton>
+              </>
+            )}
+          </output>
+        )}
+        {state.status === 'done' && (
+          <ScanResultPanel outcome={state.outcome} onNext={next} />
+        )}
+        {state.status === 'failed' && (
+          <ScanResultPanel
+            failure={state.failure}
+            onNext={next}
+            onRetry={() => send(state.token)}
+          />
+        )}
+      </div>
+
+      <section aria-label="Camera" className="flex flex-col gap-3">
+        {cameraOn && <QrCamera onDecode={onDecode} />}
+        <McButton
+          size="xl"
+          variant={cameraOn ? 'secondary' : 'primary'}
+          className="min-h-12 w-full"
+          icon="leading"
+          iconDefinition={
+            cameraOn ? (
+              <CameraOff aria-hidden="true" />
+            ) : (
+              <Camera aria-hidden="true" />
+            )
+          }
+          onClick={() => setCameraOn((on) => !on)}
+        >
+          {cameraOn ? 'Stop camera' : 'Start camera'}
+        </McButton>
+      </section>
+
+      <form
+        noValidate
+        onSubmit={onSubmitCode}
+        className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4"
+      >
+        <McInput
+          label="Type the code instead"
+          description="Use this when the camera is blocked or the QR code does not scan."
+          value={code}
+          onChange={(event) => setCode(event.target.value)}
+          error={codeError}
+          autoComplete="off"
+          autoCapitalize="off"
+          autoCorrect="off"
+          spellCheck={false}
+          className="min-h-12 font-mono"
+        />
+        <McButton
+          type="submit"
+          size="xl"
+          variant="secondary"
+          className="min-h-12 w-full sm:w-auto"
+          disabled={busy || state.status !== 'ready'}
+        >
+          Check in
+        </McButton>
+      </form>
+    </div>
+  )
+}
