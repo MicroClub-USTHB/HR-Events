@@ -156,6 +156,10 @@ export class CheckinDomain {
                     return null;
                 }
 
+                if (stage.kind === EnumWorkflowStageKind.attended) {
+                    return won;
+                }
+
                 try {
                     await this.workflowDomain.moveEventPersonToKindInTx({
                         tx,

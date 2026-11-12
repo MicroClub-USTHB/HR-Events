@@ -231,6 +231,9 @@ describe('CheckinDomain', () => {
             ).resolves.toMatchObject({
                 result: 'checked_in',
             });
+            expect(
+                workflowDomain.moveEventPersonToKindInTx,
+            ).not.toHaveBeenCalled();
         });
 
         it('refuses when the workflow has no attended stage and records nothing', async () => {
