@@ -655,7 +655,17 @@ export class WorkflowDomain {
         kind: EnumWorkflowStageKind;
         actor: string;
         reason?: string;
+        isReviewDecision?: boolean;
     }): Promise<IStageTransition> {
+        const reviewKinds = [
+            EnumWorkflowStageKind.accepted,
+            EnumWorkflowStageKind.waitlisted,
+            EnumWorkflowStageKind.rejected,
+        ];
+        if (reviewKinds.includes(params.kind) && !params.isReviewDecision) {
+            throw new WorkflowDecisionRequiredException();
+        }
+
         const eventPerson = await this.personDomain.getEventPersonById(
             params.eventPersonId,
         );
