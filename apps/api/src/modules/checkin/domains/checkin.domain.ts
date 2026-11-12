@@ -225,6 +225,9 @@ export class CheckinDomain {
                 eventPersonId,
                 eventId: active.eventId,
                 token: this.checkinUtil.generateToken(),
+                // Keep the arrival: a reissue never makes a second one possible.
+                checkedInAt: active.checkedInAt,
+                checkedInBy: active.checkedInBy,
             });
 
             return {
