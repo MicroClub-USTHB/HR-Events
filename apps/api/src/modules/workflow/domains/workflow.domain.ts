@@ -630,10 +630,20 @@ export class WorkflowDomain {
         );
     }
 
-    /** The stage an event person currently sits at. */
-    async getEventPersonStage(eventPersonId: string): Promise<IWorkflowStage> {
+    /**
+     * The stage an event person currently sits at, read inside the caller's
+     * transaction with the event person row locked, so no concurrent stage
+     * move can change it before the transaction ends.
+     */
+    async getEventPersonStageForUpdateInTx(
+        tx: IDatabaseTransactionClient,
+        eventPersonId: string,
+    ): Promise<IWorkflowStage> {
         const eventPerson =
-            await this.personDomain.getEventPersonById(eventPersonId);
+            await this.personDomain.getEventPersonByIdForUpdateInTx(
+                tx,
+                eventPersonId,
+            );
         const stage = await this.workflowStageRepository.findOneById(
             eventPerson.stageId,
         );
@@ -666,9 +676,12 @@ export class WorkflowDomain {
             throw new WorkflowDecisionRequiredException();
         }
 
-        const eventPerson = await this.personDomain.getEventPersonById(
-            params.eventPersonId,
-        );
+        // Locked read through `tx`: `fromStageId` is the stage being left.
+        const eventPerson =
+            await this.personDomain.getEventPersonByIdForUpdateInTx(
+                params.tx,
+                params.eventPersonId,
+            );
         const stages = await this.workflowStageRepository.findAllByWorkflowId(
             eventPerson.workflowId,
         );

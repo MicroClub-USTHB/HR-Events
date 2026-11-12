@@ -129,24 +129,26 @@ export class CheckinDomain {
             };
         }
 
-        const eventPerson = await this.personDomain.getEventPersonById(
-            qrToken.eventPersonId,
-        );
-        const stage = await this.workflowDomain.getEventPersonStage(
-            eventPerson.id,
-        );
-        // `accepted` is the stage a token is issued at; `attended` still lets
-        // the scan through so the recorded arrival is not lost.
-        const acceptedKinds = [
-            EnumWorkflowStageKind.accepted,
-            EnumWorkflowStageKind.attended,
-        ];
-        if (!acceptedKinds.includes(stage.kind)) {
-            throw new CheckinNotAcceptedException();
-        }
-
+        const eventPersonId = qrToken.eventPersonId;
         const checkedIn = await this.databaseService.withTransaction(
             async tx => {
+                // Lock the event person first: a review moving it concurrently
+                // either commits before (and is seen here) or waits for us.
+                const stage =
+                    await this.workflowDomain.getEventPersonStageForUpdateInTx(
+                        tx,
+                        eventPersonId,
+                    );
+                // `accepted` is the stage a token is issued at; `attended`
+                // still lets the scan through so the arrival is not lost.
+                const acceptedKinds = [
+                    EnumWorkflowStageKind.accepted,
+                    EnumWorkflowStageKind.attended,
+                ];
+                if (!acceptedKinds.includes(stage.kind)) {
+                    throw new CheckinNotAcceptedException();
+                }
+
                 const won = await this.checkinRepository.checkinInTx(
                     tx,
                     qrToken.id,
@@ -163,7 +165,7 @@ export class CheckinDomain {
                 try {
                     await this.workflowDomain.moveEventPersonToKindInTx({
                         tx,
-                        eventPersonId: eventPerson.id,
+                        eventPersonId,
                         kind: EnumWorkflowStageKind.attended,
                         actor: scannerId,
                     });
@@ -201,7 +203,7 @@ export class CheckinDomain {
         return {
             result: 'checked_in',
             checkedInAt: checkedIn.checkedInAt as Date,
-            person: await this.buildProfile(eventPerson.id),
+            person: await this.buildProfile(eventPersonId),
         };
     }
 

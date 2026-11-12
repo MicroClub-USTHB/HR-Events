@@ -126,6 +126,22 @@ export class EventPersonRepository implements IEventPersonRepository {
         return rows[0] ?? null;
     }
 
+    // Locks the row until the caller's transaction ends, so a concurrent stage
+    // move (review, check-in) waits instead of acting on a stale stage.
+    async findOneByIdForUpdateInTx(
+        tx: IDatabaseTransactionClient,
+        id: string,
+    ): Promise<IEventPerson | null> {
+        const rows = await tx
+            .select()
+            .from(eventPersonTable)
+            .where(eq(eventPersonTable.id, id))
+            .limit(1)
+            .for('update');
+
+        return rows[0] ?? null;
+    }
+
     async findOneByEventIdAndPersonId(
         eventId: string,
         personId: string,

@@ -75,7 +75,7 @@ describe('CheckinDomain', () => {
         getOneById: vi.fn(),
     };
     const workflowDomain = {
-        getEventPersonStage: vi.fn(),
+        getEventPersonStageForUpdateInTx: vi.fn(),
         moveEventPersonToKindInTx: vi.fn(),
     };
     const checkinUtil = {
@@ -124,7 +124,7 @@ describe('CheckinDomain', () => {
             personDomain.getEventPersonById.mockResolvedValue({
                 id: eventPersonId,
             });
-            workflowDomain.getEventPersonStage.mockResolvedValue({
+            workflowDomain.getEventPersonStageForUpdateInTx.mockResolvedValue({
                 kind: EnumWorkflowStageKind.accepted,
             });
             const won = buildToken({
@@ -138,6 +138,10 @@ describe('CheckinDomain', () => {
                 checkedInAt: new Date('2026-12-05T08:41:12Z'),
                 person: profile,
             });
+            // The stage is read with the event person locked, in the same tx.
+            expect(
+                workflowDomain.getEventPersonStageForUpdateInTx,
+            ).toHaveBeenCalledWith({}, eventPersonId);
             expect(checkinRepository.checkinInTx).toHaveBeenCalledWith(
                 {},
                 tokenId,
@@ -203,7 +207,7 @@ describe('CheckinDomain', () => {
             personDomain.getEventPersonById.mockResolvedValue({
                 id: eventPersonId,
             });
-            workflowDomain.getEventPersonStage.mockResolvedValue({
+            workflowDomain.getEventPersonStageForUpdateInTx.mockResolvedValue({
                 kind: EnumWorkflowStageKind.intake,
             });
 
@@ -218,7 +222,7 @@ describe('CheckinDomain', () => {
             personDomain.getEventPersonById.mockResolvedValue({
                 id: eventPersonId,
             });
-            workflowDomain.getEventPersonStage.mockResolvedValue({
+            workflowDomain.getEventPersonStageForUpdateInTx.mockResolvedValue({
                 kind: EnumWorkflowStageKind.attended,
             });
             const won = buildToken({
@@ -241,7 +245,7 @@ describe('CheckinDomain', () => {
             personDomain.getEventPersonById.mockResolvedValue({
                 id: eventPersonId,
             });
-            workflowDomain.getEventPersonStage.mockResolvedValue({
+            workflowDomain.getEventPersonStageForUpdateInTx.mockResolvedValue({
                 kind: EnumWorkflowStageKind.accepted,
             });
             const won = buildToken({
@@ -264,7 +268,7 @@ describe('CheckinDomain', () => {
             personDomain.getEventPersonById.mockResolvedValue({
                 id: eventPersonId,
             });
-            workflowDomain.getEventPersonStage.mockResolvedValue({
+            workflowDomain.getEventPersonStageForUpdateInTx.mockResolvedValue({
                 kind: EnumWorkflowStageKind.accepted,
             });
             checkinRepository.checkinInTx.mockResolvedValue(buildToken());
@@ -279,7 +283,7 @@ describe('CheckinDomain', () => {
             personDomain.getEventPersonById.mockResolvedValue({
                 id: eventPersonId,
             });
-            workflowDomain.getEventPersonStage.mockResolvedValue({
+            workflowDomain.getEventPersonStageForUpdateInTx.mockResolvedValue({
                 kind: EnumWorkflowStageKind.accepted,
             });
             checkinRepository.checkinInTx.mockResolvedValue(null);
@@ -300,7 +304,7 @@ describe('CheckinDomain', () => {
             personDomain.getEventPersonById.mockResolvedValue({
                 id: eventPersonId,
             });
-            workflowDomain.getEventPersonStage.mockResolvedValue({
+            workflowDomain.getEventPersonStageForUpdateInTx.mockResolvedValue({
                 kind: EnumWorkflowStageKind.accepted,
             });
             checkinRepository.checkinInTx.mockResolvedValue(null);

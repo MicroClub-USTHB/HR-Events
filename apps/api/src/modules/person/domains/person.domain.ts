@@ -348,6 +348,20 @@ export class PersonDomain {
         return eventPerson;
     }
 
+    /** Reads and locks an event person inside the caller's transaction. */
+    async getEventPersonByIdForUpdateInTx(
+        tx: IDatabaseTransactionClient,
+        id: string,
+    ): Promise<IEventPerson> {
+        const eventPerson =
+            await this.eventPersonRepository.findOneByIdForUpdateInTx(tx, id);
+        if (!eventPerson) {
+            throw new EventPersonNotFoundException();
+        }
+
+        return eventPerson;
+    }
+
     async countByWorkflowId(workflowId: string): Promise<number> {
         return this.eventPersonRepository.countByWorkflowId(workflowId);
     }

@@ -114,6 +114,7 @@ describe('WorkflowDomain', () => {
     };
     const personDomain = {
         getEventPersonById: vi.fn(),
+        getEventPersonByIdForUpdateInTx: vi.fn(),
         countByWorkflowId: vi.fn(),
         countByStageId: vi.fn(),
         moveStageInTx: vi.fn(),
@@ -784,7 +785,7 @@ describe('WorkflowDomain', () => {
         });
 
         it('returns the stage an event person currently sits at', async () => {
-            personDomain.getEventPersonById.mockResolvedValue({
+            personDomain.getEventPersonByIdForUpdateInTx.mockResolvedValue({
                 id: eventPersonId,
                 workflowId,
                 stageId,
@@ -796,12 +797,15 @@ describe('WorkflowDomain', () => {
             workflowStageRepository.findOneById.mockResolvedValue(current);
 
             await expect(
-                domain.getEventPersonStage(eventPersonId),
+                domain.getEventPersonStageForUpdateInTx(tx, eventPersonId),
             ).resolves.toBe(current);
+            expect(
+                personDomain.getEventPersonByIdForUpdateInTx,
+            ).toHaveBeenCalledWith(tx, eventPersonId);
         });
 
         it('throws when the event person stage row is missing', async () => {
-            personDomain.getEventPersonById.mockResolvedValue({
+            personDomain.getEventPersonByIdForUpdateInTx.mockResolvedValue({
                 id: eventPersonId,
                 workflowId,
                 stageId,
@@ -809,12 +813,12 @@ describe('WorkflowDomain', () => {
             workflowStageRepository.findOneById.mockResolvedValue(null);
 
             await expect(
-                domain.getEventPersonStage(eventPersonId),
+                domain.getEventPersonStageForUpdateInTx(tx, eventPersonId),
             ).rejects.toBeInstanceOf(WorkflowStageNotFoundException);
         });
 
         it('moves an event person to a kind inside the caller transaction', async () => {
-            personDomain.getEventPersonById.mockResolvedValue({
+            personDomain.getEventPersonByIdForUpdateInTx.mockResolvedValue({
                 id: eventPersonId,
                 workflowId,
                 stageId,
@@ -867,7 +871,7 @@ describe('WorkflowDomain', () => {
         });
 
         it('refuses moving to a kind the workflow has no stage of', async () => {
-            personDomain.getEventPersonById.mockResolvedValue({
+            personDomain.getEventPersonByIdForUpdateInTx.mockResolvedValue({
                 id: eventPersonId,
                 workflowId,
                 stageId,

@@ -15,6 +15,10 @@ export interface IEventPersonRepository {
         options: IEventPersonListOptions,
     ): Promise<IResponsePaginationReturn<IEventPersonDetail>>;
     findOneById(id: string): Promise<IEventPerson | null>;
+    findOneByIdForUpdateInTx(
+        tx: IDatabaseTransactionClient,
+        id: string,
+    ): Promise<IEventPerson | null>;
     findOneDetailById(id: string): Promise<IEventPersonDetail | null>;
     findOneByEventIdAndPersonId(
         eventId: string,
