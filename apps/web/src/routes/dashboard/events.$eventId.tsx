@@ -17,6 +17,7 @@ import {
 import type { EventTabPanels, HrEvent } from '@/features/events'
 import { meOptions } from '@/features/auth'
 import { DiscordPanel, eventDiscordOptions } from '@/features/discord'
+import { FormsPanel, formListOptions } from '@/features/forms'
 import {
   EventEmailsPanel,
   TEMPLATE_KINDS,
@@ -33,7 +34,11 @@ import {
   teamListOptions,
   useTeams,
 } from '@/features/teams'
-import { WorkflowsPanel, workflowListOptions } from '@/features/workflows'
+import {
+  WorkflowsPanel,
+  useWorkflows,
+  workflowListOptions,
+} from '@/features/workflows'
 import { ApiError } from '@/shared/types'
 
 const defaultSearch = {
@@ -89,6 +94,14 @@ export const Route = createFileRoute('/dashboard/events/$eventId')({
     }
     void context.queryClient.prefetchQuery(phaseListOptions())
     void context.queryClient.prefetchQuery(teamListOptions(params.eventId))
+    if (deps.tab === 'forms') {
+      void context.queryClient.prefetchQuery(formListOptions(params.eventId))
+    }
+    if (deps.tab === 'forms' || deps.tab === 'workflows') {
+      void context.queryClient.prefetchQuery(
+        workflowListOptions(params.eventId),
+      )
+    }
     if (deps.tab === 'discord') {
       void context.queryClient.prefetchQuery(
         eventDiscordOptions(params.eventId),
@@ -100,11 +113,6 @@ export const Route = createFileRoute('/dashboard/events/$eventId')({
       deps.tab === 'workflows'
     ) {
       void context.queryClient.prefetchQuery(personTypeListOptions())
-    }
-    if (deps.tab === 'workflows') {
-      void context.queryClient.prefetchQuery(
-        workflowListOptions(params.eventId),
-      )
     }
     if (deps.tab === 'people') {
       void context.queryClient.prefetchQuery(
@@ -163,6 +171,9 @@ const panels: EventTabPanels = {
       <TeamsSummary eventId={event.id} onOpen={openTab} />
     ),
   },
+  forms: {
+    render: (event) => <FormsTab event={event} />,
+  },
   emails: {
     render: (event) => (
       <EmailsTab eventId={event.id} eventArchived={event.archived} />
@@ -185,6 +196,18 @@ function WorkflowsTab({ event }: { event: HrEvent }) {
       eventArchived={event.archived}
       personTypes={personTypes.data}
       personTypesFailed={personTypes.isError}
+    />
+  )
+}
+
+// A form targets one of the event's workflows: the route composes both features.
+function FormsTab({ event }: { event: HrEvent }) {
+  const workflows = useWorkflows(event.id)
+  return (
+    <FormsPanel
+      eventId={event.id}
+      eventArchived={event.archived}
+      workflows={workflows.data}
     />
   )
 }
