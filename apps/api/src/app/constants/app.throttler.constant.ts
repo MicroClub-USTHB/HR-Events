@@ -1,4 +1,5 @@
 import type { ExecutionContext } from '@nestjs/common';
+import { normalizeIp } from '@nestjs/throttler';
 import type { ThrottlerOptions } from '@nestjs/throttler';
 import { AppPublicMetaKey } from '@app/constants/app.constant';
 
@@ -14,15 +15,15 @@ export const AppThrottlers: ThrottlerOptions[] = [
         name: 'public',
         ttl: 60000,
         limit: 30,
+        // Per IP and per form: a slug route gets its own budget per caller.
+        // normalizeIp groups an IPv6 /64, as the default tracker does.
         getTracker: (req: Record<string, unknown>): string => {
-            const reqWithIp = req as {
-                ips?: string[];
+            const { ip, params } = req as {
                 ip?: string;
                 params?: Record<string, string>;
             };
-            const ip = reqWithIp.ips?.length ? reqWithIp.ips[0] : reqWithIp.ip;
-            const slug = reqWithIp.params?.slug;
-            return slug ? `${ip}:${slug}` : (ip ?? 'unknown');
+            const tracker = ip ? normalizeIp(ip) : 'unknown';
+            return params?.slug ? `${tracker}:${params.slug}` : tracker;
         },
         skipIf: (context: ExecutionContext): boolean =>
             !(

@@ -1,4 +1,4 @@
-import type { INestApplication } from '@nestjs/common';
+import type { ExecutionContext, INestApplication } from '@nestjs/common';
 import { Controller, Get } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
@@ -86,5 +86,23 @@ describe('AppThrottlers', () => {
             '/probe/public/form/slug-b',
         );
         expect(openB.status).toBe(200);
+    });
+});
+
+describe('AppThrottlers public tracker', () => {
+    const publicPolicy = AppThrottlers.find(t => t.name === 'public');
+    const track = (ip: string, slug?: string): unknown =>
+        publicPolicy?.getTracker?.(
+            { ip, params: slug ? { slug } : {} },
+            {} as ExecutionContext,
+        );
+
+    it('keys a slug route per caller and per form', () => {
+        expect(track('203.0.113.7', 'a')).not.toBe(track('203.0.113.7', 'b'));
+        expect(track('203.0.113.7', 'a')).not.toBe(track('203.0.113.8', 'a'));
+    });
+
+    it('groups an IPv6 /64 so one client cannot rotate addresses', () => {
+        expect(track('2001:db8::1', 'a')).toBe(track('2001:db8::2', 'a'));
     });
 });
