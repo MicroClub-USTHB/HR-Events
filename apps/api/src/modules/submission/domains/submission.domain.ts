@@ -368,6 +368,15 @@ export class SubmissionDomain {
         );
     }
 
+    async getOneById(id: string): Promise<ISubmission> {
+        const submission = await this.submissionRepository.findOneById(id);
+        if (!submission) {
+            throw new SubmissionNotFoundException();
+        }
+
+        return submission;
+    }
+
     async getSubmissionDetail(id: string): Promise<ISubmissionDetailResult> {
         const submission = await this.submissionRepository.findOneById(id);
         if (!submission) {

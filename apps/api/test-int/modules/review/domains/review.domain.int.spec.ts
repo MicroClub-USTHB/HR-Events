@@ -137,7 +137,9 @@ function buildDomains(database: ITestDatabaseService): {
         {} as never,
         {} as never,
         {} as never,
+        {} as never,
         database as DatabaseService,
+        paginationService,
     );
 
     const domain = new ReviewDomain(
