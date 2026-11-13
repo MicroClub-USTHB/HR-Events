@@ -37,8 +37,12 @@ import type { SubmissionStaffListRequestDto } from '@modules/submission/dtos/req
 import { SubmissionStaffListRequestSchema } from '@modules/submission/dtos/request/submission.staff-list.request.dto';
 import type { SubmissionStatusParamDto } from '@modules/submission/dtos/request/submission.status.request.dto';
 import { SubmissionStatusParamSchema } from '@modules/submission/dtos/request/submission.status.request.dto';
+import type { SubmissionDetailDto } from '@modules/submission/dtos/submission.detail.dto';
+import { SubmissionDetailSchema } from '@modules/submission/dtos/submission.detail.dto';
 import type { SubmissionDto } from '@modules/submission/dtos/submission.dto';
 import { SubmissionSchema } from '@modules/submission/dtos/submission.dto';
+import type { SubmissionListItemDto } from '@modules/submission/dtos/submission.list-item.dto';
+import { SubmissionListItemSchema } from '@modules/submission/dtos/submission.list-item.dto';
 import type { SubmissionPullResponseDto } from '@modules/submission/dtos/submission.pull-response.dto';
 import { SubmissionPullResponseSchema } from '@modules/submission/dtos/submission.pull-response.dto';
 import type { SubmissionStatusDto } from '@modules/submission/dtos/submission.status.dto';
@@ -59,7 +63,7 @@ export class SubmissionStaffController {
     @Get('/list')
     @ApiSuccessResponse(
         'List event submissions',
-        SubmissionSchema,
+        SubmissionListItemSchema,
         200,
         'paginated',
     )
@@ -67,17 +71,17 @@ export class SubmissionStaffController {
     async list(
         @Query({ schema: SubmissionStaffListRequestSchema })
         query: SubmissionStaffListRequestDto,
-    ): Promise<IResponsePaginationReturn<SubmissionDto>> {
+    ): Promise<IResponsePaginationReturn<SubmissionListItemDto>> {
         return this.submissionHttpService.getListOffsetByStaff(query);
     }
 
     @Get('/get/:id')
-    @ApiSuccessResponse('Get a submission by ID', SubmissionSchema, 200)
+    @ApiSuccessResponse('Get a submission by ID', SubmissionDetailSchema, 200)
     @RequirePermission('events.responses.read')
     async get(
         @Param({ schema: SubmissionGetRequestSchema })
         params: SubmissionGetRequestDto,
-    ): Promise<IResponseReturn<SubmissionDto>> {
+    ): Promise<IResponseReturn<SubmissionDetailDto>> {
         return this.submissionHttpService.getOneById(params);
     }
 
