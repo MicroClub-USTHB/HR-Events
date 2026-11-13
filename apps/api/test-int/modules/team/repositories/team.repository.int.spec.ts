@@ -55,6 +55,19 @@ describe('TeamRepository', () => {
         });
     });
 
+    it('finds teams by ids, and nothing for an empty list', async () => {
+        await withIsolatedDatabase(async database => {
+            const repository = buildRepository(database);
+            const logistics = await repository.create(buildData());
+            await repository.create(buildData({ name: 'Media' }));
+
+            const found = await repository.findByIds([logistics.id]);
+
+            expect(found.map(team => team.name)).toEqual(['Logistics']);
+            expect(await repository.findByIds([])).toEqual([]);
+        });
+    });
+
     it('rejects a second team with the same name in the same event', async () => {
         await withIsolatedDatabase(async database => {
             const repository = buildRepository(database);
