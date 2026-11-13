@@ -170,9 +170,7 @@ describe('ScanPanel', () => {
 
     await user.click(screen.getByRole('button', { name: 'Check in' }))
 
-    expect(
-      screen.getByText('Enter the code printed under the QR code.'),
-    ).toBeVisible()
+    expect(screen.getByText("Enter the person's check-in code.")).toBeVisible()
   })
 
   it('sends a code read by the camera', async () => {
