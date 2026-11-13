@@ -1,6 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import type { DecisionOutcome, DecisionSource } from '@hr-event/contracts';
 import { AppBaseException } from '@app/exceptions/app.base.exception';
+import { AppUnknownException } from '@app/exceptions/app.unknown.exception';
 import { DatabaseService } from '@common/database/services/database.service';
 import type { IPaginationOffsetParams } from '@common/pagination/interfaces/pagination.interface';
 import type { IResponsePaginationReturn } from '@common/response/interfaces/response.interface';
@@ -32,6 +33,8 @@ import type { IWorkflowStage } from '@modules/workflow/interfaces/workflow.stage
 
 @Injectable()
 export class ReviewDomain {
+    private readonly logger = new Logger(ReviewDomain.name);
+
     constructor(
         private readonly reviewRepository: ReviewRepository,
         private readonly databaseService: DatabaseService,
@@ -116,6 +119,10 @@ export class ReviewDomain {
                 });
             if (params.outcome === 'accepted') {
                 await this.checkinDomain.issueInTx(tx, params.eventPersonId);
+            } else {
+                // Leaving accepted drops the QR token; a later acceptance
+                // issues a fresh one.
+                await this.checkinDomain.revokeInTx(tx, params.eventPersonId);
             }
 
             return { ...decision, stageId: transition.toStageId };
@@ -184,22 +191,34 @@ export class ReviewDomain {
 
     /**
      * Decides each item in turn, one transaction per item: a failed item
-     * rolls back alone and the remaining items still run.
+     * rolls back alone, is reported in its result (unexpected errors as
+     * `unknown`) and the remaining items still run.
      */
     async decideBulk(
         dto: ReviewDecideBulkRequestDto,
         actor: string,
     ): Promise<IReviewBulkItemOutcome[]> {
         const outcomes: IReviewBulkItemOutcome[] = [];
-        for (const item of dto.items) {
+        for (const [index, item] of dto.items.entries()) {
             try {
                 const decision = await this.decide(item, actor);
                 outcomes.push({ ok: true, decision });
             } catch (error) {
-                if (!(error instanceof AppBaseException)) {
-                    throw error;
+                if (error instanceof AppBaseException) {
+                    outcomes.push({ ok: false, error });
+                    continue;
                 }
-                outcomes.push({ ok: false, error });
+                // The item's transaction rolled back; report it as unknown
+                // (no raw detail on the wire) and keep going, so the caller
+                // always learns which items were committed.
+                // Error class only: driver messages can carry personal data.
+                this.logger.error(
+                    `bulk review item ${index} failed unexpectedly (${error instanceof Error ? error.name : typeof error})`,
+                );
+                outcomes.push({
+                    ok: false,
+                    error: new AppUnknownException(error),
+                });
             }
         }
 

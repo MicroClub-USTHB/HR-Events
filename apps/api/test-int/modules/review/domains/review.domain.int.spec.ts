@@ -418,6 +418,52 @@ describe('ReviewDomain', () => {
         });
     });
 
+    it('revokes the QR token when an accepted person is rejected and issues a fresh one on re-acceptance', async () => {
+        await withIsolatedDatabase(async database => {
+            const { domain, personDomain } = buildDomains(database);
+            const eventId = await insertEvent(database);
+            const personTypeId = await insertPersonType(database);
+            const workflow = await insertWorkflow(
+                database,
+                eventId,
+                personTypeId,
+                reviewKinds,
+            );
+            const eventPersonId = await insertEventPerson(
+                database,
+                personDomain,
+                eventId,
+                workflow,
+                personTypeId,
+                'flip@club.dz',
+            );
+            const tokens = () =>
+                database.client
+                    .select()
+                    .from(qrTokenTable)
+                    .where(eq(qrTokenTable.eventPersonId, eventPersonId));
+
+            await domain.decide({ eventPersonId, outcome: 'accepted' }, actor);
+            const [first] = await tokens();
+            expect(first?.revokedAt).toBeNull();
+
+            await domain.decide(
+                { eventPersonId, outcome: 'rejected', reason: 'Withdrew' },
+                actor,
+            );
+            const afterReject = await tokens();
+            expect(afterReject).toHaveLength(1);
+            expect(afterReject[0]?.revokedAt).not.toBeNull();
+
+            await domain.decide({ eventPersonId, outcome: 'accepted' }, actor);
+            const afterAccept = await tokens();
+            const active = afterAccept.filter(t => t.revokedAt === null);
+            expect(afterAccept).toHaveLength(2);
+            expect(active).toHaveLength(1);
+            expect(active[0]?.token).not.toBe(first?.token);
+        });
+    });
+
     it('refuses an ambiguous rejection before writing, then accepts the named stage', async () => {
         await withIsolatedDatabase(async database => {
             const { domain, personDomain } = buildDomains(database);

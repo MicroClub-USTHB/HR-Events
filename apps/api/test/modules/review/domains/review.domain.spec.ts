@@ -1,3 +1,4 @@
+import { AppUnknownException } from '@app/exceptions/app.unknown.exception';
 import type { DatabaseService } from '@common/database/services/database.service';
 import type { CheckinDomain } from '@modules/checkin/domains/checkin.domain';
 import type { EventDomain } from '@modules/event/domains/event.domain';
@@ -114,6 +115,7 @@ describe('ReviewDomain', () => {
     };
     const checkinDomain = {
         issueInTx: vi.fn(),
+        revokeInTx: vi.fn(),
     };
     const submissionDomain = {
         getOneById: vi.fn(),
@@ -208,6 +210,7 @@ describe('ReviewDomain', () => {
                 expect.anything(),
                 eventPersonId,
             );
+            expect(checkinDomain.revokeInTx).not.toHaveBeenCalled();
             expect(result).toEqual({
                 ...buildDecision(),
                 stageId: acceptedStageId,
@@ -233,6 +236,10 @@ describe('ReviewDomain', () => {
                 }),
             );
             expect(checkinDomain.issueInTx).not.toHaveBeenCalled();
+            expect(checkinDomain.revokeInTx).toHaveBeenCalledWith(
+                expect.anything(),
+                eventPersonId,
+            );
         });
 
         it('throws when the submission is not linked to a person', async () => {
@@ -381,17 +388,26 @@ describe('ReviewDomain', () => {
             expect(databaseService.withTransaction).toHaveBeenCalledTimes(1);
         });
 
-        it('lets an unexpected failure escape the batch', async () => {
-            reviewRepository.createInTx.mockRejectedValue(
-                new Error('connection lost'),
+        it('reports an unexpected failure on its item and keeps going', async () => {
+            reviewRepository.createInTx
+                .mockRejectedValueOnce(new Error('connection lost'))
+                .mockResolvedValueOnce(buildDecision());
+
+            const outcomes = await domain.decideBulk(
+                {
+                    items: [
+                        { eventPersonId, outcome: 'accepted' },
+                        { eventPersonId, outcome: 'accepted' },
+                    ],
+                },
+                actor,
             );
 
-            await expect(
-                domain.decideBulk(
-                    { items: [{ eventPersonId, outcome: 'accepted' }] },
-                    actor,
-                ),
-            ).rejects.toThrow('connection lost');
+            expect(outcomes[0]).toMatchObject({
+                ok: false,
+                error: expect.any(AppUnknownException),
+            });
+            expect(outcomes[1]).toMatchObject({ ok: true });
         });
     });
 
