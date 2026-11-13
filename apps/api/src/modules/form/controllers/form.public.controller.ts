@@ -13,7 +13,7 @@ import { FormHttpService } from '@modules/form/services/form.http.service';
 
 @Controller({ version: '1', path: '/form' })
 @ApiTags('Public Forms')
-@Throttle({ default: { limit: 60, ttl: 60000 } })
+@Throttle({ public: { limit: 60, ttl: 60000 } })
 export class FormPublicController {
     constructor(private readonly formHttpService: FormHttpService) {}
 

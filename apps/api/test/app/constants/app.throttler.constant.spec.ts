@@ -15,6 +15,12 @@ class ProbeController {
         return 'open';
     }
 
+    @Get('public/form/:slug')
+    @AppPublic()
+    slugRoute(): string {
+        return 'slug';
+    }
+
     @Get('private')
     closedRoute(): string {
         return 'closed';
@@ -60,5 +66,25 @@ describe('AppThrottlers', () => {
             );
             expect(response.status).toBe(200);
         }
+    });
+
+    it('tracks public routes per slug when slug param is present', async () => {
+        for (let i = 0; i < 30; i++) {
+            const response = await request(app.getHttpServer()).get(
+                '/probe/public/form/slug-a',
+            );
+            expect(response.status).toBe(200);
+        }
+
+        const blockedA = await request(app.getHttpServer()).get(
+            '/probe/public/form/slug-a',
+        );
+        expect(blockedA.status).toBe(429);
+
+        // Different slug for the same IP still has its full quota available
+        const openB = await request(app.getHttpServer()).get(
+            '/probe/public/form/slug-b',
+        );
+        expect(openB.status).toBe(200);
     });
 });

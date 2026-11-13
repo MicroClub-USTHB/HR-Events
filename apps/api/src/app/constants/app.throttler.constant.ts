@@ -14,6 +14,16 @@ export const AppThrottlers: ThrottlerOptions[] = [
         name: 'public',
         ttl: 60000,
         limit: 30,
+        getTracker: (req: Record<string, unknown>): string => {
+            const reqWithIp = req as {
+                ips?: string[];
+                ip?: string;
+                params?: Record<string, string>;
+            };
+            const ip = reqWithIp.ips?.length ? reqWithIp.ips[0] : reqWithIp.ip;
+            const slug = reqWithIp.params?.slug;
+            return slug ? `${ip}:${slug}` : (ip ?? 'unknown');
+        },
         skipIf: (context: ExecutionContext): boolean =>
             !(
                 Reflect.getMetadata(AppPublicMetaKey, context.getHandler()) ??
