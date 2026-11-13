@@ -64,6 +64,7 @@ export function ScanPanel({ eventId }: ScanPanelProps) {
   const [codeError, setCodeError] = useState<string>()
   const inFlight = useRef<AbortController | null>(null)
   const attempts = useRef(0)
+  const codeInput = useRef<HTMLInputElement>(null)
 
   // Leaving the page drops a scan still in flight.
   useEffect(() => () => inFlight.current?.abort(), [])
@@ -130,6 +131,8 @@ export function ScanPanel({ eventId }: ScanPanelProps) {
   function next() {
     setCode('')
     dispatch({ type: 'reset' })
+    // The focused "Scan next" button unmounts: keep keyboard users on the code field, not the page top.
+    codeInput.current?.focus()
   }
 
   const busy = state.status === 'sending'
@@ -141,7 +144,10 @@ export function ScanPanel({ eventId }: ScanPanelProps) {
           role="alert"
           className="flex items-center gap-2 rounded-lg border-2 border-warning bg-warning/10 p-3 paragraph-md text-foreground"
         >
-          <WifiOff aria-hidden="true" className="size-5 shrink-0 text-warning" />
+          <WifiOff
+            aria-hidden="true"
+            className="size-5 shrink-0 text-warning"
+          />
           You are offline. Scans cannot be recorded until the connection is
           back.
         </p>
@@ -149,7 +155,7 @@ export function ScanPanel({ eventId }: ScanPanelProps) {
 
       <div aria-live="polite">
         {state.status === 'sending' && (
-          <output className="flex flex-col gap-3 rounded-lg border-2 border-border bg-card p-5">
+          <div className="flex flex-col gap-3 rounded-lg border-2 border-border bg-card p-5">
             <p className="flex items-center gap-3 header-sm text-foreground">
               <LoaderCircle
                 aria-hidden="true"
@@ -173,7 +179,7 @@ export function ScanPanel({ eventId }: ScanPanelProps) {
                 </McButton>
               </>
             )}
-          </output>
+          </div>
         )}
         {state.status === 'done' && (
           <ScanResultPanel outcome={state.outcome} onNext={next} />
@@ -213,6 +219,7 @@ export function ScanPanel({ eventId }: ScanPanelProps) {
         className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4"
       >
         <McInput
+          ref={codeInput}
           label="Type the code instead"
           description="Use this when the camera is blocked or the QR code does not scan."
           value={code}
@@ -222,7 +229,8 @@ export function ScanPanel({ eventId }: ScanPanelProps) {
           autoCapitalize="off"
           autoCorrect="off"
           spellCheck={false}
-          className="min-h-12 font-mono"
+          // McInput sizes the field itself: 48 px tall, 16 px text (no iOS zoom on focus).
+          className="[&_[data-slot=input]]:h-12 [&_[data-slot=input]]:font-mono [&_[data-slot=input]]:text-base"
         />
         <McButton
           type="submit"
