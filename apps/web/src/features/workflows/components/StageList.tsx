@@ -19,6 +19,7 @@ import { ConfirmDialog } from '@/shared/components/common/ConfirmDialog'
 import { McAlert } from '@/shared/components/ui/mc-alert'
 import { McButton } from '@/shared/components/ui/mc-button'
 import { toast } from '@/shared/components/ui/mc-sonner'
+import { sortableAnnouncements } from '@/shared/lib/sortable-announcements'
 import { toWorkflowError } from '../api/mappers'
 import { useDeleteStage, useReorderStages } from '../api/mutations'
 import { reorderStageIds } from '../lib/stage-rules'
@@ -128,6 +129,13 @@ export function StageList({
         sensors={sensors}
         collisionDetection={closestCenter}
         onDragEnd={onDragEnd}
+        accessibility={{
+          announcements: sortableAnnouncements(
+            stages.map((stage) => stage.id),
+            (id) =>
+              stages.find((stage) => stage.id === id)?.name ?? 'The stage',
+          ),
+        }}
       >
         <SortableContext
           items={stages.map((stage) => stage.id)}

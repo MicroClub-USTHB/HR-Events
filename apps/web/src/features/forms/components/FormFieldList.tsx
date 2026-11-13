@@ -19,6 +19,7 @@ import { GripVertical, Plus } from 'lucide-react'
 import { useId } from 'react'
 import { McAlert } from '@/shared/components/ui/mc-alert'
 import { McButton } from '@/shared/components/ui/mc-button'
+import { sortableAnnouncements } from '@/shared/lib/sortable-announcements'
 import { cn } from '@/shared/lib/utils'
 import { toFormError } from '../api/mappers'
 import { useReorderFormFields } from '../api/mutations'
@@ -110,6 +111,14 @@ export function FormFieldList({
         sensors={sensors}
         collisionDetection={closestCenter}
         onDragEnd={onDragEnd}
+        accessibility={{
+          announcements: sortableAnnouncements(
+            form.fields.map((field) => field.id),
+            (id) =>
+              form.fields.find((field) => field.id === id)?.label ??
+              'The field',
+          ),
+        }}
       >
         <SortableContext
           items={form.fields.map((field) => field.id)}
@@ -169,26 +178,26 @@ function SortableFieldRow({
       )}
     >
       {canReorder && (
-        <button
+        <McButton
           type="button"
           ref={setActivatorNodeRef}
           {...attributes}
           {...listeners}
+          variant="tertiary"
+          size="sm"
+          icon="only"
+          iconDefinition={<GripVertical aria-hidden="true" />}
           aria-label={`Move ${field.label}`}
           aria-describedby={instructionsId}
-          className="flex min-h-11 min-w-11 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-        >
-          <GripVertical aria-hidden="true" className="size-4" />
-        </button>
+          className="min-h-11 min-w-11 cursor-grab touch-none bg-transparent text-muted-foreground"
+        />
       )}
-      <button
+      <McButton
         type="button"
+        variant="tertiary"
         onClick={onSelect}
         aria-pressed={isSelected}
-        className={cn(
-          'flex min-h-11 min-w-0 flex-1 flex-col items-start gap-0.5 rounded-md px-3 py-2 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
-          !canReorder && 'pl-3',
-        )}
+        className="min-h-11 min-w-0 flex-1 flex-col items-start justify-start gap-0.5 rounded-md bg-transparent px-3 py-2 text-left font-normal whitespace-normal"
       >
         <span className="paragraph-md font-medium break-words text-foreground">
           {field.label}
@@ -200,7 +209,7 @@ function SortableFieldRow({
           {FIELD_TYPE_LABELS[field.type]} ·{' '}
           <span className="font-mono">{field.key}</span>
         </span>
-      </button>
+      </McButton>
     </li>
   )
 }

@@ -108,17 +108,19 @@ export function StageRow({
     >
       <div className="flex min-w-0 flex-1 items-start gap-3">
         {editable && (
-          <button
+          <McButton
             type="button"
             ref={setActivatorNodeRef}
             {...attributes}
             {...listeners}
+            variant="tertiary"
+            size="sm"
+            icon="only"
+            iconDefinition={<GripVertical aria-hidden="true" />}
             aria-label={`Move ${stage.name}`}
             aria-describedby={instructionsId}
-            className="-my-1.5 -ml-1.5 flex min-h-11 min-w-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
-            <GripVertical aria-hidden="true" className="size-4" />
-          </button>
+            className="-my-1.5 -ml-1.5 min-h-11 min-w-11 cursor-grab touch-none bg-transparent text-muted-foreground"
+          />
         )}
         <span
           className="paragraph-sm flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary font-semibold text-secondary-foreground"
