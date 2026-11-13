@@ -8,6 +8,7 @@ export const SubmissionStatusSchema = z.object({
     formId: z.string().uuid(),
     waitingCount: z.number().int().nonnegative(),
     lastError: z.string().nullable(),
+    webhookInactive: z.boolean(),
 });
 
 /**

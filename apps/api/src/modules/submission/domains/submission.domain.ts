@@ -93,7 +93,7 @@ export class SubmissionDomain {
      * Returns registration outbox status for staff dashboard.
      */
     async getStatusByFormId(formId: string): Promise<SubmissionStatusDto> {
-        await this.formDomain.getOneById(formId);
+        const form = await this.formDomain.getOneById(formId);
 
         const [waitingCount, lastError] = await Promise.all([
             this.registrationOutboxRepository.countPendingByFormId(formId),
@@ -104,6 +104,7 @@ export class SubmissionDomain {
             formId,
             waitingCount,
             lastError,
+            webhookInactive: form.webhookGoneAt !== null,
         };
     }
 
@@ -168,13 +169,16 @@ export class SubmissionDomain {
 
             if (responseStatus === 410) {
                 this.logger.error(
-                    `MCID webhook for form ${form.id} answered 410 Gone`,
+                    `MCID webhook for form ${form.id} answered 410 Gone; marking webhook inactive for HR`,
                 );
-                await this.registrationOutboxRepository.markFailed(
-                    row.id,
-                    'MCID webhook 410 Gone',
-                    new Date(Date.now() + 3600000),
-                );
+                await Promise.all([
+                    this.formDomain.markWebhookGone(form.id),
+                    this.registrationOutboxRepository.markFailed(
+                        row.id,
+                        'MCID webhook 410 Gone',
+                        new Date(Date.now() + 3600000),
+                    ),
+                ]);
                 return;
             }
 

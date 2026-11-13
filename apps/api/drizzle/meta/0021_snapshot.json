@@ -1,5 +1,5 @@
 {
-  "id": "03b226ea-ec29-49b3-b58e-8752e9598d48",
+  "id": "304189c5-19b3-456a-8b79-f9c0188202e6",
   "prevId": "3007a646-5dff-4250-b3be-e2b99f9362ff",
   "version": "7",
   "dialect": "postgresql",
@@ -662,6 +662,12 @@
         "webhook_secret_enc": {
           "name": "webhook_secret_enc",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "webhook_gone_at": {
+          "name": "webhook_gone_at",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },

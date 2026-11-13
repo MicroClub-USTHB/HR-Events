@@ -86,6 +86,7 @@ export interface FormDto {
   slug: string;
   status: FormStatus;
   webhookLinked: boolean;
+  webhookGoneAt: string | null;
   archivedAt: string | null;
   createdAt: string;
   updatedAt: string;

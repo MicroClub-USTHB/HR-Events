@@ -32,6 +32,7 @@ export interface SubmissionStatusDto {
   formId: string;
   waitingCount: number;
   lastError: string | null;
+  webhookInactive: boolean;
 }
 
 /**

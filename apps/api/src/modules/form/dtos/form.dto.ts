@@ -17,6 +17,7 @@ export const FormSchema = z.object({
     slug: z.string(),
     status: z.nativeEnum(EnumFormStatus),
     webhookLinked: z.boolean(),
+    webhookGoneAt: z.string().datetime().nullable(),
     archivedAt: z.string().nullable(),
     createdAt: z.string(),
     updatedAt: z.string(),

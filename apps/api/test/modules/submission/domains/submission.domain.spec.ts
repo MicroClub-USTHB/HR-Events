@@ -37,6 +37,7 @@ const openForm: IFormWithFields = {
     status: EnumFormStatus.open,
     webhookId: 'mcid-hook-1',
     webhookSecretEnc: 'enc_secret_123',
+    webhookGoneAt: null,
     archivedAt: null,
     createdAt: new Date(),
     updatedAt: new Date(),
@@ -77,6 +78,7 @@ describe('SubmissionDomain', () => {
     const formDomain = {
         getOpenFormBySlug: vi.fn(),
         getOneById: vi.fn(),
+        markWebhookGone: vi.fn(),
     };
 
     const validatorUtil = new SubmissionValidatorUtil();
@@ -202,6 +204,29 @@ describe('SubmissionDomain', () => {
                 formId: openForm.id,
                 waitingCount: 3,
                 lastError: 'Network timeout',
+                webhookInactive: false,
+            });
+        });
+
+        it('returns webhookInactive: true when form webhook has been marked gone', async () => {
+            formDomain.getOneById.mockResolvedValue({
+                ...openForm,
+                webhookGoneAt: new Date(),
+            });
+            registrationOutboxRepository.countPendingByFormId.mockResolvedValue(
+                1,
+            );
+            registrationOutboxRepository.findLastErrorByFormId.mockResolvedValue(
+                'MCID webhook 410 Gone',
+            );
+
+            const status = await domain.getStatusByFormId(openForm.id);
+
+            expect(status).toEqual({
+                formId: openForm.id,
+                waitingCount: 1,
+                lastError: 'MCID webhook 410 Gone',
+                webhookInactive: true,
             });
         });
     });
@@ -307,6 +332,9 @@ describe('SubmissionDomain', () => {
                 'outbox-1',
                 'MCID webhook 410 Gone',
                 expect.any(Date),
+            );
+            expect(formDomain.markWebhookGone).toHaveBeenCalledWith(
+                openForm.id,
             );
         });
     });

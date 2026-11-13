@@ -26,6 +26,7 @@ describe('FormHttpService', () => {
         status: EnumFormStatus.draft,
         webhookId: 'wh_123',
         webhookSecretEnc: 'enc_secret',
+        webhookGoneAt: null,
         archivedAt: null,
         createdAt: new Date('2026-11-11T12:00:00.000Z'),
         updatedAt: new Date('2026-11-11T12:00:00.000Z'),

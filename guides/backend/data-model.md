@@ -109,6 +109,7 @@ The platform's own PostgreSQL database, defined with Drizzle in each module's `t
 |               | status             | text        | `draft`, `open`, `closed`                                                                                       |
 |               | webhook_id         | text        | nullable; MCID inbound webhook id                                                                               |
 |               | webhook_secret_enc | text        | nullable; AES-256-GCM ciphertext, never logged or returned                                                      |
+|               | webhook_gone_at    | timestamptz | nullable; set when MCID responds 410 Gone, cleared on relink/sync                                               |
 |               | archived_at        | timestamptz | nullable                                                                                                        |
 | `form_fields` | form_id            | uuid fk     | `forms.id`                                                                                                      |
 |               | key                | text        | unique per form; the Discord ID field has the reserved key `discord_id`                                         |
@@ -295,6 +296,7 @@ classDiagram
         +FormStatus status
         +text webhookId
         +text webhookSecretEnc
+        +timestamptz webhookGoneAt
         +timestamptz archivedAt
     }
     class FormField {

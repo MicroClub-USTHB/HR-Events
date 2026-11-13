@@ -607,7 +607,7 @@ export class FormDomain {
             return form;
         }
 
-        if (!form.webhookId || !form.webhookSecretEnc) {
+        if (!form.webhookId || !form.webhookSecretEnc || form.webhookGoneAt) {
             throw new FormWebhookNotLinkedException();
         }
 
@@ -696,6 +696,7 @@ export class FormDomain {
         const updated = await this.formRepository.updateById(id, {
             webhookId: webhookId.trim(),
             webhookSecretEnc: encryptedSecret,
+            webhookGoneAt: null,
         });
 
         if (!updated) {
@@ -744,6 +745,24 @@ export class FormDomain {
         const updated = await this.formRepository.updateById(id, {
             webhookId: createdWebhook.id,
             webhookSecretEnc: encryptedSecret,
+            webhookGoneAt: null,
+        });
+
+        if (!updated) {
+            throw new FormNotFoundException();
+        }
+
+        return updated;
+    }
+
+    async markWebhookGone(id: string): Promise<IForm> {
+        const form = await this.formRepository.findOneById(id);
+        if (!form) {
+            throw new FormNotFoundException();
+        }
+
+        const updated = await this.formRepository.updateById(id, {
+            webhookGoneAt: new Date(),
         });
 
         if (!updated) {

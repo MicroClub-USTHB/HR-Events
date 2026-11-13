@@ -46,6 +46,7 @@ describe('FormDomain', () => {
         status: EnumFormStatus.draft,
         webhookId: 'wh_123',
         webhookSecretEnc: 'iv:tag:cipher',
+        webhookGoneAt: null,
         archivedAt: null,
         createdAt: new Date(),
         updatedAt: new Date(),
@@ -658,6 +659,17 @@ describe('FormDomain', () => {
             );
         });
 
+        it('throws FormWebhookNotLinkedException when opening form whose webhook is marked gone', async () => {
+            formRepository.findOneById.mockResolvedValueOnce({
+                ...mockForm,
+                webhookGoneAt: new Date(),
+            });
+
+            await expect(domain.open(mockForm.id)).rejects.toThrow(
+                FormWebhookNotLinkedException,
+            );
+        });
+
         it('throws FormNotReadyToOpenException when form has no fields', async () => {
             formFieldRepository.findAllByFormId.mockResolvedValueOnce([]);
 
@@ -753,6 +765,16 @@ describe('FormDomain', () => {
 
             await expect(domain.syncWebhook(mockForm.id)).rejects.toThrow(
                 McidUnavailableException,
+            );
+        });
+
+        it('marks webhook gone and records timestamp', async () => {
+            await domain.markWebhookGone(mockForm.id);
+            expect(formRepository.updateById).toHaveBeenCalledWith(
+                mockForm.id,
+                expect.objectContaining({
+                    webhookGoneAt: expect.any(Date),
+                }),
             );
         });
     });
