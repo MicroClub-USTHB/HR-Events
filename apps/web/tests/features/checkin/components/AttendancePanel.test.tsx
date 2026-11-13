@@ -73,7 +73,7 @@ describe('AttendancePanel', () => {
 
     await user.click(
       await screen.findByRole('button', {
-        name: 'Reissue the code of Yacine M.',
+        name: 'Reissue code for Yacine M.',
       }),
     )
     const confirm = await screen.findByRole('alertdialog')
@@ -116,7 +116,7 @@ describe('AttendancePanel', () => {
 
     await user.click(
       await screen.findByRole('button', {
-        name: 'Reissue the code of Sara B.',
+        name: 'Reissue code for Sara B.',
       }),
     )
     const confirm = await screen.findByRole('alertdialog')
