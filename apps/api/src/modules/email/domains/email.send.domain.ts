@@ -308,6 +308,16 @@ export class EmailSendDomain {
         const detail = await this.personDomain.getOneDetailById(
             send.eventPersonId,
         );
+        // A review may have moved the person since the send was queued: never
+        // send a stale kind, and never re-issue a QR the review revoked.
+        const stage = await this.workflowDomain.getStageById(detail.stageId);
+        if (
+            stage?.kind !== this.emailSendUtil.stageKindOfEmailKind(send.kind)
+        ) {
+            throw new Error(
+                `The person is no longer at the ${send.kind} stage`,
+            );
+        }
         const [personType, team, event] = await Promise.all([
             this.personTypeDomain.getOneById(detail.typeId),
             detail.teamId

@@ -107,6 +107,7 @@ describe('EmailSendDomain', () => {
     };
     const workflowDomain = {
         getOneById: vi.fn(),
+        getStageById: vi.fn(),
     };
     const personDomain = {
         getEventPersonsByStageIds: vi.fn(),
@@ -161,6 +162,10 @@ describe('EmailSendDomain', () => {
                         : 'participant',
             }),
         );
+        workflowDomain.getStageById.mockResolvedValue({
+            id: 'stage-1',
+            kind: 'accepted',
+        });
         checkinDomain.issue.mockResolvedValue({ token: 'tok-1' });
         checkinDomain.renderQr.mockResolvedValue('data:image/png;base64,AAEC');
         emailTemplateDomain.resolve.mockResolvedValue(template);
@@ -558,6 +563,10 @@ describe('EmailSendDomain', () => {
             emailSendRepository.claimDueForSendInTx.mockResolvedValue([
                 claimed,
             ]);
+            workflowDomain.getStageById.mockResolvedValue({
+                id: 'stage-2',
+                kind: 'waitlisted',
+            });
             personDomain.getOneDetailById.mockResolvedValue({
                 id: 'ep1',
                 name: 'Sara B.',
@@ -709,6 +718,41 @@ describe('EmailSendDomain', () => {
             expect(emailSendRepository.updateById).toHaveBeenCalledWith(
                 's2',
                 expect.objectContaining({ status: 'sent' }),
+            );
+        });
+
+        it('never sends nor issues a QR once the person left the stage of that kind', async () => {
+            emailSendRepository.claimDueForSendInTx.mockResolvedValue([
+                buildSend(),
+            ]);
+            personDomain.getOneDetailById.mockResolvedValue({
+                id: 'ep1',
+                name: 'Sara B.',
+                typeId,
+                teamId: null,
+                stageId: 'stage-rejected',
+            });
+            workflowDomain.getStageById.mockResolvedValue({
+                id: 'stage-rejected',
+                kind: 'rejected',
+            });
+            emailSendRepository.updateById.mockResolvedValue(
+                buildSend({ status: 'pending' }),
+            );
+
+            await domain.processDueBatch();
+
+            expect(workflowDomain.getStageById).toHaveBeenCalledWith(
+                'stage-rejected',
+            );
+            expect(checkinDomain.issue).not.toHaveBeenCalled();
+            expect(emailSender.send).not.toHaveBeenCalled();
+            expect(emailSendRepository.updateById).toHaveBeenCalledWith(
+                's1',
+                expect.objectContaining({
+                    status: 'pending',
+                    lastError: 'The person is no longer at the accepted stage',
+                }),
             );
         });
 
