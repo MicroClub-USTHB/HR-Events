@@ -142,7 +142,7 @@ describe('SubmissionHttpService', () => {
             newSubmissions: 5,
             skipped: 1,
             unlinked: 0,
-            lastPulledAt: now.toISOString(),
+            lastPulledAt: now,
         };
         submissionDomain.pullSubmissions.mockResolvedValue(pullResponse);
 
@@ -153,7 +153,9 @@ describe('SubmissionHttpService', () => {
         expect(submissionDomain.pullSubmissions).toHaveBeenCalledWith(
             '0b0b8b6e-8f0f-4a53-9a43-2a5f3f2d9e11',
         );
-        expect(result).toEqual({ data: pullResponse });
+        expect(result).toEqual({
+            data: { ...pullResponse, lastPulledAt: now.toISOString() },
+        });
     });
 
     it('delegates importCsv to domain and returns data envelope', async () => {
@@ -162,7 +164,7 @@ describe('SubmissionHttpService', () => {
             newSubmissions: 2,
             skipped: 0,
             unlinked: 0,
-            lastPulledAt: now.toISOString(),
+            lastPulledAt: now,
         };
         submissionDomain.importCsv.mockResolvedValue(pullResponse);
 
@@ -177,6 +179,8 @@ describe('SubmissionHttpService', () => {
             buffer,
             undefined,
         );
-        expect(result).toEqual({ data: pullResponse });
+        expect(result).toEqual({
+            data: { ...pullResponse, lastPulledAt: now.toISOString() },
+        });
     });
 });

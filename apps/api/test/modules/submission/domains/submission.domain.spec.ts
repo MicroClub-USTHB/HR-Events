@@ -576,7 +576,7 @@ describe('SubmissionDomain', () => {
                 newSubmissions: 0,
                 skipped: 0,
                 unlinked: 0,
-                lastPulledAt: now.toISOString(),
+                lastPulledAt: now,
             });
 
             (domain as any).activePulls.delete('form-1');

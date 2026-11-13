@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import type { SubmissionDto } from '@modules/submission/dtos/submission.dto';
-import type { ISubmission } from '@modules/submission/interfaces/submission.interface';
+import type { SubmissionPullResponseDto } from '@modules/submission/dtos/submission.pull-response.dto';
+import type {
+    ISubmission,
+    ISubmissionPullResult,
+} from '@modules/submission/interfaces/submission.interface';
 
 @Injectable()
 export class SubmissionUtil {
@@ -19,6 +23,16 @@ export class SubmissionUtil {
             unlinkedReason: submission.unlinkedReason,
             createdAt: submission.createdAt.toISOString(),
             updatedAt: submission.updatedAt.toISOString(),
+        };
+    }
+
+    mapPullDto(result: ISubmissionPullResult): SubmissionPullResponseDto {
+        return {
+            formId: result.formId,
+            newSubmissions: result.newSubmissions,
+            skipped: result.skipped,
+            unlinked: result.unlinked,
+            lastPulledAt: result.lastPulledAt.toISOString(),
         };
     }
 }

@@ -19,7 +19,6 @@ import { PersonDomain } from '@modules/person/domains/person.domain';
 import { PersonMemberRequiredException } from '@modules/person/exceptions/person.member-required.exception';
 import { OutboxWebhookWaitMs } from '@modules/submission/constants/submission.constant';
 import type { SubmissionCreateRequestDto } from '@modules/submission/dtos/request/submission.create.request.dto';
-import type { SubmissionPullResponseDto } from '@modules/submission/dtos/submission.pull-response.dto';
 import type { SubmissionStatusDto } from '@modules/submission/dtos/submission.status.dto';
 import type { SubmitAnswersResponseDto } from '@modules/submission/dtos/submission.submit-response.dto';
 import { SubmissionFormNotLinkedException } from '@modules/submission/exceptions/submission.form-not-linked.exception';
@@ -30,6 +29,7 @@ import { SubmissionValidationException } from '@modules/submission/exceptions/su
 import type {
     IAnswerInsert,
     ISubmission,
+    ISubmissionPullResult,
 } from '@modules/submission/interfaces/submission.interface';
 import type { IRegistrationOutbox } from '@modules/submission/interfaces/submission.registration-outbox.interface';
 import { RegistrationOutboxRepository } from '@modules/submission/repositories/submission.registration-outbox.repository';
@@ -415,7 +415,7 @@ export class SubmissionDomain {
     async pullSubmissions(
         formId: string,
         isScheduled = false,
-    ): Promise<SubmissionPullResponseDto> {
+    ): Promise<ISubmissionPullResult> {
         if (this.activePulls.has(formId)) {
             if (isScheduled) {
                 const lastPulled =
@@ -427,7 +427,7 @@ export class SubmissionDomain {
                     newSubmissions: 0,
                     skipped: 0,
                     unlinked: 0,
-                    lastPulledAt: (lastPulled ?? new Date()).toISOString(),
+                    lastPulledAt: lastPulled ?? new Date(),
                 };
             }
             throw new SubmissionPullAlreadyRunningException();
@@ -578,7 +578,7 @@ export class SubmissionDomain {
                 newSubmissions,
                 skipped,
                 unlinked,
-                lastPulledAt: lastPulledAt.toISOString(),
+                lastPulledAt,
             };
         } finally {
             this.activePulls.delete(formId);
@@ -592,7 +592,7 @@ export class SubmissionDomain {
         formId: string,
         fileBufferOrText?: Buffer | string,
         csvBody?: string,
-    ): Promise<SubmissionPullResponseDto> {
+    ): Promise<ISubmissionPullResult> {
         if (this.activePulls.has(formId)) {
             throw new SubmissionPullAlreadyRunningException();
         }
@@ -725,7 +725,7 @@ export class SubmissionDomain {
                 newSubmissions,
                 skipped,
                 unlinked,
-                lastPulledAt: now.toISOString(),
+                lastPulledAt: now,
             };
         } finally {
             this.activePulls.delete(formId);

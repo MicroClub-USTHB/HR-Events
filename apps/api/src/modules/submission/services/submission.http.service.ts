@@ -82,8 +82,8 @@ export class SubmissionHttpService {
     }: SubmissionPullParamDto): Promise<
         IResponseReturn<SubmissionPullResponseDto>
     > {
-        const data = await this.submissionDomain.pullSubmissions(formId);
-        return { data };
+        const result = await this.submissionDomain.pullSubmissions(formId);
+        return { data: this.submissionUtil.mapPullDto(result) };
     }
 
     async importCsv(
@@ -91,11 +91,11 @@ export class SubmissionHttpService {
         fileBuffer?: Buffer,
         csvBody?: string,
     ): Promise<IResponseReturn<SubmissionPullResponseDto>> {
-        const data = await this.submissionDomain.importCsv(
+        const result = await this.submissionDomain.importCsv(
             formId,
             fileBuffer,
             csvBody,
         );
-        return { data };
+        return { data: this.submissionUtil.mapPullDto(result) };
     }
 }
