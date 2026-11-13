@@ -22,6 +22,8 @@ import { server } from '../../../mocks/server'
 const camera = vi.hoisted(() => ({
   startError: undefined as unknown,
   decoded: undefined as string | undefined,
+  // How many times the fake reads the same code (a QR held in front of the camera is read again and again).
+  reads: 1,
 }))
 
 vi.mock('qr-scanner', () => ({
@@ -37,6 +39,10 @@ vi.mock('qr-scanner', () => ({
       if (camera.decoded !== undefined) {
         const text = camera.decoded
         queueMicrotask(() => this.onDecode({ data: text }))
+        // Later reads land while the scan is sent and while its answer is shown.
+        for (let read = 1; read < camera.reads; read++) {
+          setTimeout(() => this.onDecode({ data: text }), read * 40)
+        }
       }
       return Promise.resolve()
     }
@@ -59,6 +65,7 @@ async function typeCode(code = scanTokenValue) {
 beforeEach(() => {
   camera.startError = undefined
   camera.decoded = undefined
+  camera.reads = 1
 })
 
 describe('ScanPanel', () => {
@@ -77,6 +84,18 @@ describe('ScanPanel', () => {
     // 08:41 UTC is 09:41 in Algiers.
     expect(screen.getByText('09:41')).toBeVisible()
     expect(screen.getByRole('button', { name: 'Scan next' })).toHaveFocus()
+  })
+
+  it('clears the code and returns focus to it for the next person', async () => {
+    server.use(scanHandler())
+    await renderPanel()
+    const user = await typeCode()
+
+    await user.click(await screen.findByRole('button', { name: 'Scan next' }))
+
+    const field = screen.getByLabelText('Type the code instead')
+    expect(field).toHaveValue('')
+    expect(field).toHaveFocus()
   })
 
   it('shows a repeat scan apart, with the first arrival time', async () => {
@@ -167,6 +186,34 @@ describe('ScanPanel', () => {
     expect(
       await screen.findByRole('heading', { name: 'Checked in' }),
     ).toBeVisible()
+  })
+
+  it('sends a code held in front of the camera only once', async () => {
+    camera.decoded = scanTokenValue
+    camera.reads = 4
+    let requests = 0
+    server.use(
+      http.post(`${apiUrl}/v1/staff/checkin/scan`, async () => {
+        requests += 1
+        await delay(50)
+        return HttpResponse.json(
+          { data: checkedInDto },
+          { headers: corsHeaders },
+        )
+      }),
+    )
+    await renderPanel()
+    const user = userEvent.setup()
+
+    await user.click(screen.getByRole('button', { name: 'Start camera' }))
+
+    expect(
+      await screen.findByRole('heading', { name: 'Checked in' }),
+    ).toBeVisible()
+    // The last read lands after the answer is on screen: it must not start a second scan.
+    await new Promise((resolve) => setTimeout(resolve, 150))
+    expect(screen.getByRole('heading', { name: 'Checked in' })).toBeVisible()
+    expect(requests).toBe(1)
   })
 
   it('explains a blocked camera and keeps the typed code working', async () => {
