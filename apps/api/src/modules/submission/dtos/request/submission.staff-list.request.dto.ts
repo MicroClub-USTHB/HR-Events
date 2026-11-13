@@ -27,7 +27,11 @@ export const SubmissionStaffListRequestSchema =
             .datetime()
             .transform(val => new Date(val))
             .optional(),
-    });
+    }).refine(
+        query =>
+            !query.dateFrom || !query.dateTo || query.dateFrom <= query.dateTo,
+        { message: 'dateFrom must not be after dateTo', path: ['dateTo'] },
+    );
 
 /**
  * Query of the staff submission list.
