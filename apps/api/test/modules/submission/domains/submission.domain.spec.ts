@@ -199,6 +199,24 @@ describe('SubmissionDomain', () => {
         );
     });
 
+    describe('getOneById', () => {
+        it('returns the submission row', async () => {
+            submissionRepository.findOneById.mockResolvedValue(submission);
+
+            await expect(domain.getOneById(submission.id)).resolves.toBe(
+                submission,
+            );
+        });
+
+        it('throws when the submission is missing', async () => {
+            submissionRepository.findOneById.mockResolvedValue(null);
+
+            await expect(domain.getOneById(submission.id)).rejects.toThrow(
+                SubmissionNotFoundException,
+            );
+        });
+    });
+
     describe('responses dashboard (listSubmissions and getSubmissionDetail)', () => {
         it('returns the submission detail when it exists', async () => {
             submissionRepository.findOneById.mockResolvedValue(submission);
