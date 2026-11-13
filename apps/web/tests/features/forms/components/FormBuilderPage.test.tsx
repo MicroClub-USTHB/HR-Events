@@ -124,6 +124,7 @@ describe('FormBuilderPage', () => {
     await user.type(screen.getByLabelText('Option 3'), 'L')
     await user.click(screen.getByRole('button', { name: 'Remove option 1' }))
     expect(screen.getByLabelText('Option 1')).toHaveValue('M')
+    expect(screen.getByLabelText('Option 1')).toHaveFocus()
     expect(screen.getByLabelText('Option 2')).toHaveValue('L')
     expect(screen.queryByLabelText('Option 3')).not.toBeInTheDocument()
     await user.click(

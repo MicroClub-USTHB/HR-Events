@@ -1,5 +1,5 @@
 import { Plus, Trash2, X } from 'lucide-react'
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { z } from 'zod'
 import { ConfirmDialog } from '@/shared/components/common/ConfirmDialog'
@@ -143,6 +143,17 @@ export function FormFieldEditor({
   const [optionKeys, setOptionKeys] = useState(() =>
     values.options.map(() => crypto.randomUUID()),
   )
+  // Removing an option removes the button that had focus: the option now in its place (or the last one) takes it.
+  const optionsRef = useRef<HTMLFieldSetElement>(null)
+  const focusOption = useRef<number>(undefined)
+  useEffect(() => {
+    if (focusOption.current === undefined) {
+      return
+    }
+    const inputs = optionsRef.current?.querySelectorAll('input')
+    inputs?.[Math.min(focusOption.current, inputs.length - 1)]?.focus()
+    focusOption.current = undefined
+  })
   // A new field's key follows its label until HR edits the key itself.
   const [keyTouched, setKeyTouched] = useState(false)
   const [errors, setErrors] = useState<FieldErrors>({})
@@ -372,6 +383,7 @@ export function FormFieldEditor({
 
         {isChoice && (
           <fieldset
+            ref={optionsRef}
             className="flex flex-col gap-2"
             aria-describedby={errors.options ? optionsErrorId : undefined}
           >
@@ -401,6 +413,7 @@ export function FormFieldEditor({
                       setOptionKeys((keys) =>
                         keys.filter((_, i) => i !== index),
                       )
+                      focusOption.current = index
                       change(
                         'options',
                         values.options.filter((_, i) => i !== index),
