@@ -22,6 +22,8 @@ export class SubmissionValidationException extends AppBaseException {
     readonly httpStatus = HttpStatus.UNPROCESSABLE_ENTITY;
 
     constructor(readonly errors: ISubmissionValidationError[]) {
-        super('Registration form validation failed');
+        super('Registration form validation failed', {
+            metadata: { errors },
+        });
     }
 }

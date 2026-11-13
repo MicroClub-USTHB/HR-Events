@@ -172,10 +172,17 @@ describe('SubmissionDomain', () => {
         it('throws SubmissionValidationException and writes no outbox row when validation fails', async () => {
             formDomain.getOpenFormBySlug.mockResolvedValue(openForm);
 
-            await expect(
-                domain.submitAnswers('open-reg', {}),
-            ).rejects.toBeInstanceOf(SubmissionValidationException);
+            const error: unknown = await domain
+                .submitAnswers('open-reg', {})
+                .catch((e: unknown) => e);
 
+            expect(error).toBeInstanceOf(SubmissionValidationException);
+            // The envelope only serializes metadata: the field errors must be there.
+            expect(
+                (error as SubmissionValidationException).metadata,
+            ).toEqual({
+                errors: [{ field: 'name', message: expect.any(String) }],
+            });
             expect(registrationOutboxRepository.create).not.toHaveBeenCalled();
         });
     });
