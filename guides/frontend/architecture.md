@@ -6,7 +6,7 @@ TanStack Start (React 19, Vite) staff panel. **Feature-based**, with thin routes
 
 React 19 · TanStack Start · TanStack Router (file-based) · TanStack Query v5 · TanStack Table **v9** · TanStack
 Intent (agent skills) · Zustand · axios (one instance) · Zod · Tailwind v4 · mcoli-ui (shadcn registry on Base UI)
-· lucide-react · sonner (toasts, only through mcoli-ui `mc-sonner`) · dnd-kit (`@dnd-kit/core` + `sortable`, reorderable lists,
+· lucide-react · sonner (toasts, only through mcoli-ui `mc-sonner`) · dnd-kit (`@dnd-kit/core` + `sortable` + `utilities`, reorderable lists,
 with its keyboard sensor) · TypeScript strict · Vitest + React Testing Library + MSW · oxlint + Prettier.
 Forbidden alternatives (checked by `check:arch`): Redux, SWR, MobX, Jotai/Recoil/Valtio, styled-components/emotion, Next.js,
 react-router-dom, MUI/Chakra/antd, moment.
