@@ -97,7 +97,7 @@ describe('App (boot, no database connection)', () => {
             Object.values(path),
         );
 
-        expect(Object.keys(paths)).toHaveLength(84);
+        expect(Object.keys(paths)).toHaveLength(89);
         expect(paths['/v1/staff/form/list']).toHaveProperty('get');
         expect(paths['/v1/staff/form/open/{id}']).toHaveProperty('post');
         expect(paths['/v1/staff/workflow/list']).toHaveProperty('get');
@@ -123,6 +123,11 @@ describe('App (boot, no database connection)', () => {
         ).toHaveProperty('put');
         expect(paths['/v1/staff/discord/get/{eventId}']).toHaveProperty('get');
         expect(paths['/v1/staff/discord-layout/list']).toHaveProperty('get');
+        expect(paths['/v1/staff/email/preview']).toHaveProperty('post');
+        expect(paths['/v1/staff/email/send']).toHaveProperty('post');
+        expect(paths['/v1/staff/email/list']).toHaveProperty('get');
+        expect(paths['/v1/staff/email/resend/{id}']).toHaveProperty('post');
+        expect(paths['/v1/staff/email/resend-failed']).toHaveProperty('post');
         expect(paths['/v1/public/auth/callback']).toHaveProperty('get');
         expect(paths['/v1/staff/auth/me'].get.responses['200']).toBeDefined();
         expect(paths['/v1/staff/auth/me'].get.security).toEqual([

@@ -182,6 +182,17 @@ export class PersonDomain {
         return detail;
     }
 
+    /** The event persons of one event sitting at one of these stages. */
+    async getEventPersonsByStageIds(
+        eventId: string,
+        stageIds: string[],
+    ): Promise<IEventPersonDetail[]> {
+        return this.eventPersonRepository.findAllByEventIdAndStageIds(
+            eventId,
+            stageIds,
+        );
+    }
+
     async matchOrCreatePerson(
         input: IMatchOrCreatePersonInput,
     ): Promise<IPerson> {
