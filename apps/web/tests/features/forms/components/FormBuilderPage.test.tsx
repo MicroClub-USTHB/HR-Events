@@ -29,11 +29,13 @@ function answerForm(form: FormDetailDto) {
 
 async function renderBuilder(
   permissions: EventPermission[] = ['events.create'],
+  eventArchived = false,
 ) {
   await renderWithRouter(
     <FormBuilderPage
       eventId={eventDto.id}
       formId={draftFormDto.id}
+      eventArchived={eventArchived}
       workflows={workflows}
     />,
     { permissions },
@@ -74,6 +76,23 @@ describe('FormBuilderPage', () => {
     ).not.toBeInTheDocument()
     expect(
       screen.queryByRole('button', { name: 'Open' }),
+    ).not.toBeInTheDocument()
+    expect(screen.getByLabelText(/^Label/)).toBeDisabled()
+  })
+
+  it('is read-only when the event is archived, even with events.create', async () => {
+    answerForm(draftFormDto)
+    await renderBuilder(['events.create'], true)
+
+    expect(await screen.findByText('This event is archived')).toBeVisible()
+    expect(
+      screen.queryByRole('button', { name: 'New field' }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Settings' }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('region', { name: 'MCID webhook' }),
     ).not.toBeInTheDocument()
     expect(screen.getByLabelText(/^Label/)).toBeDisabled()
   })

@@ -1,6 +1,10 @@
 import { createFileRoute, notFound, useRouter } from '@tanstack/react-router'
 import { z } from 'zod'
-import { EventsLoadError } from '@/features/events'
+import {
+  EventsLoadError,
+  eventDetailOptions,
+  useEvent,
+} from '@/features/events'
 import {
   FormBuilderPage,
   FormBuilderSkeleton,
@@ -23,9 +27,11 @@ export const Route = createFileRoute(
     }
     void context.queryClient.prefetchQuery(workflowListOptions(params.eventId))
     try {
-      const form = await context.queryClient.ensureQueryData(
-        formDetailOptions(params.formId),
-      )
+      // The event says whether the form can still change: an archived event is read-only.
+      const [form] = await Promise.all([
+        context.queryClient.ensureQueryData(formDetailOptions(params.formId)),
+        context.queryClient.ensureQueryData(eventDetailOptions(params.eventId)),
+      ])
       // A form of another event under this event's link is not found here.
       if (form.eventId !== params.eventId) {
         throw notFound()
@@ -57,10 +63,12 @@ function FormRoute() {
   const { eventId, formId } = Route.useParams()
   // The form's workflow picker lists the event's workflows: the route composes both features.
   const workflows = useWorkflows(eventId)
+  const event = useEvent(eventId)
   return (
     <FormBuilderPage
       eventId={eventId}
       formId={formId}
+      eventArchived={event.data?.archived === true}
       workflows={workflows.data}
     />
   )

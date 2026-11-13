@@ -29,6 +29,8 @@ import { LinkWebhookDialog } from './LinkWebhookDialog'
 interface FormBuilderPageProps {
   eventId: string
   formId: string
+  /** The forms of an archived event stay readable, but the API refuses every change. */
+  eventArchived: boolean
   /** The event's workflows, from the route; undefined while they load. */
   workflows: FormWorkflowOption[] | undefined
 }
@@ -38,6 +40,7 @@ interface FormBuilderPageProps {
 export function FormBuilderPage({
   eventId,
   formId,
+  eventArchived,
   workflows,
 }: FormBuilderPageProps) {
   const form = useForm(formId)
@@ -66,7 +69,12 @@ export function FormBuilderPage({
   }
 
   return (
-    <FormBuilder eventId={eventId} form={form.data} workflows={workflows} />
+    <FormBuilder
+      eventId={eventId}
+      eventArchived={eventArchived}
+      form={form.data}
+      workflows={workflows}
+    />
   )
 }
 
@@ -105,14 +113,16 @@ type Confirm = 'open' | 'close' | 'archive'
 
 function FormBuilder({
   eventId,
+  eventArchived,
   form,
   workflows,
 }: {
   eventId: string
+  eventArchived: boolean
   form: EventFormDetail
   workflows: FormWorkflowOption[] | undefined
 }) {
-  const editable = useCan('events.create') && !form.archived
+  const editable = useCan('events.create') && !form.archived && !eventArchived
   // The first field is selected so the editor is never empty on arrival.
   const [selected, setSelected] = useState<string | undefined>(
     form.fields[0]?.id,
@@ -220,6 +230,13 @@ function FormBuilder({
         }
       />
 
+      {eventArchived && !form.archived && (
+        <McAlert
+          variant="default"
+          title="This event is archived"
+          description="Its forms stay readable but can no longer change."
+        />
+      )}
       {form.archived && (
         <McAlert
           variant="default"
