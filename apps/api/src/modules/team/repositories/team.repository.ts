@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, count, eq, isNull } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNull } from 'drizzle-orm';
 import { DatabaseService } from '@common/database/services/database.service';
 import type { IPaginationOffsetParams } from '@common/pagination/interfaces/pagination.interface';
 import { PaginationService } from '@common/pagination/services/pagination.service';
@@ -88,5 +88,15 @@ export class TeamRepository implements ITeamRepository {
             .returning();
 
         return rows[0] ?? null;
+    }
+
+    async findByIds(ids: string[]): Promise<ITeam[]> {
+        if (!ids.length) {
+            return [];
+        }
+        return this.databaseService.client
+            .select()
+            .from(teamTable)
+            .where(inArray(teamTable.id, ids));
     }
 }

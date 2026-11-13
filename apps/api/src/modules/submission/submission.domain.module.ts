@@ -8,6 +8,7 @@ import { SubmissionRepositoryModule } from '@modules/submission/submission.repos
 import { SubmissionCsvUtil } from '@modules/submission/utils/submission.csv.util';
 import { SubmissionUtil } from '@modules/submission/utils/submission.util';
 import { SubmissionValidatorUtil } from '@modules/submission/utils/submission.validator.util';
+import { TeamDomainModule } from '@modules/team/team.domain.module';
 import { WorkflowDomainModule } from '@modules/workflow/workflow.domain.module';
 
 @Module({
@@ -29,6 +30,7 @@ import { WorkflowDomainModule } from '@modules/workflow/workflow.domain.module';
         FormDomainModule,
         PersonDomainModule,
         WorkflowDomainModule,
+        TeamDomainModule,
         SecretModule,
         McidModule,
     ],
