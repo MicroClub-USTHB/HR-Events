@@ -44,6 +44,34 @@ export interface FormFieldDto {
 }
 
 /**
+ * Wire shape of a FormField exposed on the public form definition.
+ * @public
+ */
+export interface PublicFormFieldDto {
+  id: string;
+  key: string;
+  type: FormFieldType;
+  label: string;
+  helpText: string | null;
+  required: boolean;
+  options: string[] | null;
+  position: number;
+}
+
+/**
+ * Public definition of a Form served to participants while open.
+ * Carries no secrets, webhook data or workflow/event IDs (spec "Data model", S8).
+ * @public
+ */
+export interface PublicFormDto {
+  id: string;
+  name: string;
+  description: string | null;
+  slug: string;
+  fields: PublicFormFieldDto[];
+}
+
+/**
  * Wire shape of a Form (spec "Data model"): camelCase, ISO-8601 strings.
  * webhook_secret_enc is never serialized; responses carry webhookLinked only.
  * @public
@@ -58,6 +86,7 @@ export interface FormDto {
   slug: string;
   status: FormStatus;
   webhookLinked: boolean;
+  webhookGoneAt: string | null;
   archivedAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -158,4 +187,5 @@ export enum EnumFormStatusCodeError {
   workflowEventMismatch = 51412,
   slugLocked = 51413,
   webhookSyncUnavailable = 51414,
+  formClosed = 51415,
 }

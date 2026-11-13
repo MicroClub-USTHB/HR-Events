@@ -33,6 +33,9 @@ export class FormUtil {
             slug: form.slug,
             status: form.status,
             webhookLinked: Boolean(form.webhookId && form.webhookSecretEnc),
+            webhookGoneAt: form.webhookGoneAt
+                ? form.webhookGoneAt.toISOString()
+                : null,
             archivedAt: form.archivedAt ? form.archivedAt.toISOString() : null,
             createdAt: form.createdAt.toISOString(),
             updatedAt: form.updatedAt.toISOString(),

@@ -6,6 +6,8 @@ import type {
     FormDto as ContractFormDto,
     FormFieldDto as ContractFormFieldDto,
     LinkWebhookDto,
+    PublicFormDto as ContractPublicFormDto,
+    PublicFormFieldDto as ContractPublicFormFieldDto,
     ReorderFormFieldsDto,
     UpdateFormDto,
     UpdateFormFieldDto,
@@ -13,6 +15,10 @@ import type {
 import { EnumFormStatusCodeError as ContractStatusCodes } from '@hr-event/contracts';
 import type { FormDetailDto, FormDto } from '@modules/form/dtos/form.dto';
 import type { FormFieldDto } from '@modules/form/dtos/form.field.dto';
+import type {
+    PublicFormDto,
+    PublicFormFieldDto,
+} from '@modules/form/dtos/form.public.dto';
 import type { FormCreateRequestDto } from '@modules/form/dtos/request/form.create.request.dto';
 import { FormFieldCreateRequestSchema } from '@modules/form/dtos/request/form.field-create.request.dto';
 import type { FormFieldCreateRequestDto } from '@modules/form/dtos/request/form.field-create.request.dto';
@@ -36,6 +42,8 @@ describe('Form DTOs', () => {
 
         expectTypeOf<FormFieldReorderRequestDto>().toExtend<ReorderFormFieldsDto>();
         expectTypeOf<FormLinkWebhookRequestDto>().toExtend<LinkWebhookDto>();
+        expectTypeOf<PublicFormDto>().toExtend<ContractPublicFormDto>();
+        expectTypeOf<PublicFormFieldDto>().toExtend<ContractPublicFormFieldDto>();
     });
 
     it('share one status code list with the contracts', () => {

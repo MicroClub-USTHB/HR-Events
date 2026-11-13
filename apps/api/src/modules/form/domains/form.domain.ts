@@ -17,6 +17,7 @@ import { EnumFormFieldType } from '@modules/form/enums/form.field-type.enum';
 import { EnumFormPurpose } from '@modules/form/enums/form.purpose.enum';
 import { EnumFormStatus } from '@modules/form/enums/form.status.enum';
 import { FormArchivedException } from '@modules/form/exceptions/form.archived.exception';
+import { FormClosedException } from '@modules/form/exceptions/form.closed.exception';
 import { FormFieldNotFoundException } from '@modules/form/exceptions/form.field-not-found.exception';
 import { FormFieldReorderInvalidException } from '@modules/form/exceptions/form.field-reorder-invalid.exception';
 import { FormFieldTypeDisabledException } from '@modules/form/exceptions/form.field-type-disabled.exception';
@@ -41,6 +42,7 @@ import type {
     IFormWithFields,
 } from '@modules/form/interfaces/form.interface';
 import type { IFormListFilter } from '@modules/form/interfaces/form.repository.interface';
+import type { PublicFormDto } from '@modules/form/dtos/form.public.dto';
 import { FormFieldRepository } from '@modules/form/repositories/form.field.repository';
 import { FormRepository } from '@modules/form/repositories/form.repository';
 import { FormMcidSchemaUtil } from '@modules/form/utils/form.mcid-schema.util';
@@ -605,7 +607,7 @@ export class FormDomain {
             return form;
         }
 
-        if (!form.webhookId || !form.webhookSecretEnc) {
+        if (!form.webhookId || !form.webhookSecretEnc || form.webhookGoneAt) {
             throw new FormWebhookNotLinkedException();
         }
 
@@ -694,6 +696,7 @@ export class FormDomain {
         const updated = await this.formRepository.updateById(id, {
             webhookId: webhookId.trim(),
             webhookSecretEnc: encryptedSecret,
+            webhookGoneAt: null,
         });
 
         if (!updated) {
@@ -742,6 +745,7 @@ export class FormDomain {
         const updated = await this.formRepository.updateById(id, {
             webhookId: createdWebhook.id,
             webhookSecretEnc: encryptedSecret,
+            webhookGoneAt: null,
         });
 
         if (!updated) {
@@ -749,5 +753,81 @@ export class FormDomain {
         }
 
         return updated;
+    }
+
+    async markWebhookGone(id: string): Promise<IForm> {
+        const form = await this.formRepository.findOneById(id);
+        if (!form) {
+            throw new FormNotFoundException();
+        }
+
+        const updated = await this.formRepository.updateById(id, {
+            webhookGoneAt: new Date(),
+        });
+
+        if (!updated) {
+            throw new FormNotFoundException();
+        }
+
+        return updated;
+    }
+
+    /**
+     * Retrieves an open form with its fields by slug for submission intake.
+     * Throws FormNotFoundException (404) if unknown, draft or archived.
+     * Throws FormClosedException (410) if closed.
+     */
+    async getOpenFormBySlug(slug: string): Promise<IFormWithFields> {
+        const form = await this.formRepository.findOneBySlug(slug);
+        if (
+            !form ||
+            form.archivedAt !== null ||
+            form.status === EnumFormStatus.draft
+        ) {
+            throw new FormNotFoundException();
+        }
+
+        if (form.status === EnumFormStatus.closed) {
+            throw new FormClosedException();
+        }
+
+        if (form.status !== EnumFormStatus.open) {
+            throw new FormNotFoundException();
+        }
+
+        const fields = await this.formFieldRepository.findAllByFormId(form.id);
+        return {
+            ...form,
+            fields,
+        };
+    }
+
+    /**
+     * Retrieves the public form definition by its public slug.
+     * Serves definition while open; throws FormClosedException (410) when closed,
+     * or FormNotFoundException (404) if unknown, draft or archived.
+     */
+    async getPublicDefinition(slug: string): Promise<PublicFormDto> {
+        const form = await this.getOpenFormBySlug(slug);
+        const sortedFields = [...form.fields].sort(
+            (a, b) => a.position - b.position,
+        );
+
+        return {
+            id: form.id,
+            name: form.name,
+            description: form.description,
+            slug: form.slug,
+            fields: sortedFields.map(f => ({
+                id: f.id,
+                key: f.key,
+                type: f.type,
+                label: f.label,
+                helpText: f.helpText,
+                required: f.required,
+                options: f.options,
+                position: f.position,
+            })),
+        };
     }
 }
