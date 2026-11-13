@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { http, HttpResponse } from 'msw'
+import { delay, http, HttpResponse } from 'msw'
 import type { EventPermission, PersonTypeDto } from '@hr-event/contracts'
 import { describe, expect, it } from 'vitest'
 import { PersonTypesSettings } from '@/features/person-types'
@@ -52,6 +52,25 @@ async function renderSettings(
 }
 
 describe('PersonTypesSettings', () => {
+  it('announces the list loading once and hides its row skeletons', async () => {
+    server.use(
+      http.get(`${apiUrl}/v1/staff/person-type/list`, async () => {
+        await delay('infinite')
+        return HttpResponse.json({ data: [] }, { headers: corsHeaders })
+      }),
+    )
+    await renderSettings()
+
+    const announcements = screen.getAllByRole('status')
+    expect(announcements).toHaveLength(1)
+    expect(announcements[0]).toHaveTextContent('Loading the person types')
+    const skeletons = document.querySelectorAll('[data-slot="skeleton"]')
+    expect(skeletons).toHaveLength(4)
+    expect(
+      document.querySelectorAll('[data-slot="skeleton"][aria-hidden="true"]'),
+    ).toHaveLength(skeletons.length)
+  })
+
   it('starts closed, with the number of active types', async () => {
     await renderSettings(['events.create'], { open: false })
 
