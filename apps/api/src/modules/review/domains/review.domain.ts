@@ -1,4 +1,4 @@
-﻿import { Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import type { DecisionOutcome, DecisionSource } from '@hr-event/contracts';
 import { AppBaseException } from '@app/exceptions/app.base.exception';
 import { DatabaseService } from '@common/database/services/database.service';

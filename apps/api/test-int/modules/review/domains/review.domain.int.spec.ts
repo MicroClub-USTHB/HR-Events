@@ -1,4 +1,4 @@
-﻿import type { DatabaseService } from '@common/database/services/database.service';
+import type { DatabaseService } from '@common/database/services/database.service';
 import { DatabaseUtil } from '@common/database/utils/database.util';
 import { PaginationService } from '@common/pagination/services/pagination.service';
 import type { McidMemberService } from '@common/mcid/services/mcid.member.service';

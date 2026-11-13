@@ -1,4 +1,4 @@
-﻿import { EventArchivedException } from '@modules/event/exceptions/event.archived.exception';
+import { EventArchivedException } from '@modules/event/exceptions/event.archived.exception';
 import type { EventDomain } from '@modules/event/domains/event.domain';
 import { PersonDomain } from '@modules/person/domains/person.domain';
 import { PersonTypeDomain } from '@modules/person/domains/person.type.domain';

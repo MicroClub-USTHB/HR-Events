@@ -1,4 +1,4 @@
-﻿import type { IDatabaseTransactionClient } from '@common/database/interfaces/database.interface';
+import type { IDatabaseTransactionClient } from '@common/database/interfaces/database.interface';
 import type { IPaginationOffsetParams } from '@common/pagination/interfaces/pagination.interface';
 import type { IResponsePaginationReturn } from '@common/response/interfaces/response.interface';
 import type {
