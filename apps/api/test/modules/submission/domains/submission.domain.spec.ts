@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DatabaseService } from '@common/database/services/database.service';
 import { McidResponseException } from '@common/mcid/exceptions/mcid.response.exception';
 import type { McidWebhookService } from '@common/mcid/services/mcid.webhook.service';
+import { PaginationService } from '@common/pagination/services/pagination.service';
 import type { SecretService } from '@common/secret/services/secret.service';
 import {
     FormClientRefFieldKey,
@@ -28,6 +29,7 @@ import type { RegistrationOutboxRepository } from '@modules/submission/repositor
 import type { SubmissionRepository } from '@modules/submission/repositories/submission.repository';
 import { SubmissionCsvUtil } from '@modules/submission/utils/submission.csv.util';
 import { SubmissionValidatorUtil } from '@modules/submission/utils/submission.validator.util';
+import type { TeamDomain } from '@modules/team/domains/team.domain';
 import type { WorkflowDomain } from '@modules/workflow/domains/workflow.domain';
 
 const now = new Date('2026-10-01T00:00:00Z');
@@ -104,6 +106,10 @@ describe('SubmissionDomain', () => {
         tryAcquireAdvisoryLockInTx: vi.fn().mockResolvedValue(true),
         findLastErrorByFormId: vi.fn(),
         findLastPulledAtByFormId: vi.fn(),
+        findAnswersBySubmissionIds: vi.fn().mockResolvedValue([]),
+        findAnswersBySubmissionId: vi.fn().mockResolvedValue([]),
+        findHistoryByEventPersonId: vi.fn().mockResolvedValue([]),
+        findHistoryByEmail: vi.fn().mockResolvedValue([]),
     };
 
     const registrationOutboxRepository = {
@@ -127,15 +133,26 @@ describe('SubmissionDomain', () => {
         findEventPersonByEventAndPerson: vi.fn(),
         findBySubmitter: vi.fn(),
         createEventPerson: vi.fn(),
+        findEventPersonIdsByFilter: vi.fn().mockResolvedValue([]),
+        findDetailsByIds: vi.fn().mockResolvedValue(new Map()),
+        getOneDetailById: vi.fn(),
     };
 
     const workflowDomain = {
         getIntakeStage: vi.fn(),
         getOneById: vi.fn(),
+        findStagesByWorkflowIds: vi.fn().mockResolvedValue([]),
+        getStageById: vi.fn(),
+    };
+
+    const teamDomain = {
+        findByIds: vi.fn().mockResolvedValue(new Map()),
+        getOneById: vi.fn(),
     };
 
     const validatorUtil = new SubmissionValidatorUtil();
     const submissionCsvUtil = new SubmissionCsvUtil();
+    const paginationService = new PaginationService();
 
     const secretService = {
         decrypt: vi.fn(),
@@ -158,31 +175,89 @@ describe('SubmissionDomain', () => {
         formDomain as unknown as FormDomain,
         personDomain as unknown as PersonDomain,
         workflowDomain as unknown as WorkflowDomain,
+        teamDomain as unknown as TeamDomain,
         validatorUtil,
         submissionCsvUtil,
         secretService as unknown as SecretService,
         mcidWebhookService as unknown as McidWebhookService,
         databaseService as unknown as DatabaseService,
+        paginationService,
     );
 
     beforeEach(() => {
         vi.resetAllMocks();
         submissionRepository.tryAcquireAdvisoryLockInTx.mockResolvedValue(true);
+        submissionRepository.findAnswersBySubmissionIds.mockResolvedValue([]);
+        submissionRepository.findAnswersBySubmissionId.mockResolvedValue([]);
+        submissionRepository.findHistoryByEventPersonId.mockResolvedValue([]);
+        submissionRepository.findHistoryByEmail.mockResolvedValue([]);
+        personDomain.findDetailsByIds.mockResolvedValue(new Map());
+        workflowDomain.findStagesByWorkflowIds.mockResolvedValue([]);
+        teamDomain.findByIds.mockResolvedValue(new Map());
         databaseService.withTransaction.mockImplementation(async (cb: any) =>
             cb({} as any),
         );
     });
 
-    describe('legacy skeleton methods', () => {
-        it('returns the submission when it exists', async () => {
+    describe('responses dashboard (listSubmissions and getSubmissionDetail)', () => {
+        it('returns the submission detail when it exists', async () => {
             submissionRepository.findOneById.mockResolvedValue(submission);
+            formDomain.getOneById.mockResolvedValue(openForm);
+            submissionRepository.findAnswersBySubmissionId.mockResolvedValue([
+                {
+                    id: 'a-1',
+                    submissionId: submission.id,
+                    fieldKey: 'name',
+                    value: 'Ada',
+                },
+            ]);
+            personDomain.getOneDetailById.mockResolvedValue({
+                id: 'ep-1',
+                personId: 'p-1',
+                name: 'Ada Lovelace',
+                email: 'alice@example.com',
+                discordId: '123456789012345678',
+                stageId: 'stage-1',
+                teamId: 'team-1',
+            });
+            workflowDomain.getStageById.mockResolvedValue({
+                id: 'stage-1',
+                name: 'Intake',
+            });
+            teamDomain.getOneById.mockResolvedValue({
+                id: 'team-1',
+                name: 'Team Alpha',
+            });
+            submissionRepository.findHistoryByEventPersonId.mockResolvedValue([
+                submission,
+            ]);
 
             const result = await domain.getOneById(submission.id);
 
-            expect(result).toBe(submission);
-            expect(submissionRepository.findOneById).toHaveBeenCalledWith(
-                submission.id,
-            );
+            expect(result.id).toBe(submission.id);
+            expect(result.person).toEqual({
+                id: 'p-1',
+                name: 'Ada Lovelace',
+                email: 'alice@example.com',
+                discordId: '123456789012345678',
+            });
+            expect(result.eventPerson).toEqual({
+                id: 'ep-1',
+                stageId: 'stage-1',
+                stageName: 'Intake',
+                teamId: 'team-1',
+                teamName: 'Team Alpha',
+            });
+            expect(result.answers).toEqual([
+                {
+                    id: 'a-1',
+                    fieldKey: 'name',
+                    label: 'Name',
+                    type: 'short_text',
+                    value: 'Ada',
+                },
+            ]);
+            expect(result.history).toHaveLength(1);
         });
 
         it('throws when the submission is missing', async () => {
@@ -193,7 +268,8 @@ describe('SubmissionDomain', () => {
             );
         });
 
-        it('delegates list queries to the repository', async () => {
+        it('lists submissions with preview and resolved stage/team names', async () => {
+            formDomain.getOneById.mockResolvedValue(openForm);
             submissionRepository.findWithPaginationOffsetByStaff.mockResolvedValue(
                 {
                     data: [submission],
@@ -202,15 +278,83 @@ describe('SubmissionDomain', () => {
                     pageSize: 20,
                 },
             );
+            submissionRepository.findAnswersBySubmissionIds.mockResolvedValue([
+                {
+                    id: 'a-1',
+                    submissionId: submission.id,
+                    fieldKey: 'name',
+                    value: 'Ada',
+                },
+            ]);
+            personDomain.findDetailsByIds.mockResolvedValue(
+                new Map([
+                    [
+                        'ep-1',
+                        {
+                            id: 'ep-1',
+                            personId: 'p-1',
+                            name: 'Ada Lovelace',
+                            email: 'alice@example.com',
+                            discordId: '123456789012345678',
+                            workflowId: 'wf-1',
+                            stageId: 'stage-1',
+                            teamId: 'team-1',
+                        },
+                    ],
+                ]),
+            );
+            workflowDomain.findStagesByWorkflowIds.mockResolvedValue([
+                { id: 'stage-1', name: 'Intake' },
+            ]);
+            teamDomain.findByIds.mockResolvedValue(
+                new Map([['team-1', { id: 'team-1', name: 'Team Alpha' }]]),
+            );
 
-            const result = await domain.getListOffsetByStaff({
-                page: 1,
-                pageSize: 20,
-                limit: 20,
-                offset: 0,
+            const result = await domain.listSubmissions(
+                { page: 1, pageSize: 20, limit: 20, offset: 0 },
+                { page: 1, pageSize: 20, formId: 'form-1' },
+            );
+
+            expect(result.data).toHaveLength(1);
+            expect(result.data[0].preview).toEqual({ name: 'Ada' });
+            expect(result.data[0].person?.name).toBe('Ada Lovelace');
+            expect(result.data[0].eventPerson?.stageName).toBe('Intake');
+            expect(result.data[0].eventPerson?.teamName).toBe('Team Alpha');
+        });
+
+        it('resolves eventPersonIds via personDomain when stageId or teamId filter is provided', async () => {
+            formDomain.getOneById.mockResolvedValue(openForm);
+            personDomain.findEventPersonIdsByFilter.mockResolvedValue([
+                'ep-1',
+                'ep-2',
+            ]);
+            submissionRepository.findWithPaginationOffsetByStaff.mockResolvedValue(
+                {
+                    data: [],
+                    total: 0,
+                    page: 1,
+                    pageSize: 20,
+                },
+            );
+
+            const result = await domain.listSubmissions(
+                { page: 1, pageSize: 20, limit: 20, offset: 0 },
+                {
+                    page: 1,
+                    pageSize: 20,
+                    formId: 'form-1',
+                    stageId: '0b0b8b6e-8f0f-4a53-9a43-2a5f3f2d9e11',
+                },
+            );
+
+            expect(
+                personDomain.findEventPersonIdsByFilter,
+            ).toHaveBeenCalledWith({
+                eventId: openForm.eventId,
+                stageId: '0b0b8b6e-8f0f-4a53-9a43-2a5f3f2d9e11',
+                teamId: undefined,
             });
-
-            expect(result.data).toEqual([submission]);
+            expect(result.data).toEqual([]);
         });
     });
 
