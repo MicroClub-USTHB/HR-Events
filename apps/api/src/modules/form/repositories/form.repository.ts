@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { and, count, desc, eq } from 'drizzle-orm';
+import { and, count, desc, eq, isNotNull, isNull } from 'drizzle-orm';
 import { DatabaseService } from '@common/database/services/database.service';
 import type { IDatabaseTransactionClient } from '@common/database/interfaces/database.interface';
 import type { IPaginationOffsetParams } from '@common/pagination/interfaces/pagination.interface';
@@ -57,6 +57,18 @@ export class FormRepository implements IFormRepository {
             page,
             pageSize,
         });
+    }
+
+    async findFormsWithLinkedWebhooks(): Promise<IForm[]> {
+        return this.databaseService.client
+            .select()
+            .from(formTable)
+            .where(
+                and(
+                    isNotNull(formTable.webhookId),
+                    isNull(formTable.archivedAt),
+                ),
+            );
     }
 
     async findOneById(id: string): Promise<IForm | null> {

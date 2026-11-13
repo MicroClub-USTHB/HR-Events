@@ -812,6 +812,10 @@ export class FormDomain {
      * Serves definition while open; throws FormClosedException (410) when closed,
      * or FormNotFoundException (404) if unknown, draft or archived.
      */
+    async findFormsWithLinkedWebhooks(): Promise<IForm[]> {
+        return this.formRepository.findFormsWithLinkedWebhooks();
+    }
+
     async getPublicDefinition(slug: string): Promise<PublicFormDto> {
         const form = await this.getOpenFormBySlug(slug);
         const sortedFields = [...form.fields].sort(

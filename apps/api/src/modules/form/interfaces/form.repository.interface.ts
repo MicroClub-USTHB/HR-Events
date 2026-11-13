@@ -19,6 +19,7 @@ export interface IFormRepository {
         params: IPaginationOffsetParams,
         filter: IFormListFilter,
     ): Promise<IResponsePaginationReturn<IForm>>;
+    findFormsWithLinkedWebhooks(): Promise<IForm[]>;
     findOneById(id: string): Promise<IForm | null>;
     findOneBySlug(slug: string): Promise<IForm | null>;
     create(data: IFormInsert): Promise<IForm>;

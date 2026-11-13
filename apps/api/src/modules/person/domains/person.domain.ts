@@ -260,6 +260,16 @@ export class PersonDomain {
         return null;
     }
 
+    async findEventPersonByEventAndPerson(
+        eventId: string,
+        personId: string,
+    ): Promise<IEventPerson | null> {
+        return this.eventPersonRepository.findOneByEventIdAndPersonId(
+            eventId,
+            personId,
+        );
+    }
+
     async createEventPerson(
         input: ICreateEventPersonInput,
     ): Promise<IEventPerson> {
