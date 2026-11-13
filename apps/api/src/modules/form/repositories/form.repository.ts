@@ -66,6 +66,8 @@ export class FormRepository implements IFormRepository {
             .where(
                 and(
                     isNotNull(formTable.webhookId),
+                    // A gone webhook answers 410: skip it until HR relinks or syncs.
+                    isNull(formTable.webhookGoneAt),
                     isNull(formTable.archivedAt),
                 ),
             );

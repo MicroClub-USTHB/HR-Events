@@ -5,8 +5,8 @@ import { z } from 'zod';
  * @public
  */
 export const SubmissionSchema = z.object({
-    id: z.string().uuid(),
-    formId: z.string().uuid(),
+    id: z.uuid(),
+    formId: z.uuid(),
     mcidSubmissionId: z.string(),
     clientRef: z.string(),
     receivedAt: z.string(),

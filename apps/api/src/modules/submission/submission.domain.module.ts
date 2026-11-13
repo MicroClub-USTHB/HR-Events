@@ -1,5 +1,4 @@
 import { Module } from '@nestjs/common';
-import { DatabaseModule } from '@common/database/database.module';
 import { McidModule } from '@common/mcid/mcid.module';
 import { SecretModule } from '@common/secret/secret.module';
 import { FormDomainModule } from '@modules/form/form.domain.module';
@@ -30,7 +29,6 @@ import { WorkflowDomainModule } from '@modules/workflow/workflow.domain.module';
         FormDomainModule,
         PersonDomainModule,
         WorkflowDomainModule,
-        DatabaseModule,
         SecretModule,
         McidModule,
     ],

@@ -5,7 +5,7 @@ import { z } from 'zod';
  * @public
  */
 export const SubmissionPullResponseSchema = z.object({
-    formId: z.string().uuid(),
+    formId: z.uuid(),
     newSubmissions: z.number().int().nonnegative(),
     skipped: z.number().int().nonnegative(),
     unlinked: z.number().int().nonnegative(),

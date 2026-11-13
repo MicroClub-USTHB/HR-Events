@@ -5,7 +5,7 @@ import { z } from 'zod';
  * @public
  */
 export const SubmissionStatusSchema = z.object({
-    formId: z.string().uuid(),
+    formId: z.uuid(),
     waitingCount: z.number().int().nonnegative(),
     lastError: z.string().nullable(),
     webhookInactive: z.boolean(),

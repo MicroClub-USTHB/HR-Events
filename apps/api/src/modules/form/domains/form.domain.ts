@@ -808,14 +808,17 @@ export class FormDomain {
     }
 
     /**
-     * Retrieves the public form definition by its public slug.
-     * Serves definition while open; throws FormClosedException (410) when closed,
-     * or FormNotFoundException (404) if unknown, draft or archived.
+     * Forms the scheduled pull reads: webhook linked, not gone, not archived.
      */
     async findFormsWithLinkedWebhooks(): Promise<IForm[]> {
         return this.formRepository.findFormsWithLinkedWebhooks();
     }
 
+    /**
+     * Retrieves the public form definition by its public slug.
+     * Serves definition while open; throws FormClosedException (410) when closed,
+     * or FormNotFoundException (404) if unknown, draft or archived.
+     */
     async getPublicDefinition(slug: string): Promise<PublicFormDto> {
         const form = await this.getOpenFormBySlug(slug);
         const sortedFields = [...form.fields].sort(
