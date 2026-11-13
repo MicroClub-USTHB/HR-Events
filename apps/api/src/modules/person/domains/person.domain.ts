@@ -476,4 +476,20 @@ export class PersonDomain {
 
         return refreshed;
     }
+
+    async findEventPersonIdsByFilter(options: {
+        eventId: string;
+        stageId?: string;
+        teamId?: string;
+        search?: string;
+    }): Promise<string[]> {
+        return this.eventPersonRepository.findEventPersonIdsByFilter(options);
+    }
+
+    async findDetailsByIds(
+        ids: string[],
+    ): Promise<Map<string, IEventPersonDetail>> {
+        const details = await this.eventPersonRepository.findDetailsByIds(ids);
+        return new Map(details.map(d => [d.id, d]));
+    }
 }

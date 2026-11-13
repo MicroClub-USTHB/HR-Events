@@ -40,4 +40,11 @@ export interface IEventPersonRepository {
     ): Promise<IEventPerson | null>;
     countByWorkflowId(workflowId: string): Promise<number>;
     countByStageId(stageId: string): Promise<number>;
+    findEventPersonIdsByFilter(options: {
+        eventId: string;
+        stageId?: string;
+        teamId?: string;
+        search?: string;
+    }): Promise<string[]>;
+    findDetailsByIds(ids: string[]): Promise<IEventPersonDetail[]>;
 }

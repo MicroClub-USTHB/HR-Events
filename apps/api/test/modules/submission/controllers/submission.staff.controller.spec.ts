@@ -57,10 +57,15 @@ describe('SubmissionStaffController', () => {
             httpService as unknown as SubmissionHttpService,
         );
 
-        await controller.list({ page: 1, pageSize: 20 });
+        await controller.list({
+            page: 1,
+            pageSize: 20,
+            formId: '0b0b8b6e-8f0f-4a53-9a43-2a5f3f2d9e11',
+        });
         expect(httpService.getListOffsetByStaff).toHaveBeenCalledWith({
             page: 1,
             pageSize: 20,
+            formId: '0b0b8b6e-8f0f-4a53-9a43-2a5f3f2d9e11',
         });
 
         await controller.get({ id: '0b0b8b6e-8f0f-4a53-9a43-2a5f3f2d9e11' });

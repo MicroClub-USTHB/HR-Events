@@ -5,6 +5,7 @@ import { DatabaseService } from '@common/database/services/database.service';
 import { McidResponseException } from '@common/mcid/exceptions/mcid.response.exception';
 import { McidWebhookService } from '@common/mcid/services/mcid.webhook.service';
 import type { IPaginationOffsetParams } from '@common/pagination/interfaces/pagination.interface';
+import { PaginationService } from '@common/pagination/services/pagination.service';
 import type { IResponsePaginationReturn } from '@common/response/interfaces/response.interface';
 import { SecretService } from '@common/secret/services/secret.service';
 import {
@@ -19,6 +20,7 @@ import { PersonDomain } from '@modules/person/domains/person.domain';
 import { PersonMemberRequiredException } from '@modules/person/exceptions/person.member-required.exception';
 import { OutboxWebhookWaitMs } from '@modules/submission/constants/submission.constant';
 import type { SubmissionCreateRequestDto } from '@modules/submission/dtos/request/submission.create.request.dto';
+import type { SubmissionStaffListRequestDto } from '@modules/submission/dtos/request/submission.staff-list.request.dto';
 import type { SubmissionStatusDto } from '@modules/submission/dtos/submission.status.dto';
 import type { SubmitAnswersResponseDto } from '@modules/submission/dtos/submission.submit-response.dto';
 import { SubmissionFormNotLinkedException } from '@modules/submission/exceptions/submission.form-not-linked.exception';
@@ -29,6 +31,10 @@ import { SubmissionValidationException } from '@modules/submission/exceptions/su
 import type {
     IAnswerInsert,
     ISubmission,
+    ISubmissionDetailAnswerResult,
+    ISubmissionDetailResult,
+    ISubmissionHistoryItemResult,
+    ISubmissionListItemResult,
     ISubmissionPullResult,
 } from '@modules/submission/interfaces/submission.interface';
 import type { IRegistrationOutbox } from '@modules/submission/interfaces/submission.registration-outbox.interface';
@@ -36,6 +42,7 @@ import { RegistrationOutboxRepository } from '@modules/submission/repositories/s
 import { SubmissionRepository } from '@modules/submission/repositories/submission.repository';
 import { SubmissionCsvUtil } from '@modules/submission/utils/submission.csv.util';
 import { SubmissionValidatorUtil } from '@modules/submission/utils/submission.validator.util';
+import { TeamDomain } from '@modules/team/domains/team.domain';
 import { WorkflowDomain } from '@modules/workflow/domains/workflow.domain';
 
 @Injectable()
@@ -49,11 +56,13 @@ export class SubmissionDomain {
         private readonly formDomain: FormDomain,
         private readonly personDomain: PersonDomain,
         private readonly workflowDomain: WorkflowDomain,
+        private readonly teamDomain: TeamDomain,
         private readonly submissionValidatorUtil: SubmissionValidatorUtil,
         private readonly submissionCsvUtil: SubmissionCsvUtil,
         private readonly secretService: SecretService,
         private readonly mcidWebhookService: McidWebhookService,
         private readonly databaseService: DatabaseService,
+        private readonly paginationService: PaginationService,
     ) {}
 
     private extractString(value: unknown): string | null {
@@ -225,21 +234,245 @@ export class SubmissionDomain {
         return { wasUnlinked };
     }
 
-    async getListOffsetByStaff(
+    async listSubmissions(
         params: IPaginationOffsetParams,
-    ): Promise<IResponsePaginationReturn<ISubmission>> {
-        return this.submissionRepository.findWithPaginationOffsetByStaff(
+        query: SubmissionStaffListRequestDto,
+    ): Promise<IResponsePaginationReturn<ISubmissionListItemResult>> {
+        const form = await this.formDomain.getOneById(query.formId);
+
+        // ponytail: stage/team/name filters resolve to an IN list of event person ids,
+        // fine at club scale; move to a person-domain subquery if events reach tens of thousands.
+        let eventPersonIds: string[] | undefined;
+        if (query.stageId || query.teamId) {
+            eventPersonIds = await this.personDomain.findEventPersonIdsByFilter(
+                {
+                    eventId: form.eventId,
+                    stageId: query.stageId,
+                    teamId: query.teamId,
+                },
+            );
+        }
+
+        const searchEventPersonIds = query.search
+            ? await this.personDomain.findEventPersonIdsByFilter({
+                  eventId: form.eventId,
+                  search: query.search,
+              })
+            : undefined;
+
+        const paginated =
+            await this.submissionRepository.findWithPaginationOffsetByStaff(
+                params,
+                {
+                    formId: query.formId,
+                    isCurrent: query.current,
+                    linked: query.linked,
+                    dateFrom: query.dateFrom,
+                    dateTo: query.dateTo,
+                    search: query.search,
+                    searchEventPersonIds,
+                    eventPersonIds,
+                },
+            );
+
+        if (paginated.data.length === 0) {
+            return this.paginationService.toResponse(
+                [],
+                paginated.total,
+                params,
+            );
+        }
+
+        const submissionIds = paginated.data.map(s => s.id);
+        const answers =
+            await this.submissionRepository.findAnswersBySubmissionIds(
+                submissionIds,
+            );
+        const previewMap = new Map<string, Record<string, unknown>>();
+        for (const answer of answers) {
+            let row = previewMap.get(answer.submissionId);
+            if (!row) {
+                row = {};
+                previewMap.set(answer.submissionId, row);
+            }
+            row[answer.fieldKey] = answer.value;
+        }
+
+        const eventPersonIdsOnPage = paginated.data
+            .map(s => s.eventPersonId)
+            .filter((id): id is string => Boolean(id));
+
+        const eventPersonMap =
+            await this.personDomain.findDetailsByIds(eventPersonIdsOnPage);
+
+        const workflowIds = [
+            ...new Set([...eventPersonMap.values()].map(ep => ep.workflowId)),
+        ];
+        const stages =
+            await this.workflowDomain.findStagesByWorkflowIds(workflowIds);
+        const stageMap = new Map(stages.map(s => [s.id, s.name]));
+
+        const teamIds = [
+            ...new Set(
+                [...eventPersonMap.values()]
+                    .map(ep => ep.teamId)
+                    .filter((tid): tid is string => Boolean(tid)),
+            ),
+        ];
+        const teamMap = await this.teamDomain.findByIds(teamIds);
+
+        const items: ISubmissionListItemResult[] = paginated.data.map(
+            submission => {
+                const ep = submission.eventPersonId
+                    ? eventPersonMap.get(submission.eventPersonId)
+                    : null;
+                const person = ep
+                    ? {
+                          id: ep.personId,
+                          name: ep.name,
+                          email: ep.email,
+                          discordId: ep.discordId,
+                      }
+                    : null;
+                const eventPerson = ep
+                    ? {
+                          id: ep.id,
+                          stageName: stageMap.get(ep.stageId) ?? null,
+                          teamName: ep.teamId
+                              ? (teamMap.get(ep.teamId)?.name ?? null)
+                              : null,
+                      }
+                    : null;
+
+                return {
+                    id: submission.id,
+                    formId: submission.formId,
+                    receivedAt: submission.receivedAt,
+                    isCurrent: submission.isCurrent,
+                    submitterEmail: submission.submitterEmail,
+                    submitterDiscordId: submission.submitterDiscordId,
+                    unlinkedReason: submission.unlinkedReason,
+                    person,
+                    eventPerson,
+                    preview: previewMap.get(submission.id) ?? {},
+                    createdAt: submission.createdAt,
+                    updatedAt: submission.updatedAt,
+                };
+            },
+        );
+
+        return this.paginationService.toResponse(
+            items,
+            paginated.total,
             params,
         );
     }
 
-    async getOneById(id: string): Promise<ISubmission> {
+    async getSubmissionDetail(id: string): Promise<ISubmissionDetailResult> {
         const submission = await this.submissionRepository.findOneById(id);
         if (!submission) {
             throw new SubmissionNotFoundException();
         }
 
-        return submission;
+        const form = await this.formDomain.getOneById(submission.formId);
+        const fieldMap = new Map(form.fields.map(f => [f.key, f]));
+
+        const answers =
+            await this.submissionRepository.findAnswersBySubmissionId(
+                submission.id,
+            );
+        const mappedAnswers: ISubmissionDetailAnswerResult[] = answers.map(
+            a => {
+                const field = fieldMap.get(a.fieldKey);
+                return {
+                    id: a.id,
+                    fieldKey: a.fieldKey,
+                    label: field?.label ?? a.fieldKey,
+                    type: field?.type ?? 'short_text',
+                    value: a.value,
+                };
+            },
+        );
+
+        let person: {
+            id: string;
+            name: string;
+            email: string;
+            discordId: string | null;
+        } | null = null;
+        let eventPerson: {
+            id: string;
+            stageId: string | null;
+            stageName: string | null;
+            teamId: string | null;
+            teamName: string | null;
+        } | null = null;
+
+        if (submission.eventPersonId) {
+            const ep = await this.personDomain.getOneDetailById(
+                submission.eventPersonId,
+            );
+            person = {
+                id: ep.personId,
+                name: ep.name,
+                email: ep.email,
+                discordId: ep.discordId,
+            };
+            const stage = await this.workflowDomain.getStageById(ep.stageId);
+            const team = ep.teamId
+                ? await this.teamDomain.getOneById(ep.teamId)
+                : null;
+            eventPerson = {
+                id: ep.id,
+                stageId: ep.stageId,
+                stageName: stage?.name ?? null,
+                teamId: ep.teamId,
+                teamName: team?.name ?? null,
+            };
+        }
+
+        let historySubs: ISubmission[];
+        if (submission.eventPersonId) {
+            historySubs =
+                await this.submissionRepository.findHistoryByEventPersonId(
+                    submission.formId,
+                    submission.eventPersonId,
+                );
+        } else if (submission.submitterEmail) {
+            historySubs = await this.submissionRepository.findHistoryByEmail(
+                submission.formId,
+                submission.submitterEmail,
+            );
+        } else {
+            historySubs = [submission];
+        }
+
+        const history: ISubmissionHistoryItemResult[] = historySubs.map(h => ({
+            id: h.id,
+            receivedAt: h.receivedAt,
+            isCurrent: h.isCurrent,
+            mcidSubmissionId: h.mcidSubmissionId,
+        }));
+
+        return {
+            id: submission.id,
+            formId: submission.formId,
+            mcidSubmissionId: submission.mcidSubmissionId,
+            clientRef: submission.clientRef,
+            receivedAt: submission.receivedAt,
+            ingestedAt: submission.ingestedAt,
+            submitterEmail: submission.submitterEmail,
+            submitterDiscordId: submission.submitterDiscordId,
+            eventPersonId: submission.eventPersonId,
+            isCurrent: submission.isCurrent,
+            unlinkedReason: submission.unlinkedReason,
+            person,
+            eventPerson,
+            answers: mappedAnswers,
+            history,
+            createdAt: submission.createdAt,
+            updatedAt: submission.updatedAt,
+        };
     }
 
     async create(dto: SubmissionCreateRequestDto): Promise<ISubmission> {

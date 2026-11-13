@@ -15,7 +15,9 @@ import type {
     SubmissionSubmitBodyDto,
     SubmissionSubmitParamDto,
 } from '@modules/submission/dtos/request/submission.submit.request.dto';
+import type { SubmissionDetailDto } from '@modules/submission/dtos/submission.detail.dto';
 import type { SubmissionDto } from '@modules/submission/dtos/submission.dto';
+import type { SubmissionListItemDto } from '@modules/submission/dtos/submission.list-item.dto';
 import type { SubmissionPullResponseDto } from '@modules/submission/dtos/submission.pull-response.dto';
 import type { SubmissionStatusDto } from '@modules/submission/dtos/submission.status.dto';
 import type { SubmitAnswersResponseDto } from '@modules/submission/dtos/submission.submit-response.dto';
@@ -31,12 +33,14 @@ export class SubmissionHttpService {
 
     async getListOffsetByStaff(
         query: SubmissionStaffListRequestDto,
-    ): Promise<IResponsePaginationReturn<SubmissionDto>> {
+    ): Promise<IResponsePaginationReturn<SubmissionListItemDto>> {
         const params = this.paginationService.offset(query);
-        const { data, ...others } =
-            await this.submissionDomain.getListOffsetByStaff(params);
-        const items = data.map(submission =>
-            this.submissionUtil.mapDto(submission),
+        const { data, ...others } = await this.submissionDomain.listSubmissions(
+            params,
+            query,
+        );
+        const items = data.map(item =>
+            this.submissionUtil.mapListItemDto(item),
         );
 
         return { data: items, ...others };
@@ -44,9 +48,9 @@ export class SubmissionHttpService {
 
     async getOneById({
         id,
-    }: SubmissionGetRequestDto): Promise<IResponseReturn<SubmissionDto>> {
-        const submission = await this.submissionDomain.getOneById(id);
-        const data = this.submissionUtil.mapDto(submission);
+    }: SubmissionGetRequestDto): Promise<IResponseReturn<SubmissionDetailDto>> {
+        const detail = await this.submissionDomain.getSubmissionDetail(id);
+        const data = this.submissionUtil.mapDetailDto(detail);
 
         return { data };
     }

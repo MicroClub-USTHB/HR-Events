@@ -173,15 +173,22 @@
     {
       "idx": 24,
       "version": "7",
-      "when": 1794594570442,
-      "tag": "0024_drop-reviews-placeholder",
+      "when": 1794598288977,
+      "tag": "0024_submission-dashboard-indexes",
       "breakpoints": true
     },
     {
       "idx": 25,
       "version": "7",
-      "when": 1794594585217,
-      "tag": "0025_review-decisions",
+      "when": 1794605875569,
+      "tag": "0025_drop-reviews-placeholder",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1794605876158,
+      "tag": "0026_review-decisions",
       "breakpoints": true
     }
   ]

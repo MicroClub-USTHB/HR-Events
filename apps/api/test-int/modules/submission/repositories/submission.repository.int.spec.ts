@@ -284,4 +284,378 @@ describe('SubmissionRepository (Integration)', () => {
             ).rejects.toThrow();
         });
     });
+
+    it('findWithPaginationOffsetByStaff filters by formId, isCurrent, linked, dates, and eventPersonIds', async () => {
+        await withIsolatedDatabase(async database => {
+            const paginationService = new PaginationService();
+            const repository = new SubmissionRepository(
+                database as unknown as DatabaseService,
+                paginationService,
+            );
+
+            const formA = randomUUID();
+            const formB = randomUUID();
+            const ep1 = randomUUID();
+            const ep2 = randomUUID();
+
+            const sub1 = await repository.create({
+                formId: formA,
+                mcidSubmissionId: `mcid-${randomUUID()}`,
+                clientRef: `ref-${randomUUID()}`,
+                receivedAt: new Date('2026-10-10T10:00:00Z'),
+                eventPersonId: ep1,
+                isCurrent: true,
+            });
+
+            const sub2 = await repository.create({
+                formId: formA,
+                mcidSubmissionId: `mcid-${randomUUID()}`,
+                clientRef: `ref-${randomUUID()}`,
+                receivedAt: new Date('2026-10-09T10:00:00Z'),
+                eventPersonId: ep1,
+                isCurrent: false,
+            });
+
+            const sub3 = await repository.create({
+                formId: formA,
+                mcidSubmissionId: `mcid-${randomUUID()}`,
+                clientRef: `ref-${randomUUID()}`,
+                receivedAt: new Date('2026-10-11T10:00:00Z'),
+                eventPersonId: null,
+                isCurrent: true,
+                unlinkedReason: 'non_member',
+            });
+
+            const sub4 = await repository.create({
+                formId: formA,
+                mcidSubmissionId: `mcid-${randomUUID()}`,
+                clientRef: `ref-${randomUUID()}`,
+                receivedAt: new Date('2026-10-12T10:00:00Z'),
+                eventPersonId: ep2,
+                isCurrent: true,
+            });
+
+            // Submission on form B
+            await repository.create({
+                formId: formB,
+                mcidSubmissionId: `mcid-${randomUUID()}`,
+                clientRef: `ref-${randomUUID()}`,
+                receivedAt: new Date('2026-10-10T10:00:00Z'),
+                eventPersonId: ep1,
+                isCurrent: true,
+            });
+
+            const baseParams = { page: 1, pageSize: 20, limit: 20, offset: 0 };
+
+            // Filter by formId
+            const formAResult =
+                await repository.findWithPaginationOffsetByStaff(baseParams, {
+                    formId: formA,
+                });
+            expect(formAResult.total).toBe(4);
+            expect(formAResult.data.map(s => s.id)).toEqual([
+                sub4.id,
+                sub3.id,
+                sub1.id,
+                sub2.id,
+            ]);
+
+            // Filter isCurrent
+            const currentResult =
+                await repository.findWithPaginationOffsetByStaff(baseParams, {
+                    formId: formA,
+                    isCurrent: true,
+                });
+            expect(currentResult.total).toBe(3);
+            expect(currentResult.data.map(s => s.id)).toEqual([
+                sub4.id,
+                sub3.id,
+                sub1.id,
+            ]);
+
+            // Filter linked: true
+            const linkedResult =
+                await repository.findWithPaginationOffsetByStaff(baseParams, {
+                    formId: formA,
+                    linked: true,
+                });
+            expect(linkedResult.total).toBe(3);
+            expect(linkedResult.data.map(s => s.id)).toEqual([
+                sub4.id,
+                sub1.id,
+                sub2.id,
+            ]);
+
+            // Filter linked: false
+            const unlinkedResult =
+                await repository.findWithPaginationOffsetByStaff(baseParams, {
+                    formId: formA,
+                    linked: false,
+                });
+            expect(unlinkedResult.total).toBe(1);
+            expect(unlinkedResult.data[0].id).toBe(sub3.id);
+
+            // Filter dateFrom / dateTo
+            const dateResult =
+                await repository.findWithPaginationOffsetByStaff(baseParams, {
+                    formId: formA,
+                    dateFrom: new Date('2026-10-11T00:00:00Z'),
+                    dateTo: new Date('2026-10-13T00:00:00Z'),
+                });
+            expect(dateResult.total).toBe(2);
+            expect(dateResult.data.map(s => s.id)).toEqual([sub4.id, sub3.id]);
+
+            // Filter eventPersonIds
+            const epResult =
+                await repository.findWithPaginationOffsetByStaff(baseParams, {
+                    formId: formA,
+                    eventPersonIds: [ep2],
+                });
+            expect(epResult.total).toBe(1);
+            expect(epResult.data[0].id).toBe(sub4.id);
+
+            // Empty eventPersonIds array returns 0
+            const emptyEpResult =
+                await repository.findWithPaginationOffsetByStaff(baseParams, {
+                    formId: formA,
+                    eventPersonIds: [],
+                });
+            expect(emptyEpResult.total).toBe(0);
+            expect(emptyEpResult.data).toHaveLength(0);
+        });
+    });
+
+    it('findWithPaginationOffsetByStaff searches submitterEmail, submitterDiscordId, and answers JSON', async () => {
+        await withIsolatedDatabase(async database => {
+            const paginationService = new PaginationService();
+            const repository = new SubmissionRepository(
+                database as unknown as DatabaseService,
+                paginationService,
+            );
+
+            const formId = randomUUID();
+
+            const sub1 = await repository.create({
+                formId,
+                mcidSubmissionId: `mcid-${randomUUID()}`,
+                clientRef: `ref-${randomUUID()}`,
+                receivedAt: new Date('2026-10-10T10:00:00Z'),
+                submitterEmail: 'alice@example.com',
+                submitterDiscordId: '111111111111111111',
+                isCurrent: true,
+            });
+            await database.withTransaction(tx =>
+                repository.createAnswersInTx(tx, [
+                    {
+                        submissionId: sub1.id,
+                        fieldKey: 'motivation',
+                        value: 'I love robotics',
+                    },
+                ]),
+            );
+
+            const sub2 = await repository.create({
+                formId,
+                mcidSubmissionId: `mcid-${randomUUID()}`,
+                clientRef: `ref-${randomUUID()}`,
+                receivedAt: new Date('2026-10-11T10:00:00Z'),
+                submitterEmail: 'bob@domain.org',
+                submitterDiscordId: '222222222222222222',
+                isCurrent: true,
+            });
+            await database.withTransaction(tx =>
+                repository.createAnswersInTx(tx, [
+                    {
+                        submissionId: sub2.id,
+                        fieldKey: 'name',
+                        value: 'Robert King',
+                    },
+                ]),
+            );
+
+            const sub3 = await repository.create({
+                formId,
+                mcidSubmissionId: `mcid-${randomUUID()}`,
+                clientRef: `ref-${randomUUID()}`,
+                receivedAt: new Date('2026-10-12T10:00:00Z'),
+                submitterEmail: 'charlie@web.io',
+                submitterDiscordId: '333333333333333333',
+                isCurrent: true,
+            });
+            await database.withTransaction(tx =>
+                repository.createAnswersInTx(tx, [
+                    {
+                        submissionId: sub3.id,
+                        fieldKey: 'skills',
+                        value: ['python', 'electronics'],
+                    },
+                ]),
+            );
+
+            const baseParams = { page: 1, pageSize: 20, limit: 20, offset: 0 };
+
+            // Search by email
+            const emailSearch =
+                await repository.findWithPaginationOffsetByStaff(baseParams, {
+                    formId,
+                    search: 'alice',
+                });
+            expect(emailSearch.total).toBe(1);
+            expect(emailSearch.data[0].id).toBe(sub1.id);
+
+            // Search by discord ID
+            const discordSearch =
+                await repository.findWithPaginationOffsetByStaff(baseParams, {
+                    formId,
+                    search: '222222',
+                });
+            expect(discordSearch.total).toBe(1);
+            expect(discordSearch.data[0].id).toBe(sub2.id);
+
+            // Search in answers string
+            const answerSearch =
+                await repository.findWithPaginationOffsetByStaff(baseParams, {
+                    formId,
+                    search: 'robotics',
+                });
+            expect(answerSearch.total).toBe(1);
+            expect(answerSearch.data[0].id).toBe(sub1.id);
+
+            // Search in answers JSON array
+            const arraySearch =
+                await repository.findWithPaginationOffsetByStaff(baseParams, {
+                    formId,
+                    search: 'electronics',
+                });
+            expect(arraySearch.total).toBe(1);
+            expect(arraySearch.data[0].id).toBe(sub3.id);
+
+            // Search no match
+            const noMatchSearch =
+                await repository.findWithPaginationOffsetByStaff(baseParams, {
+                    formId,
+                    search: 'nomatch',
+                });
+            expect(noMatchSearch.total).toBe(0);
+
+            // LIKE wildcards in the term match literally
+            const wildcardSearch =
+                await repository.findWithPaginationOffsetByStaff(baseParams, {
+                    formId,
+                    search: '%',
+                });
+            expect(wildcardSearch.total).toBe(0);
+
+            // Event persons matched by name (resolved by the person domain)
+            const eventPersonId = randomUUID();
+            const linked = await repository.create({
+                formId,
+                mcidSubmissionId: `mcid-${randomUUID()}`,
+                clientRef: `ref-${randomUUID()}`,
+                receivedAt: new Date('2026-10-13T10:00:00Z'),
+                submitterEmail: 'dana@web.io',
+                eventPersonId,
+                isCurrent: true,
+            });
+            const nameSearch =
+                await repository.findWithPaginationOffsetByStaff(baseParams, {
+                    formId,
+                    search: 'Dana Smith',
+                    searchEventPersonIds: [eventPersonId],
+                });
+            expect(nameSearch.total).toBe(1);
+            expect(nameSearch.data[0].id).toBe(linked.id);
+        });
+    });
+
+    it('findAnswersBySubmissionIds, findAnswersBySubmissionId, and findHistory work as expected', async () => {
+        await withIsolatedDatabase(async database => {
+            const paginationService = new PaginationService();
+            const repository = new SubmissionRepository(
+                database as unknown as DatabaseService,
+                paginationService,
+            );
+
+            const formId = randomUUID();
+            const ep1 = randomUUID();
+
+            const sub1 = await repository.create({
+                formId,
+                mcidSubmissionId: `mcid-${randomUUID()}`,
+                clientRef: `ref-${randomUUID()}`,
+                receivedAt: new Date('2026-10-01T10:00:00Z'),
+                eventPersonId: ep1,
+                submitterEmail: 'dan@test.com',
+                isCurrent: false,
+            });
+            await database.withTransaction(tx =>
+                repository.createAnswersInTx(tx, [
+                    {
+                        submissionId: sub1.id,
+                        fieldKey: 'name',
+                        value: 'Dan Old',
+                    },
+                ]),
+            );
+
+            const sub2 = await repository.create({
+                formId,
+                mcidSubmissionId: `mcid-${randomUUID()}`,
+                clientRef: `ref-${randomUUID()}`,
+                receivedAt: new Date('2026-10-02T10:00:00Z'),
+                eventPersonId: ep1,
+                submitterEmail: 'dan@test.com',
+                isCurrent: true,
+            });
+            await database.withTransaction(tx =>
+                repository.createAnswersInTx(tx, [
+                    {
+                        submissionId: sub2.id,
+                        fieldKey: 'name',
+                        value: 'Dan Current',
+                    },
+                    {
+                        submissionId: sub2.id,
+                        fieldKey: 'age',
+                        value: 25,
+                    },
+                ]),
+            );
+
+            // Batch answers by IDs
+            const batchAnswers = await repository.findAnswersBySubmissionIds([
+                sub1.id,
+                sub2.id,
+            ]);
+            expect(batchAnswers).toHaveLength(3);
+
+            // Single submission answers
+            const sub2Answers = await repository.findAnswersBySubmissionId(
+                sub2.id,
+            );
+            expect(sub2Answers).toHaveLength(2);
+            expect(sub2Answers.map(a => a.fieldKey).sort()).toEqual([
+                'age',
+                'name',
+            ]);
+
+            // History by eventPersonId
+            const epHistory = await repository.findHistoryByEventPersonId(
+                formId,
+                ep1,
+            );
+            expect(epHistory).toHaveLength(2);
+            expect(epHistory[0].id).toBe(sub2.id); // newer first
+            expect(epHistory[1].id).toBe(sub1.id);
+
+            // History by email
+            const emailHistory = await repository.findHistoryByEmail(
+                formId,
+                'dan@test.com',
+            );
+            expect(emailHistory).toHaveLength(2);
+            expect(emailHistory[0].id).toBe(sub2.id);
+            expect(emailHistory[1].id).toBe(sub1.id);
+        });
+    });
 });

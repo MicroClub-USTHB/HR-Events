@@ -7,13 +7,22 @@ import type {
     IIngestCursor,
     ISubmission,
     ISubmissionInsert,
+    ISubmissionListFilters,
 } from '@modules/submission/interfaces/submission.interface';
 
 export interface ISubmissionRepository {
     findWithPaginationOffsetByStaff(
         params: IPaginationOffsetParams,
+        filters: ISubmissionListFilters,
     ): Promise<IResponsePaginationReturn<ISubmission>>;
     findOneById(id: string): Promise<ISubmission | null>;
+    findAnswersBySubmissionIds(submissionIds: string[]): Promise<IAnswer[]>;
+    findAnswersBySubmissionId(submissionId: string): Promise<IAnswer[]>;
+    findHistoryByEventPersonId(
+        formId: string,
+        eventPersonId: string,
+    ): Promise<ISubmission[]>;
+    findHistoryByEmail(formId: string, email: string): Promise<ISubmission[]>;
     findOneByMcidSubmissionIdInTx(
         tx: IDatabaseTransactionClient,
         mcidSubmissionId: string,

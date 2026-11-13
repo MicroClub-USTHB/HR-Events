@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, count, eq, ilike, or, sql } from 'drizzle-orm';
+import { and, asc, count, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 import { DatabaseService } from '@common/database/services/database.service';
 import type { IDatabaseTransactionClient } from '@common/database/interfaces/database.interface';
 import type { IPaginationOffsetParams } from '@common/pagination/interfaces/pagination.interface';
@@ -235,5 +235,61 @@ export class EventPersonRepository implements IEventPersonRepository {
             .where(eq(eventPersonTable.stageId, stageId));
 
         return rows[0]?.total ?? 0;
+    }
+
+    async findEventPersonIdsByFilter({
+        eventId,
+        stageId,
+        teamId,
+        search,
+    }: {
+        eventId: string;
+        stageId?: string;
+        teamId?: string;
+        search?: string;
+    }): Promise<string[]> {
+        const filters = [eq(eventPersonTable.eventId, eventId)];
+        if (stageId) {
+            filters.push(eq(eventPersonTable.stageId, stageId));
+        }
+        if (teamId) {
+            filters.push(eq(eventPersonTable.teamId, teamId));
+        }
+        if (search) {
+            const pattern = this.personSearchUtil.containsPattern(search);
+            const searchFilter = or(
+                ilike(personTable.name, pattern),
+                ilike(personTable.email, pattern),
+            );
+            if (searchFilter) {
+                filters.push(searchFilter);
+            }
+        }
+        const rows = await this.databaseService.client
+            .select({ id: eventPersonTable.id })
+            .from(eventPersonTable)
+            .innerJoin(
+                personTable,
+                eq(eventPersonTable.personId, personTable.id),
+            )
+            .where(and(...filters));
+
+        return rows.map(r => r.id);
+    }
+
+    async findDetailsByIds(ids: string[]): Promise<IEventPersonDetail[]> {
+        if (!ids.length) {
+            return [];
+        }
+        const rows = await this.databaseService.client
+            .select(this.detailColumns())
+            .from(eventPersonTable)
+            .innerJoin(
+                personTable,
+                eq(eventPersonTable.personId, personTable.id),
+            )
+            .where(inArray(eventPersonTable.id, ids));
+
+        return rows;
     }
 }

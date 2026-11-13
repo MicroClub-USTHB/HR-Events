@@ -1,14 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { PaginationService } from '@common/pagination/services/pagination.service';
 import type { SubmissionDomain } from '@modules/submission/domains/submission.domain';
-import type { ISubmission } from '@modules/submission/interfaces/submission.interface';
 import { SubmissionHttpService } from '@modules/submission/services/submission.http.service';
 import { SubmissionUtil } from '@modules/submission/utils/submission.util';
 
 describe('SubmissionHttpService', () => {
     const submissionDomain = {
-        getListOffsetByStaff: vi.fn(),
-        getOneById: vi.fn(),
+        listSubmissions: vi.fn(),
+        getSubmissionDetail: vi.fn(),
         create: vi.fn(),
         submitAnswers: vi.fn(),
         getStatusByFormId: vi.fn(),
@@ -37,31 +36,40 @@ describe('SubmissionHttpService', () => {
     );
 
     const now = new Date();
-    const fakeSubmission: ISubmission = {
+    const fakeListItem = {
         id: '0b0b8b6e-8f0f-4a53-9a43-2a5f3f2d9e11',
         formId: '1b0b8b6e-8f0f-4a53-9a43-2a5f3f2d9e11',
-        mcidSubmissionId: 'mcid-123',
-        clientRef: 'ref-456',
         receivedAt: now,
-        ingestedAt: now,
+        isCurrent: true,
         submitterEmail: 'user@example.com',
         submitterDiscordId: '123456789012345678',
-        eventPersonId: '2b0b8b6e-8f0f-4a53-9a43-2a5f3f2d9e11',
-        isCurrent: true,
         unlinkedReason: null,
+        person: {
+            id: 'p-1',
+            name: 'User',
+            email: 'user@example.com',
+            discordId: '123456789012345678',
+        },
+        eventPerson: {
+            id: 'ep-1',
+            stageName: 'Screening',
+            teamName: null,
+        },
+        preview: { name: 'User' },
         createdAt: now,
         updatedAt: now,
     };
 
     it('maps the domain page to response DTOs and keeps the page metadata', async () => {
-        submissionDomain.getListOffsetByStaff.mockResolvedValue({
-            data: [fakeSubmission],
+        submissionDomain.listSubmissions.mockResolvedValue({
+            data: [fakeListItem],
             total: 1,
             page: 1,
             pageSize: 20,
         });
 
         const result = await service.getListOffsetByStaff({
+            formId: '1b0b8b6e-8f0f-4a53-9a43-2a5f3f2d9e11',
             page: 1,
             pageSize: 20,
         });
@@ -69,17 +77,16 @@ describe('SubmissionHttpService', () => {
         expect(result).toEqual({
             data: [
                 {
-                    id: fakeSubmission.id,
-                    formId: fakeSubmission.formId,
-                    mcidSubmissionId: fakeSubmission.mcidSubmissionId,
-                    clientRef: fakeSubmission.clientRef,
+                    id: fakeListItem.id,
+                    formId: fakeListItem.formId,
                     receivedAt: now.toISOString(),
-                    ingestedAt: now.toISOString(),
+                    isCurrent: true,
                     submitterEmail: 'user@example.com',
                     submitterDiscordId: '123456789012345678',
-                    eventPersonId: '2b0b8b6e-8f0f-4a53-9a43-2a5f3f2d9e11',
-                    isCurrent: true,
                     unlinkedReason: null,
+                    person: fakeListItem.person,
+                    eventPerson: fakeListItem.eventPerson,
+                    preview: fakeListItem.preview,
                     createdAt: now.toISOString(),
                     updatedAt: now.toISOString(),
                 },
@@ -88,6 +95,64 @@ describe('SubmissionHttpService', () => {
             page: 1,
             pageSize: 20,
         });
+    });
+
+    it('delegates getOneById to getSubmissionDetail and maps to DTO', async () => {
+        const fakeDetail = {
+            id: 'sub-1',
+            formId: 'form-1',
+            mcidSubmissionId: 'mcid-1',
+            clientRef: 'ref-1',
+            receivedAt: now,
+            ingestedAt: now,
+            submitterEmail: 'sara@example.com',
+            submitterDiscordId: null,
+            eventPersonId: 'ep-1',
+            isCurrent: true,
+            unlinkedReason: null,
+            person: {
+                id: 'p-1',
+                name: 'Sara B.',
+                email: 'sara@example.com',
+                discordId: null,
+            },
+            eventPerson: {
+                id: 'ep-1',
+                stageId: 'st-1',
+                stageName: 'Screening',
+                teamId: null,
+                teamName: null,
+            },
+            answers: [
+                {
+                    id: 'ans-1',
+                    fieldKey: 'name',
+                    label: 'Full Name',
+                    type: 'short_text',
+                    value: 'Sara B.',
+                },
+            ],
+            history: [
+                {
+                    id: 'sub-1',
+                    receivedAt: now,
+                    isCurrent: true,
+                    mcidSubmissionId: 'mcid-1',
+                },
+            ],
+            createdAt: now,
+            updatedAt: now,
+        };
+        submissionDomain.getSubmissionDetail.mockResolvedValue(fakeDetail);
+
+        const result = await service.getOneById({ id: 'sub-1' });
+
+        expect(submissionDomain.getSubmissionDetail).toHaveBeenCalledWith(
+            'sub-1',
+        );
+        expect(result.data.id).toBe('sub-1');
+        expect(result.data.answers[0].label).toBe('Full Name');
+        expect(result.data.history[0].isCurrent).toBe(true);
     });
 
     it('delegates submitAnswers to domain and returns data envelope', async () => {

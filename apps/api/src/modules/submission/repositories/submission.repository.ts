@@ -1,5 +1,19 @@
 import { Injectable } from '@nestjs/common';
-import { and, count, desc, eq, sql } from 'drizzle-orm';
+import {
+    and,
+    count,
+    desc,
+    eq,
+    gte,
+    ilike,
+    inArray,
+    isNotNull,
+    isNull,
+    lte,
+    or,
+    sql,
+    type SQL,
+} from 'drizzle-orm';
 import type {
     IDatabaseClient,
     IDatabaseTransactionClient,
@@ -14,6 +28,7 @@ import type {
     IIngestCursor,
     ISubmission,
     ISubmissionInsert,
+    ISubmissionListFilters,
 } from '@modules/submission/interfaces/submission.interface';
 import type { ISubmissionRepository } from '@modules/submission/interfaces/submission.repository.interface';
 import { answerTable } from '@modules/submission/tables/submission.answer.table';
@@ -70,23 +85,94 @@ export class SubmissionRepository implements ISubmissionRepository {
         return rows[0] as IIngestCursor;
     }
 
-    async findWithPaginationOffsetByStaff({
-        page,
-        pageSize,
-        limit,
-        offset,
-    }: IPaginationOffsetParams): Promise<
-        IResponsePaginationReturn<ISubmission>
-    > {
+    async findWithPaginationOffsetByStaff(
+        { page, pageSize, limit, offset }: IPaginationOffsetParams,
+        filters: ISubmissionListFilters,
+    ): Promise<IResponsePaginationReturn<ISubmission>> {
         const client = this.databaseService.client;
+        const conditions: (SQL | undefined)[] = [
+            eq(submissionTable.formId, filters.formId),
+        ];
+
+        if (filters.isCurrent !== undefined) {
+            conditions.push(eq(submissionTable.isCurrent, filters.isCurrent));
+        }
+
+        if (filters.linked === true) {
+            conditions.push(isNotNull(submissionTable.eventPersonId));
+        } else if (filters.linked === false) {
+            conditions.push(isNull(submissionTable.eventPersonId));
+        }
+
+        if (filters.dateFrom) {
+            conditions.push(gte(submissionTable.receivedAt, filters.dateFrom));
+        }
+
+        if (filters.dateTo) {
+            conditions.push(lte(submissionTable.receivedAt, filters.dateTo));
+        }
+
+        if (filters.eventPersonIds !== undefined) {
+            if (filters.eventPersonIds.length === 0) {
+                conditions.push(sql`1 = 0`);
+            } else {
+                conditions.push(
+                    inArray(
+                        submissionTable.eventPersonId,
+                        filters.eventPersonIds,
+                    ),
+                );
+            }
+        }
+
+        if (filters.search && filters.search.trim()) {
+            const escaped = filters.search
+                .trim()
+                .replace(/[\\%_]/g, c => `\\${c}`);
+            const term = `%${escaped}%`;
+            const searchEventPersonIds = filters.searchEventPersonIds ?? [];
+            conditions.push(
+                or(
+                    ilike(submissionTable.submitterEmail, term),
+                    ilike(submissionTable.submitterDiscordId, term),
+                    searchEventPersonIds.length > 0
+                        ? inArray(
+                              submissionTable.eventPersonId,
+                              searchEventPersonIds,
+                          )
+                        : undefined,
+                    sql`EXISTS (
+                        SELECT 1 FROM ${answerTable}
+                        WHERE ${answerTable.submissionId} = ${submissionTable.id}
+                        AND ${answerTable.value}::text ILIKE ${term}
+                    )`,
+                ),
+            );
+        }
+
+        const filteredConditions = conditions.filter(
+            (c): c is SQL => c !== undefined,
+        );
+        const where =
+            filteredConditions.length > 0
+                ? and(...filteredConditions)
+                : undefined;
+
         const [data, totals] = await Promise.all([
             client
                 .select()
                 .from(submissionTable)
-                .orderBy(desc(submissionTable.createdAt))
+                .where(where)
+                .orderBy(
+                    desc(submissionTable.receivedAt),
+                    desc(submissionTable.createdAt),
+                )
                 .limit(limit)
                 .offset(offset),
-            client.select({ total: count() }).from(submissionTable),
+            client
+                .select({ total: count() })
+                .from(submissionTable)
+                .where(where),
         ]);
         const total = totals[0]?.total ?? 0;
 
@@ -94,6 +180,57 @@ export class SubmissionRepository implements ISubmissionRepository {
             page,
             pageSize,
         });
+    }
+
+    async findAnswersBySubmissionIds(
+        submissionIds: string[],
+    ): Promise<IAnswer[]> {
+        if (!submissionIds.length) {
+            return [];
+        }
+        return this.databaseService.client
+            .select()
+            .from(answerTable)
+            .where(inArray(answerTable.submissionId, submissionIds));
+    }
+
+    async findAnswersBySubmissionId(submissionId: string): Promise<IAnswer[]> {
+        return this.databaseService.client
+            .select()
+            .from(answerTable)
+            .where(eq(answerTable.submissionId, submissionId));
+    }
+
+    async findHistoryByEventPersonId(
+        formId: string,
+        eventPersonId: string,
+    ): Promise<ISubmission[]> {
+        return this.databaseService.client
+            .select()
+            .from(submissionTable)
+            .where(
+                and(
+                    eq(submissionTable.formId, formId),
+                    eq(submissionTable.eventPersonId, eventPersonId),
+                ),
+            )
+            .orderBy(desc(submissionTable.receivedAt));
+    }
+
+    async findHistoryByEmail(
+        formId: string,
+        email: string,
+    ): Promise<ISubmission[]> {
+        return this.databaseService.client
+            .select()
+            .from(submissionTable)
+            .where(
+                and(
+                    eq(submissionTable.formId, formId),
+                    eq(submissionTable.submitterEmail, email),
+                ),
+            )
+            .orderBy(desc(submissionTable.receivedAt));
     }
 
     async findOneById(id: string): Promise<ISubmission | null> {

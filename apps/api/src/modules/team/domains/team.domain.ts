@@ -99,4 +99,9 @@ export class TeamDomain {
 
         return archived;
     }
+
+    async findByIds(ids: string[]): Promise<Map<string, ITeam>> {
+        const teams = await this.teamRepository.findByIds(ids);
+        return new Map(teams.map(t => [t.id, t]));
+    }
 }
