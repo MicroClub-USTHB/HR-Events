@@ -97,10 +97,14 @@ export class FormDomain {
         return slug.trim().toLowerCase();
     }
 
-    private assertNotArchived(form: IForm): void {
+    /**
+     * Every write needs a live form of a live event: an archived event is read-only, forms included.
+     */
+    private async assertWritable(form: IForm): Promise<void> {
         if (form.archivedAt !== null) {
             throw new FormArchivedException();
         }
+        await this.assertEventValid(form.eventId);
     }
 
     /**
@@ -273,7 +277,7 @@ export class FormDomain {
             throw new FormNotFoundException();
         }
 
-        this.assertNotArchived(form);
+        await this.assertWritable(form);
 
         const updateData: Partial<IFormInsert> = {};
 
@@ -373,6 +377,7 @@ export class FormDomain {
         if (form.archivedAt !== null) {
             return form;
         }
+        await this.assertEventValid(form.eventId);
 
         const updated = await this.formRepository.updateById(id, {
             archivedAt: new Date(),
@@ -391,7 +396,7 @@ export class FormDomain {
             throw new FormNotFoundException();
         }
 
-        this.assertNotArchived(form);
+        await this.assertWritable(form);
         this.assertSchemaEditable(form);
 
         if (input.type === EnumFormFieldType.file) {
@@ -455,7 +460,7 @@ export class FormDomain {
             throw new FormNotFoundException();
         }
 
-        this.assertNotArchived(form);
+        await this.assertWritable(form);
 
         // Making a field mandatory or changing choice options would no longer
         // match the schema registered on the MCID webhook.
@@ -522,7 +527,7 @@ export class FormDomain {
             throw new FormNotFoundException();
         }
 
-        this.assertNotArchived(form);
+        await this.assertWritable(form);
         this.assertSchemaEditable(form);
 
         if (field.key === FormReservedDiscordFieldKey) {
@@ -562,7 +567,7 @@ export class FormDomain {
             throw new FormNotFoundException();
         }
 
-        this.assertNotArchived(form);
+        await this.assertWritable(form);
 
         const fields = await this.formFieldRepository.findAllByFormId(formId);
         if (fieldIds.length !== fields.length) {
@@ -594,7 +599,7 @@ export class FormDomain {
             throw new FormNotFoundException();
         }
 
-        this.assertNotArchived(form);
+        await this.assertWritable(form);
 
         if (form.status === EnumFormStatus.open) {
             return form;
@@ -650,7 +655,7 @@ export class FormDomain {
             throw new FormNotFoundException();
         }
 
-        this.assertNotArchived(form);
+        await this.assertWritable(form);
 
         if (form.status === EnumFormStatus.draft) {
             throw new FormInvalidStatusTransitionException();
@@ -681,7 +686,7 @@ export class FormDomain {
             throw new FormNotFoundException();
         }
 
-        this.assertNotArchived(form);
+        await this.assertWritable(form);
 
         const trimmedSecret = signingSecret.trim();
         const encryptedSecret = this.secretService.encrypt(trimmedSecret);
@@ -704,7 +709,7 @@ export class FormDomain {
             throw new FormNotFoundException();
         }
 
-        this.assertNotArchived(form);
+        await this.assertWritable(form);
 
         const fields = await this.formFieldRepository.findAllByFormId(id);
         const schema = this.formMcidSchemaUtil.buildMcidSchema(fields);

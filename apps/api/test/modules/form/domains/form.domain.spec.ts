@@ -5,6 +5,7 @@ import { McidUnavailableException } from '@common/mcid/exceptions/mcid.unavailab
 import type { McidWebhookService } from '@common/mcid/services/mcid.webhook.service';
 import type { SecretService } from '@common/secret/services/secret.service';
 import type { EventDomain } from '@modules/event/domains/event.domain';
+import { EventArchivedException } from '@modules/event/exceptions/event.archived.exception';
 import { DatabaseUtil } from '@common/database/utils/database.util';
 import { FormDomain } from '@modules/form/domains/form.domain';
 import { EnumFormFieldType } from '@modules/form/enums/form.field-type.enum';
@@ -337,6 +338,60 @@ describe('FormDomain', () => {
             );
             expect(updated).toBeDefined();
         });
+    });
+
+    describe('archived event', () => {
+        // An archived event is read-only: no form write may reach the database.
+        const writes: [string, () => Promise<unknown>][] = [
+            ['update', () => domain.update(mockForm.id, { name: 'New name' })],
+            ['archive', () => domain.archive(mockForm.id)],
+            [
+                'createField',
+                () =>
+                    domain.createField({
+                        formId: mockForm.id,
+                        key: 'motivation',
+                        type: EnumFormFieldType.long_text,
+                        label: 'Motivation',
+                        required: false,
+                    }),
+            ],
+            [
+                'updateField',
+                () =>
+                    domain.updateField(mockDiscordField.id, {
+                        label: 'Discord',
+                    }),
+            ],
+            ['deleteField', () => domain.deleteField(mockDiscordField.id)],
+            [
+                'reorderFields',
+                () => domain.reorderFields(mockForm.id, [mockDiscordField.id]),
+            ],
+            ['open', () => domain.open(mockForm.id)],
+            ['close', () => domain.close(mockForm.id)],
+            [
+                'linkWebhook',
+                () => domain.linkWebhook(mockForm.id, 'wh_1', 'secret'),
+            ],
+            ['syncWebhook', () => domain.syncWebhook(mockForm.id)],
+        ];
+
+        it.each(writes)(
+            '%s throws EventArchivedException',
+            async (_name, write) => {
+                eventDomain.getOneById.mockResolvedValue({
+                    id: mockForm.eventId,
+                    archivedAt: new Date(),
+                });
+
+                await expect(write()).rejects.toThrow(EventArchivedException);
+                expect(formRepository.updateById).not.toHaveBeenCalled();
+                expect(formFieldRepository.create).not.toHaveBeenCalled();
+                expect(formFieldRepository.updateById).not.toHaveBeenCalled();
+                expect(databaseService.withTransaction).not.toHaveBeenCalled();
+            },
+        );
     });
 
     describe('archive', () => {
