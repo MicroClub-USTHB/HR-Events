@@ -91,6 +91,7 @@ function WorkflowForm({
   const [errors, setErrors] = useState<Partial<Record<string, string>>>({})
   const [formError, setFormError] = useState<string>()
   const typeLabelId = useId()
+  const typeErrorId = useId()
   const startLabelId = useId()
   const startDescriptionId = useId()
 
@@ -198,6 +199,7 @@ function WorkflowForm({
           <McSelectTrigger
             aria-labelledby={typeLabelId}
             aria-invalid={errors.personTypeId ? true : undefined}
+            aria-describedby={errors.personTypeId ? typeErrorId : undefined}
             className="min-h-11 w-full"
           >
             <McSelectValue />
@@ -211,7 +213,9 @@ function WorkflowForm({
           </McSelectContent>
         </McSelect>
         {errors.personTypeId && (
-          <p className="paragraph-xs text-destructive">{errors.personTypeId}</p>
+          <p id={typeErrorId} className="paragraph-xs text-destructive">
+            {errors.personTypeId}
+          </p>
         )}
       </div>
 

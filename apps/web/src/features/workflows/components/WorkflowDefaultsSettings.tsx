@@ -1,5 +1,5 @@
 import { ChevronRight } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { McAlert } from '@/shared/components/ui/mc-alert'
 import { McBadge } from '@/shared/components/ui/mc-badge'
 import { McButton } from '@/shared/components/ui/mc-button'
@@ -33,12 +33,10 @@ export function WorkflowDefaultsSettings({
   const editable = useCan('events.create')
   const [isOpen, setIsOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
+  const headingId = useId()
 
   return (
-    <section
-      className="flex flex-col gap-3"
-      aria-labelledby="default-workflows"
-    >
+    <section className="flex flex-col gap-3" aria-labelledby={headingId}>
       {/* Closed by default, so Settings stays short; the count says what is inside. */}
       <McCollapsible
         open={isOpen}
@@ -54,7 +52,7 @@ export function WorkflowDefaultsSettings({
               className="size-5 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none"
               aria-hidden="true"
             />
-            <span id="default-workflows">Default workflows</span>{' '}
+            <span id={headingId}>Default workflows</span>{' '}
             {defaults.data !== undefined && (
               <McBadge variant="secondary">{defaults.data.length}</McBadge>
             )}
@@ -108,5 +106,15 @@ export function WorkflowDefaultsSettings({
 
 // For the settings route while its loader runs: the section starts closed, so its heading only.
 export function WorkflowDefaultsSkeleton() {
-  return <McSkeleton rectangle height={44} className="w-full max-w-52" />
+  return (
+    <>
+      <output className="sr-only">Loading the default workflows</output>
+      <McSkeleton
+        rectangle
+        height={44}
+        className="w-full max-w-52"
+        aria-hidden="true"
+      />
+    </>
+  )
 }
