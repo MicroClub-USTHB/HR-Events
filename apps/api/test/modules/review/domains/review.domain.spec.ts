@@ -495,6 +495,56 @@ describe('ReviewDomain', () => {
                 EventArchivedException,
             );
         });
+
+        it('refuses a default workflow that no event owns', async () => {
+            workflowDomain.getOneById.mockResolvedValue({
+                id: workflowId,
+                eventId: null,
+                personTypeId,
+                stages,
+            });
+
+            await expect(domain.addDirectly(dto, actor)).rejects.toBeInstanceOf(
+                WorkflowNotFoundException,
+            );
+            expect(personDomain.matchOrCreatePerson).not.toHaveBeenCalled();
+        });
+
+        it('refuses a workflow without an accepted stage before creating anyone', async () => {
+            workflowDomain.getOneById.mockResolvedValue({
+                id: workflowId,
+                eventId,
+                personTypeId,
+                stages: [stages[0]!],
+            });
+
+            await expect(domain.addDirectly(dto, actor)).rejects.toBeInstanceOf(
+                WorkflowInvalidTransitionException,
+            );
+            expect(personDomain.matchOrCreatePerson).not.toHaveBeenCalled();
+            expect(personDomain.createEventPerson).not.toHaveBeenCalled();
+        });
+
+        it('refuses a workflow with two accepted stages before creating anyone', async () => {
+            workflowDomain.getOneById.mockResolvedValue({
+                id: workflowId,
+                eventId,
+                personTypeId,
+                stages: [
+                    ...stages,
+                    buildStage(
+                        otherAcceptedStageId,
+                        EnumWorkflowStageKind.accepted,
+                        5,
+                    ),
+                ],
+            });
+
+            await expect(domain.addDirectly(dto, actor)).rejects.toBeInstanceOf(
+                ReviewAmbiguousTargetException,
+            );
+            expect(personDomain.createEventPerson).not.toHaveBeenCalled();
+        });
     });
 
     describe('getListOffsetByStaff', () => {

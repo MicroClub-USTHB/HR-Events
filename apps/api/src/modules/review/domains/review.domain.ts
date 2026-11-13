@@ -20,7 +20,6 @@ import type {
 import type { IReviewListOptions } from '@modules/review/interfaces/review.repository.interface';
 import { ReviewRepository } from '@modules/review/repositories/review.repository';
 import { PersonDomain } from '@modules/person/domains/person.domain';
-import type { IEventPerson } from '@modules/person/interfaces/person.event-person.interface';
 import { EventPersonAlreadyExistsException } from '@modules/person/exceptions/person.event-person.already-exists.exception';
 import { EventPersonNotFoundException } from '@modules/person/exceptions/person.event-person.not-found.exception';
 import { SubmissionDomain } from '@modules/submission/domains/submission.domain';
@@ -86,7 +85,7 @@ export class ReviewDomain {
         // Resolved before the transaction: a bad or ambiguous target fails
         // without writing the decision row.
         const targetStage = await this.resolveTargetStage(
-            eventPerson,
+            eventPerson.workflowId,
             params.outcome,
             params.targetStageId,
         );
@@ -129,13 +128,11 @@ export class ReviewDomain {
      * then fails and the transaction rolls back).
      */
     private async resolveTargetStage(
-        eventPerson: IEventPerson,
+        workflowId: string,
         outcome: DecisionOutcome,
         targetStageId: string | null,
     ): Promise<IWorkflowStage | undefined> {
-        const workflow = await this.workflowDomain.getOneById(
-            eventPerson.workflowId,
-        );
+        const workflow = await this.workflowDomain.getOneById(workflowId);
         const kind = outcome as EnumWorkflowStageKind;
         if (targetStageId) {
             const stage = workflow.stages.find(s => s.id === targetStageId);
@@ -212,7 +209,7 @@ export class ReviewDomain {
     /**
      * Puts a person on a workflow without a form: matches or creates the
      * person, creates the event person at intake, then records an accepted
-     * decision in one transaction.
+     * decision (that last step in one transaction).
      */
     async addDirectly(
         dto: ReviewAddDirectlyRequestDto,
@@ -223,13 +220,27 @@ export class ReviewDomain {
             throw new EventArchivedException();
         }
 
+        // Only the event's own workflows: a default (template) workflow is
+        // copied into an event, never used directly.
         const workflow = await this.workflowDomain.getOneById(dto.workflowId);
-        if (workflow.eventId !== null && workflow.eventId !== dto.eventId) {
+        if (workflow.eventId !== dto.eventId) {
             throw new WorkflowNotFoundException();
         }
         const intakeStage = await this.workflowDomain.getIntakeStage(
             dto.workflowId,
         );
+        // Checked before anything is written, so a workflow without a single
+        // accepted stage never leaves a person stranded at intake.
+        const acceptedStage = await this.resolveTargetStage(
+            dto.workflowId,
+            'accepted',
+            null,
+        );
+        if (!acceptedStage) {
+            throw new WorkflowInvalidTransitionException(
+                `No stage of kind ${EnumWorkflowStageKind.accepted} found in workflow`,
+            );
+        }
 
         const person = await this.personDomain.matchOrCreatePerson({
             name: dto.name,
@@ -263,7 +274,7 @@ export class ReviewDomain {
             submissionId: null,
             outcome: 'accepted',
             reason: dto.reason ?? null,
-            targetStageId: null,
+            targetStageId: acceptedStage.id,
             actor,
             source: 'direct_add',
         });
