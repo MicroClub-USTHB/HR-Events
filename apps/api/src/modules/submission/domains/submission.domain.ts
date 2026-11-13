@@ -74,9 +74,14 @@ export class SubmissionDomain {
         payload: Record<string, unknown>,
         tx: IDatabaseTransactionClient,
     ): Promise<{ wasUnlinked: boolean }> {
-        const receivedAt =
+        const parsedReceivedAt =
             typeof receivedAtVal === 'string' || receivedAtVal instanceof Date
                 ? new Date(receivedAtVal)
+                : null;
+        // An unreadable MCID date must not block the page: fall back to now.
+        const receivedAt =
+            parsedReceivedAt && !Number.isNaN(parsedReceivedAt.getTime())
+                ? parsedReceivedAt
                 : new Date();
 
         const discordId = this.extractString(
@@ -638,13 +643,20 @@ export class SubmissionDomain {
                     throw new SubmissionPullAlreadyRunningException();
                 }
 
-                for (const row of parseResult.rows) {
+                for (const [index, row] of parseResult.rows.entries()) {
+                    // Line number in the file: the header is line 1.
+                    const line = index + 2;
+                    // The MCID id is what makes a re-import skip rows already stored.
                     const mcidSubId =
                         row['id'] ||
                         row['submission_id'] ||
                         row['mcid_submission_id'] ||
-                        row['mcid_id'] ||
-                        'csv_' + randomUUID();
+                        row['mcid_id'];
+                    if (!mcidSubId) {
+                        throw new SubmissionImportCsvInvalidException(
+                            `row ${line} has no submission id`,
+                        );
+                    }
 
                     const existingByMcid =
                         await this.submissionRepository.findOneByMcidSubmissionId(
@@ -675,6 +687,11 @@ export class SubmissionDomain {
                         row['received_at'] ||
                         row['created_at'] ||
                         row['timestamp'];
+                    if (receivedAt && Number.isNaN(Date.parse(receivedAt))) {
+                        throw new SubmissionImportCsvInvalidException(
+                            `row ${line} has an invalid date`,
+                        );
+                    }
 
                     const { wasUnlinked } = await this.ingestRecord(
                         form,

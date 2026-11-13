@@ -16,3 +16,9 @@ export const OutboxLockSeconds = 60;
  * @public
  */
 export const OutboxWebhookWaitMs = 60_000;
+
+/**
+ * Largest CSV export HR can upload for the interim import (MCID contract M1 bridge).
+ * @public
+ */
+export const SubmissionCsvMaxBytes = 5 * 1024 * 1024;

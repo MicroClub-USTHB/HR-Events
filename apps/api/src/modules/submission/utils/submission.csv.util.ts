@@ -15,8 +15,9 @@ export class SubmissionCsvUtil {
     /**
      * Splits CSV into array of rows, where each row is an array of field values.
      * Respects quoted fields containing commas, line breaks, and escaped quotes.
+     * Returns null when a quoted field is never closed.
      */
-    private splitCsvLines(text: string): string[][] {
+    private splitCsvLines(text: string): string[][] | null {
         const lines: string[][] = [];
         let currentRow: string[] = [];
         let currentField = '';
@@ -62,6 +63,10 @@ export class SubmissionCsvUtil {
             }
         }
 
+        if (insideQuote) {
+            return null;
+        }
+
         // Push trailing field/row if not empty
         currentRow.push(currentField);
         if (currentRow.length > 1 || currentRow[0] !== '') {
@@ -82,6 +87,12 @@ export class SubmissionCsvUtil {
         }
 
         const lines = this.splitCsvLines(text);
+        if (!lines) {
+            return {
+                rows: [],
+                error: 'CSV has a quoted field that is never closed',
+            };
+        }
         if (lines.length < 2) {
             return {
                 rows: [],

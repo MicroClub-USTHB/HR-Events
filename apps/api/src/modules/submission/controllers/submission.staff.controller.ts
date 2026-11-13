@@ -19,6 +19,7 @@ import type {
 } from '@common/response/interfaces/response.interface';
 import { RequirePermission } from '@modules/auth/decorators/auth.permission.decorator';
 import type { SubmissionCreateRequestDto } from '@modules/submission/dtos/request/submission.create.request.dto';
+import { SubmissionCsvMaxBytes } from '@modules/submission/constants/submission.constant';
 import { SubmissionCreateRequestSchema } from '@modules/submission/dtos/request/submission.create.request.dto';
 import type { SubmissionGetRequestDto } from '@modules/submission/dtos/request/submission.get.request.dto';
 import { SubmissionGetRequestSchema } from '@modules/submission/dtos/request/submission.get.request.dto';
@@ -44,7 +45,9 @@ import type { SubmissionStatusDto } from '@modules/submission/dtos/submission.st
 import { SubmissionStatusSchema } from '@modules/submission/dtos/submission.status.dto';
 import { SubmissionHttpService } from '@modules/submission/services/submission.http.service';
 
-const uploadFileInterceptor = FileInterceptor('file');
+const uploadFileInterceptor = FileInterceptor('file', {
+    limits: { fileSize: SubmissionCsvMaxBytes, files: 1 },
+});
 
 @Controller({ version: '1', path: '/submission' })
 @ApiTags('Submissions')

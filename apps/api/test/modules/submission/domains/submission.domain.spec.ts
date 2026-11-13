@@ -882,6 +882,30 @@ describe('SubmissionDomain', () => {
             );
         });
 
+        it('rejects a CSV row without a submission id, so a re-import cannot duplicate it', async () => {
+            formDomain.getOneById.mockResolvedValue(openForm);
+
+            await expect(
+                domain.importCsv('form-1', 'name,email\nAda,ada@csv.com'),
+            ).rejects.toThrow('row 2 has no submission id');
+            expect(submissionRepository.create).not.toHaveBeenCalled();
+        });
+
+        it('rejects a CSV row with an unreadable date', async () => {
+            formDomain.getOneById.mockResolvedValue(openForm);
+            submissionRepository.findOneByMcidSubmissionId.mockResolvedValue(
+                null,
+            );
+            submissionRepository.findOneByClientRef.mockResolvedValue(null);
+
+            await expect(
+                domain.importCsv(
+                    'form-1',
+                    'id,email,received_at\ncsv-1,ada@csv.com,not-a-date',
+                ),
+            ).rejects.toThrow('row 2 has an invalid date');
+        });
+
         it('parses CSV rows and ingests them', async () => {
             formDomain.getOneById.mockResolvedValue(openForm);
             submissionRepository.findOneByMcidSubmissionId.mockResolvedValue(

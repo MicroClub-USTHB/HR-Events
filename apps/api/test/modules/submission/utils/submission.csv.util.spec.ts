@@ -53,4 +53,12 @@ describe('SubmissionCsvUtil', () => {
             'CSV contains empty header names',
         );
     });
+
+    it('returns error when a quoted field is never closed', () => {
+        const result = util.parse('id,name\n1,"Ada');
+        expect(result.rows).toEqual([]);
+        expect(result.error).toBe(
+            'CSV has a quoted field that is never closed',
+        );
+    });
 });
