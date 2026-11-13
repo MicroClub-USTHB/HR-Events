@@ -171,7 +171,34 @@ export class EventPersonRepository implements IEventPersonRepository {
             .where(eq(eventPersonTable.id, id))
             .limit(1);
 
-        return rows[0] ?? null;
+        return (rows[0] as IEventPersonDetail | undefined) ?? null;
+    }
+
+    /** The event persons of one event sitting at one of these stages. */
+    async findAllByEventIdAndStageIds(
+        eventId: string,
+        stageIds: string[],
+    ): Promise<IEventPersonDetail[]> {
+        if (stageIds.length === 0) {
+            return [];
+        }
+
+        const rows = await this.databaseService.client
+            .select(this.detailColumns())
+            .from(eventPersonTable)
+            .innerJoin(
+                personTable,
+                eq(eventPersonTable.personId, personTable.id),
+            )
+            .where(
+                and(
+                    eq(eventPersonTable.eventId, eventId),
+                    inArray(eventPersonTable.stageId, stageIds),
+                ),
+            )
+            .orderBy(asc(eventPersonTable.createdAt), asc(eventPersonTable.id));
+
+        return rows as IEventPersonDetail[];
     }
 
     async create(data: IEventPersonInsertData): Promise<IEventPerson> {

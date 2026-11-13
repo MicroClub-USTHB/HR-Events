@@ -24,6 +24,10 @@ export interface IEventPersonRepository {
         eventId: string,
         personId: string,
     ): Promise<IEventPerson | null>;
+    findAllByEventIdAndStageIds(
+        eventId: string,
+        stageIds: string[],
+    ): Promise<IEventPersonDetail[]>;
     create(data: IEventPersonInsertData): Promise<IEventPerson>;
     createInTx(
         tx: IDatabaseTransactionClient,

@@ -57,7 +57,7 @@ export interface EmailTemplatePreviewDto {
 }
 
 /**
- * `statusCode` in the error body of the email-template endpoints (51800 block).
+ * `statusCode` in the error body of the email endpoints (51800 block).
  * `unknownVariable` carries the offending and the allowed names in `metadata`.
  * @public
  */
@@ -65,4 +65,8 @@ export enum EnumEmailStatusCodeError {
   notFound = 51800,
   unknownVariable = 51801,
   duplicateScope = 51802,
+  noRecipients = 51803,
+  sendTemplateMissing = 51804,
+  sendNotFound = 51805,
+  sendNotFailed = 51806,
 }
