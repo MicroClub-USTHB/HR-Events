@@ -59,12 +59,15 @@ export function EventPersonStageHistory({
             </McButton>
           </div>
         ) : (
-          <McSkeleton
-            rectangle
-            height={96}
-            className="w-full"
-            aria-label="Loading the stage history"
-          />
+          <div>
+            <output className="sr-only">Loading the stage history</output>
+            <McSkeleton
+              rectangle
+              height={96}
+              className="w-full"
+              aria-hidden="true"
+            />
+          </div>
         )
       ) : history.data.length === 0 ? (
         <p className="paragraph-sm text-muted-foreground">
