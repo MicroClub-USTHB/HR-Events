@@ -6,8 +6,6 @@ import { SubmissionUtil } from '@modules/submission/utils/submission.util';
 
 describe('SubmissionHttpService', () => {
     const submissionDomain = {
-        getListOffsetByStaff: vi.fn(),
-        getOneById: vi.fn(),
         listSubmissions: vi.fn(),
         getSubmissionDetail: vi.fn(),
         create: vi.fn(),

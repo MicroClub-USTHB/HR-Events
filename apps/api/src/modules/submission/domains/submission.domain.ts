@@ -240,6 +240,8 @@ export class SubmissionDomain {
     ): Promise<IResponsePaginationReturn<ISubmissionListItemResult>> {
         const form = await this.formDomain.getOneById(query.formId);
 
+        // ponytail: stage/team/name filters resolve to an IN list of event person ids,
+        // fine at club scale; move to a person-domain subquery if events reach tens of thousands.
         let eventPersonIds: string[] | undefined;
         if (query.stageId || query.teamId) {
             eventPersonIds = await this.personDomain.findEventPersonIdsByFilter(
@@ -251,6 +253,13 @@ export class SubmissionDomain {
             );
         }
 
+        const searchEventPersonIds = query.search
+            ? await this.personDomain.findEventPersonIdsByFilter({
+                  eventId: form.eventId,
+                  search: query.search,
+              })
+            : undefined;
+
         const paginated =
             await this.submissionRepository.findWithPaginationOffsetByStaff(
                 params,
@@ -261,6 +270,7 @@ export class SubmissionDomain {
                     dateFrom: query.dateFrom,
                     dateTo: query.dateTo,
                     search: query.search,
+                    searchEventPersonIds,
                     eventPersonIds,
                 },
             );
@@ -463,20 +473,6 @@ export class SubmissionDomain {
             createdAt: submission.createdAt,
             updatedAt: submission.updatedAt,
         };
-    }
-
-    async getListOffsetByStaff(
-        params: IPaginationOffsetParams,
-        query?: SubmissionStaffListRequestDto,
-    ): Promise<IResponsePaginationReturn<ISubmissionListItemResult>> {
-        if (!query) {
-            throw new Error('query is required');
-        }
-        return this.listSubmissions(params, query);
-    }
-
-    async getOneById(id: string): Promise<ISubmissionDetailResult> {
-        return this.getSubmissionDetail(id);
     }
 
     async create(dto: SubmissionCreateRequestDto): Promise<ISubmission> {

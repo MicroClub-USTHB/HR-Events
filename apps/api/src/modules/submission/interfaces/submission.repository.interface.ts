@@ -13,7 +13,7 @@ import type {
 export interface ISubmissionRepository {
     findWithPaginationOffsetByStaff(
         params: IPaginationOffsetParams,
-        filters?: ISubmissionListFilters,
+        filters: ISubmissionListFilters,
     ): Promise<IResponsePaginationReturn<ISubmission>>;
     findOneById(id: string): Promise<ISubmission | null>;
     findAnswersBySubmissionIds(submissionIds: string[]): Promise<IAnswer[]>;

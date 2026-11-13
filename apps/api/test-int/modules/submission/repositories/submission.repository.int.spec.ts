@@ -537,6 +537,34 @@ describe('SubmissionRepository (Integration)', () => {
                     search: 'nomatch',
                 });
             expect(noMatchSearch.total).toBe(0);
+
+            // LIKE wildcards in the term match literally
+            const wildcardSearch =
+                await repository.findWithPaginationOffsetByStaff(baseParams, {
+                    formId,
+                    search: '%',
+                });
+            expect(wildcardSearch.total).toBe(0);
+
+            // Event persons matched by name (resolved by the person domain)
+            const eventPersonId = randomUUID();
+            const linked = await repository.create({
+                formId,
+                mcidSubmissionId: `mcid-${randomUUID()}`,
+                clientRef: `ref-${randomUUID()}`,
+                receivedAt: new Date('2026-10-13T10:00:00Z'),
+                submitterEmail: 'dana@web.io',
+                eventPersonId,
+                isCurrent: true,
+            });
+            const nameSearch =
+                await repository.findWithPaginationOffsetByStaff(baseParams, {
+                    formId,
+                    search: 'Dana Smith',
+                    searchEventPersonIds: [eventPersonId],
+                });
+            expect(nameSearch.total).toBe(1);
+            expect(nameSearch.data[0].id).toBe(linked.id);
         });
     });
 

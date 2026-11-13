@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { DatabaseService } from '@common/database/services/database.service';
 import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
@@ -327,6 +328,52 @@ describe('EventPersonRepository', () => {
             expect(namePage.total).toBe(1);
             expect(emailPage.total).toBe(1);
             expect(emailPage.data[0]?.name).toBe('Nour Amrani');
+        });
+    });
+
+    it('finds event person ids by stage, team and name search, and details by ids', async () => {
+        await withIsolatedDatabase(async database => {
+            const repository = buildRepository(database);
+            const aya = await seedEventPerson({
+                database,
+                personOverrides: { name: 'Aya Benali', email: 'one@club.dz' },
+                insertOverrides: { teamId: teamBlueId },
+            });
+            const nour = await seedEventPerson({
+                database,
+                personOverrides: { name: 'Nour Amrani', email: 'two@club.dz' },
+                insertOverrides: { stageId: otherStageId },
+            });
+
+            const all = await repository.findEventPersonIdsByFilter({
+                eventId,
+            });
+            const byTeam = await repository.findEventPersonIdsByFilter({
+                eventId,
+                teamId: teamBlueId,
+            });
+            const byStage = await repository.findEventPersonIdsByFilter({
+                eventId,
+                stageId: otherStageId,
+            });
+            const byName = await repository.findEventPersonIdsByFilter({
+                eventId,
+                search: 'benali',
+            });
+            const otherEvent = await repository.findEventPersonIdsByFilter({
+                eventId: randomUUID(),
+            });
+            const details = await repository.findDetailsByIds([nour.id]);
+
+            expect(all.sort()).toEqual([aya.id, nour.id].sort());
+            expect(byTeam).toEqual([aya.id]);
+            expect(byStage).toEqual([nour.id]);
+            expect(byName).toEqual([aya.id]);
+            expect(otherEvent).toEqual([]);
+            expect(details.map(detail => detail.name)).toEqual([
+                'Nour Amrani',
+            ]);
+            expect(await repository.findDetailsByIds([])).toEqual([]);
         });
     });
 

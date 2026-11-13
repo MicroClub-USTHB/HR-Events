@@ -481,6 +481,7 @@ export class PersonDomain {
         eventId: string;
         stageId?: string;
         teamId?: string;
+        search?: string;
     }): Promise<string[]> {
         return this.eventPersonRepository.findEventPersonIdsByFilter(options);
     }
