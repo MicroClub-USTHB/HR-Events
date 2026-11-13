@@ -26,12 +26,15 @@ export function TeamsSummary({ eventId, onOpen }: TeamsSummaryProps) {
             The teams could not be loaded. Open the Teams tab to retry.
           </p>
         ) : (
-          <McSkeleton
-            rectangle
-            height={24}
-            className="w-full max-w-80"
-            aria-label="Loading the teams"
-          />
+          <>
+            <output className="sr-only">Loading the teams</output>
+            <McSkeleton
+              rectangle
+              height={24}
+              className="w-full max-w-80"
+              aria-hidden="true"
+            />
+          </>
         )
       ) : teams.data.length === 0 ? (
         <p className="paragraph-sm text-muted-foreground">

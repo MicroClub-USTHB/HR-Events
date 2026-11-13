@@ -105,13 +105,16 @@ export function EventPhasesSettings() {
 
 function PhaseListSkeleton() {
   return (
-    <div
-      className="flex flex-col gap-2"
-      aria-busy="true"
-      aria-label="Loading the phases"
-    >
+    <div className="flex flex-col gap-2">
+      <output className="sr-only">Loading the phases</output>
       {Array.from({ length: 4 }, (_, row) => (
-        <McSkeleton key={row} rectangle height={44} className="w-full" />
+        <McSkeleton
+          key={row}
+          rectangle
+          height={44}
+          className="w-full"
+          aria-hidden="true"
+        />
       ))}
     </div>
   )
@@ -121,7 +124,12 @@ function PhaseListSkeleton() {
 export function EventPhasesSkeleton() {
   return (
     <div className="flex flex-col gap-4">
-      <McSkeleton rectangle height={24} className="w-full max-w-40" />
+      <McSkeleton
+        rectangle
+        height={24}
+        className="w-full max-w-40"
+        aria-hidden="true"
+      />
       <PhaseListSkeleton />
     </div>
   )

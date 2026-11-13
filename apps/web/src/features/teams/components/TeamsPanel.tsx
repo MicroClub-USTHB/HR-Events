@@ -239,12 +239,14 @@ function TeamList({ teams, editable, onEdit, onArchive }: TeamListProps) {
 
 function TeamsSkeleton() {
   return (
-    <McSkeleton
-      rectangle
-      height={160}
-      className="w-full"
-      aria-busy="true"
-      aria-label="Loading the teams"
-    />
+    <>
+      <output className="sr-only">Loading the teams</output>
+      <McSkeleton
+        rectangle
+        height={160}
+        className="w-full"
+        aria-hidden="true"
+      />
+    </>
   )
 }

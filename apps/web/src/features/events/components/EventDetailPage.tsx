@@ -53,6 +53,8 @@ const TABS: { id: EventTab; label: string; permissions?: EventPermission[] }[] =
       label: 'Emails',
       permissions: ['events.create', 'events.email.send'],
     },
+    // Any member who opens the event reads its workflows (scope S11); only events.create changes them.
+    { id: 'workflows', label: 'Workflows' },
     // Any member who opens the event reads its Discord (scope S4); only events.create changes it.
     { id: 'discord', label: 'Discord' },
   ]
@@ -294,12 +296,15 @@ function EventDetail({
             </McButton>
           </div>
         ) : phases === undefined ? (
-          <McSkeleton
-            rectangle
-            height={44}
-            className="w-full max-w-80"
-            aria-label="Loading the phases"
-          />
+          <>
+            <output className="sr-only">Loading the phases</output>
+            <McSkeleton
+              rectangle
+              height={44}
+              className="w-full max-w-80"
+              aria-hidden="true"
+            />
+          </>
         ) : editable ? (
           <McSelect
             items={phaseItems}

@@ -1,9 +1,9 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { http, HttpResponse } from 'msw'
+import { delay, http, HttpResponse } from 'msw'
 import type { EventPermission, UpdateEventDto } from '@hr-event/contracts'
 import { describe, expect, it, vi } from 'vitest'
-import { EventDetailPage } from '@/features/events'
+import { EventDetailPage, EventDetailSkeleton } from '@/features/events'
 import {
   apiUrl,
   corsHeaders,
@@ -37,6 +37,48 @@ async function renderPage(permissions: EventPermission[] = ['events.create']) {
 }
 
 describe('EventDetailPage', () => {
+  it('announces event loading once and hides its visual skeletons', () => {
+    const { container } = render(<EventDetailSkeleton />)
+
+    const announcements = screen.getAllByRole('status')
+    expect(announcements).toHaveLength(1)
+    expect(announcements[0]).toHaveTextContent('Loading the event')
+    const skeletons = container.querySelectorAll('[data-slot="skeleton"]')
+    expect(skeletons.length).toBeGreaterThan(0)
+    expect(
+      container.querySelectorAll('[data-slot="skeleton"][aria-hidden="true"]'),
+    ).toHaveLength(skeletons.length)
+  })
+
+  it('announces phase loading once and hides the phase placeholder', async () => {
+    server.use(
+      http.get(`${apiUrl}/v1/staff/event-phase/list`, async () => {
+        await delay('infinite')
+        return HttpResponse.json({ data: [] }, { headers: corsHeaders })
+      }),
+    )
+    await renderWithRouter(
+      <EventDetailPage
+        eventId={eventDto.id}
+        tab="overview"
+        onTabChange={vi.fn()}
+      />,
+      { permissions: ['events.create'] },
+    )
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Hackathon' }),
+    ).toBeVisible()
+    const announcements = screen.getAllByRole('status')
+    expect(announcements).toHaveLength(1)
+    expect(announcements[0]).toHaveTextContent('Loading the phases')
+    const skeletons = document.querySelectorAll('[data-slot="skeleton"]')
+    expect(skeletons).toHaveLength(1)
+    expect(
+      document.querySelectorAll('[data-slot="skeleton"][aria-hidden="true"]'),
+    ).toHaveLength(skeletons.length)
+  })
+
   it('shows only the tabs whose screen the route supplies', async () => {
     await renderPage()
 
