@@ -69,6 +69,21 @@ describe('WorkflowsPanel', () => {
     expect(screen.getByRole('button', { name: 'New workflow' })).toBeVisible()
   })
 
+  it('shows the empty state while the person types still load', async () => {
+    answerWorkflows({ event: [] })
+    await renderWithRouter(
+      <WorkflowsPanel
+        eventId={eventDto.id}
+        eventArchived={false}
+        personTypes={undefined}
+        personTypesFailed={false}
+      />,
+      { permissions: ['events.create'] },
+    )
+
+    expect(await screen.findByText('No workflows yet')).toBeVisible()
+  })
+
   it('is read-only without events.create', async () => {
     answerWorkflows()
     await renderPanel({ permissions: ['events.review'] })
