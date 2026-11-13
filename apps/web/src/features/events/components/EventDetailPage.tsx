@@ -44,13 +44,15 @@ const TABS: { id: EventTab; label: string; permissions?: EventPermission[] }[] =
       permissions: ['events.create', 'events.review', 'events.responses.read'],
     },
     { id: 'teams', label: 'Teams' },
+    // Any member who opens the event reads its workflows (scope S11); only events.create changes them.
+    { id: 'workflows', label: 'Workflows' },
+    // Any member who opens the event reads its forms (the API's list allows every dashboard permission).
+    { id: 'forms', label: 'Forms' },
     {
       id: 'emails',
       label: 'Emails',
       permissions: ['events.create', 'events.email.send'],
     },
-    // Any member who opens the event reads its workflows (scope S11); only events.create changes them.
-    { id: 'workflows', label: 'Workflows' },
     // Any member who opens the event reads its Discord (scope S4); only events.create changes it.
     { id: 'discord', label: 'Discord' },
   ]

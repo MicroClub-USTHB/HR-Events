@@ -3,7 +3,11 @@ import userEvent from '@testing-library/user-event'
 import { delay, http, HttpResponse } from 'msw'
 import type { EventPermission, UpdateEventDto } from '@hr-event/contracts'
 import { describe, expect, it, vi } from 'vitest'
-import { EventDetailPage, EventDetailSkeleton } from '@/features/events'
+import {
+  EVENT_TABS,
+  EventDetailPage,
+  EventDetailSkeleton,
+} from '@/features/events'
 import {
   apiUrl,
   corsHeaders,
@@ -138,6 +142,34 @@ describe('EventDetailPage', () => {
       )
     },
   )
+
+  it('lists every tab once, in order, when the route supplies them all', async () => {
+    await renderWithRouter(
+      <EventDetailPage
+        eventId={eventDto.id}
+        tab="overview"
+        onTabChange={vi.fn()}
+        panels={Object.fromEntries(
+          EVENT_TABS.filter((tab) => tab !== 'overview').map((tab) => [
+            tab,
+            { render: () => <p>{tab}</p> },
+          ]),
+        )}
+      />,
+      { permissions: ['events.create'] },
+    )
+
+    await screen.findByRole('heading', { level: 1, name: 'Hackathon' })
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'Overview',
+      'People',
+      'Teams',
+      'Workflows',
+      'Forms',
+      'Emails',
+      'Discord',
+    ])
+  })
 
   it("adds a tab's overview section, which can open that tab", async () => {
     const onTabChange = vi.fn()

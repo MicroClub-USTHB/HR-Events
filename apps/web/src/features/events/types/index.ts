@@ -56,6 +56,8 @@ export const EVENT_TABS = [
   'overview',
   'people',
   'teams',
+  'workflows',
+  'forms',
   'emails',
   'workflows',
   'discord',

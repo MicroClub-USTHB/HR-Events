@@ -19,6 +19,7 @@ import { Route as DashboardCheckInRouteImport } from './routes/dashboard/check-i
 import { Route as DashboardSettingsRouteImport } from './routes/dashboard/settings'
 import { Route as DashboardEventsIndexRouteImport } from './routes/dashboard/events.index'
 import { Route as DashboardEventsEventIdRouteImport } from './routes/dashboard/events.$eventId'
+import { Route as DashboardEventsEventIdFormsFormIdRouteImport } from './routes/dashboard/events.$eventId_.forms.$formId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -69,6 +70,12 @@ const DashboardEventsEventIdRoute = DashboardEventsEventIdRouteImport.update({
   path: '/events/$eventId',
   getParentRoute: () => DashboardRouteRoute,
 } as any)
+const DashboardEventsEventIdFormsFormIdRoute =
+  DashboardEventsEventIdFormsFormIdRouteImport.update({
+    id: '/events/$eventId_/forms/$formId',
+    path: '/events/$eventId/forms/$formId',
+    getParentRoute: () => DashboardRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -80,6 +87,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/': typeof DashboardIndexRoute
   '/dashboard/events/$eventId': typeof DashboardEventsEventIdRoute
   '/dashboard/events/': typeof DashboardEventsIndexRoute
+  '/dashboard/events/$eventId/forms/$formId': typeof DashboardEventsEventIdFormsFormIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -90,6 +98,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof DashboardIndexRoute
   '/dashboard/events/$eventId': typeof DashboardEventsEventIdRoute
   '/dashboard/events': typeof DashboardEventsIndexRoute
+  '/dashboard/events/$eventId/forms/$formId': typeof DashboardEventsEventIdFormsFormIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -103,6 +112,7 @@ export interface FileRoutesById {
   '/dashboard/': typeof DashboardIndexRoute
   '/dashboard/events/$eventId': typeof DashboardEventsEventIdRoute
   '/dashboard/events/': typeof DashboardEventsIndexRoute
+  '/dashboard/events/$eventId_/forms/$formId': typeof DashboardEventsEventIdFormsFormIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -116,6 +126,7 @@ export interface FileRouteTypes {
     | '/dashboard/'
     | '/dashboard/events/$eventId'
     | '/dashboard/events/'
+    | '/dashboard/events/$eventId/forms/$formId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -126,6 +137,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/dashboard/events/$eventId'
     | '/dashboard/events'
+    | '/dashboard/events/$eventId/forms/$formId'
   id:
     | '__root__'
     | '/'
@@ -138,6 +150,7 @@ export interface FileRouteTypes {
     | '/dashboard/'
     | '/dashboard/events/$eventId'
     | '/dashboard/events/'
+    | '/dashboard/events/$eventId_/forms/$formId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -218,6 +231,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardEventsEventIdRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
+    '/dashboard/events/$eventId_/forms/$formId': {
+      id: '/dashboard/events/$eventId_/forms/$formId'
+      path: '/events/$eventId/forms/$formId'
+      fullPath: '/dashboard/events/$eventId/forms/$formId'
+      preLoaderRoute: typeof DashboardEventsEventIdFormsFormIdRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
   }
 }
 
@@ -241,6 +261,7 @@ interface DashboardRouteRouteChildren {
   DashboardIndexRoute: typeof DashboardIndexRoute
   DashboardEventsEventIdRoute: typeof DashboardEventsEventIdRoute
   DashboardEventsIndexRoute: typeof DashboardEventsIndexRoute
+  DashboardEventsEventIdFormsFormIdRoute: typeof DashboardEventsEventIdFormsFormIdRoute
 }
 
 const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
@@ -249,6 +270,8 @@ const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
   DashboardIndexRoute: DashboardIndexRoute,
   DashboardEventsEventIdRoute: DashboardEventsEventIdRoute,
   DashboardEventsIndexRoute: DashboardEventsIndexRoute,
+  DashboardEventsEventIdFormsFormIdRoute:
+    DashboardEventsEventIdFormsFormIdRoute,
 }
 
 const DashboardRouteRouteWithChildren = DashboardRouteRoute._addFileChildren(

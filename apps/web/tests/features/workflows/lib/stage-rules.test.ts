@@ -4,14 +4,9 @@ import {
   deleteBlockReason,
   isKindUnavailable,
   kindChangeBlockReason,
-  moveStage,
+  reorderStageIds,
 } from '@/features/workflows/lib/stage-rules'
-import {
-  acceptedStage,
-  guestType,
-  participantType,
-  workflowDto,
-} from '../fixtures'
+import { guestType, participantType, workflowDto } from '../fixtures'
 
 const workflow = toWorkflow(workflowDto)
 const byKind = (kind: string) => {
@@ -83,19 +78,26 @@ describe('isKindUnavailable', () => {
   })
 })
 
-describe('moveStage', () => {
-  it('swaps a stage with its neighbour', () => {
+describe('reorderStageIds', () => {
+  it('puts the dragged stage where the target stood', () => {
     const ids = workflow.stages.map((s) => s.id)
-    expect(moveStage(workflow.stages, acceptedStage.id, -1)).toEqual([
+    expect(reorderStageIds(workflow.stages, ids[1], ids[3])).toEqual([
       ids[0],
       ids[2],
+      ids[3],
+      ids[1],
+    ])
+    expect(reorderStageIds(workflow.stages, ids[2], ids[0])).toEqual([
+      ids[2],
+      ids[0],
       ids[1],
       ids[3],
     ])
   })
 
-  it('does nothing at an edge', () => {
-    expect(moveStage(workflow.stages, byKind('intake').id, -1)).toBeUndefined()
-    expect(moveStage(workflow.stages, byKind('attended').id, 1)).toBeUndefined()
+  it('does nothing when dropped on itself or on an unknown stage', () => {
+    const ids = workflow.stages.map((s) => s.id)
+    expect(reorderStageIds(workflow.stages, ids[1], ids[1])).toBeUndefined()
+    expect(reorderStageIds(workflow.stages, ids[1], 'gone')).toBeUndefined()
   })
 })

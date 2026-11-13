@@ -1,17 +1,31 @@
+import {
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+} from '@dnd-kit/core'
+import type { DragEndEvent } from '@dnd-kit/core'
+import {
+  SortableContext,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable'
 import { Plus } from 'lucide-react'
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useId, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import { ConfirmDialog } from '@/shared/components/common/ConfirmDialog'
 import { McAlert } from '@/shared/components/ui/mc-alert'
 import { McButton } from '@/shared/components/ui/mc-button'
 import { toast } from '@/shared/components/ui/mc-sonner'
+import { sortableAnnouncements } from '@/shared/lib/sortable-announcements'
 import { toWorkflowError } from '../api/mappers'
 import { useDeleteStage, useReorderStages } from '../api/mutations'
-import { moveStage } from '../lib/stage-rules'
+import { reorderStageIds } from '../lib/stage-rules'
 import type { Workflow, WorkflowPersonType, WorkflowStage } from '../types'
 import { AddStageForm } from './AddStageForm'
 import { StageRow } from './StageRow'
-import type { MoveFocusRequest } from './StageRow'
 
 interface StageListProps {
   workflow: Workflow
@@ -31,7 +45,22 @@ export function StageList({
   const reorderStages = useReorderStages()
   const deleteStage = useDeleteStage()
   const [error, setError] = useState<string>()
-  const [focusRequest, setFocusRequest] = useState<MoveFocusRequest>()
+  // The order shown while a drop is being saved, so the stage stays where it was dropped; the saved
+  // list (or, after a refusal, the old one) replaces it.
+  const [pendingOrder, setPendingOrder] = useState<string[]>()
+  const instructionsId = useId()
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    }),
+  )
+  const stages = pendingOrder
+    ? pendingOrder.flatMap((id) => {
+        const stage = workflow.stages.find((s) => s.id === id)
+        return stage ? [stage] : []
+      })
+    : workflow.stages
   const [isAdding, setIsAdding] = useState(false)
   // Kept after the dialog starts closing, so its title still names the stage during the exit animation.
   const [deleting, setDeleting] = useState<WorkflowStage>()
@@ -46,20 +75,27 @@ export function StageList({
     }
   }, [])
 
-  function move(stage: WorkflowStage, step: -1 | 1) {
-    const stageIds = moveStage(workflow.stages, stage.id, step)
-    if (!stageIds) {
+  function onDragEnd({ active, over }: DragEndEvent) {
+    if (!over) {
+      return
+    }
+    const stageIds = reorderStageIds(
+      workflow.stages,
+      String(active.id),
+      String(over.id),
+    )
+    const stage = workflow.stages.find((s) => s.id === active.id)
+    if (!stageIds || !stage) {
       return
     }
     setError(undefined)
+    setPendingOrder(stageIds)
     reorderStages.mutate(
       { workflowId: workflow.id, stageIds },
       {
-        onSuccess: () => {
-          setFocusRequest({ stageId: stage.id, step })
-          toast.success(`“${stage.name}” moved ${step === -1 ? 'up' : 'down'}.`)
-        },
+        onSuccess: () => toast.success(`“${stage.name}” moved.`),
         onError: (failure) => setError(toWorkflowError(failure).message),
+        onSettled: () => setPendingOrder(undefined),
       },
     )
   }
@@ -83,35 +119,57 @@ export function StageList({
           description={error}
         />
       )}
-      <ol
-        className="flex flex-col gap-2"
-        aria-label={`Stages of ${workflow.name}`}
+      {editable && (
+        <p id={instructionsId} className="paragraph-xs text-muted-foreground">
+          Drag a handle to reorder, or focus it and press Space, the arrow keys,
+          then Space again.
+        </p>
+      )}
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCenter}
+        onDragEnd={onDragEnd}
+        accessibility={{
+          announcements: sortableAnnouncements(
+            stages.map((stage) => stage.id),
+            (id) =>
+              stages.find((stage) => stage.id === id)?.name ?? 'The stage',
+          ),
+        }}
       >
-        {workflow.stages.map((stage) => (
-          <StageRow
-            key={stage.id}
-            stage={stage}
-            workflow={workflow}
-            personType={personType}
-            editable={editable}
-            isBusy={reorderStages.isPending}
-            onMove={(step) => move(stage, step)}
-            onDelete={() => {
-              deleteStage.reset()
-              deleted.current = false
-              setDeleting(stage)
-              setIsDeleteOpen(true)
-            }}
-            onSaved={(message) => {
-              setError(undefined)
-              toast.success(message)
-            }}
-            focusRequest={
-              focusRequest?.stageId === stage.id ? focusRequest : undefined
-            }
-          />
-        ))}
-      </ol>
+        <SortableContext
+          items={stages.map((stage) => stage.id)}
+          strategy={verticalListSortingStrategy}
+        >
+          <ol
+            className="flex flex-col gap-2"
+            aria-label={`Stages of ${workflow.name}`}
+          >
+            {stages.map((stage, index) => (
+              <StageRow
+                key={stage.id}
+                stage={stage}
+                position={index + 1}
+                workflow={workflow}
+                personType={personType}
+                editable={editable}
+                isBusy={reorderStages.isPending}
+                instructionsId={instructionsId}
+                onDelete={() => {
+                  deleteStage.reset()
+                  deleted.current = false
+                  setDeleting(stage)
+                  setIsDeleteOpen(true)
+                }}
+                onSaved={(message) => {
+                  setError(undefined)
+                  toast.success(message)
+                }}
+              />
+            ))}
+          </ol>
+        </SortableContext>
+      </DndContext>
 
       {editable &&
         (isAdding ? (
