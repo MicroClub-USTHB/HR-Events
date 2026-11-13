@@ -186,13 +186,16 @@ export function PersonTypesSettings() {
 // One bar per row, about the height of the real list, so nothing jumps when it arrives.
 function PersonTypeListSkeleton() {
   return (
-    <div
-      className="flex flex-col gap-2"
-      aria-busy="true"
-      aria-label="Loading the person types"
-    >
+    <div className="flex flex-col gap-2">
+      <output className="sr-only">Loading the person types</output>
       {Array.from({ length: 4 }, (_, row) => (
-        <McSkeleton key={row} rectangle height={44} className="w-full" />
+        <McSkeleton
+          key={row}
+          rectangle
+          height={44}
+          className="w-full"
+          aria-hidden="true"
+        />
       ))}
     </div>
   )

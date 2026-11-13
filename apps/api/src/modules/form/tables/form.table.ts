@@ -26,6 +26,7 @@ export const formTable = pgTable(
             .default(sql`'draft'`),
         webhookId: text('webhook_id'),
         webhookSecretEnc: text('webhook_secret_enc'),
+        webhookGoneAt: timestamp('webhook_gone_at', { withTimezone: true }),
         archivedAt: timestamp('archived_at', { withTimezone: true }),
         createdAt: timestamp('created_at', { withTimezone: true })
             .notNull()

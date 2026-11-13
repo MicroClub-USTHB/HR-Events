@@ -15,12 +15,14 @@ import {
 } from '@modules/discord/controllers/discord.staff.controller';
 import { EmailStaffController } from '@modules/email/controllers/email.staff.controller';
 import { EventStaffController } from '@modules/event/controllers/event.staff.controller';
+import { FormPublicController } from '@modules/form/controllers/form.public.controller';
 import { FormStaffController } from '@modules/form/controllers/form.staff.controller';
 import {
     PersonStaffController,
     PersonTypeStaffController,
 } from '@modules/person/controllers/person.staff.controller';
 import { ReviewStaffController } from '@modules/review/controllers/review.staff.controller';
+import { SubmissionPublicController } from '@modules/submission/controllers/submission.public.controller';
 import { SubmissionStaffController } from '@modules/submission/controllers/submission.staff.controller';
 import { TeamStaffController } from '@modules/team/controllers/team.staff.controller';
 import { WorkflowStaffController } from '@modules/workflow/controllers/workflow.staff.controller';
@@ -117,7 +119,9 @@ describe('AppAuthGuard', () => {
             PersonTypeStaffController,
             WorkflowStaffController,
             FormStaffController,
+            FormPublicController,
             SubmissionStaffController,
+            SubmissionPublicController,
             CheckinStaffController,
             ReviewStaffController,
             EmailStaffController,
@@ -140,6 +144,16 @@ describe('AppAuthGuard', () => {
                 controller: 'AuthStaffController',
                 method: 'logout',
                 reason: 'Unconditional session cookie clearance',
+            },
+            {
+                controller: 'FormPublicController',
+                method: 'getPublicDefinition',
+                reason: 'Public form definition for participants',
+            },
+            {
+                controller: 'SubmissionPublicController',
+                method: 'submitAnswers',
+                reason: 'Public form registration submission',
             },
         ];
 

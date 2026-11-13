@@ -271,6 +271,16 @@ export class PersonDomain {
         return null;
     }
 
+    async findEventPersonByEventAndPerson(
+        eventId: string,
+        personId: string,
+    ): Promise<IEventPerson | null> {
+        return this.eventPersonRepository.findOneByEventIdAndPersonId(
+            eventId,
+            personId,
+        );
+    }
+
     async createEventPerson(
         input: ICreateEventPersonInput,
     ): Promise<IEventPerson> {
@@ -352,6 +362,20 @@ export class PersonDomain {
 
     async getEventPersonById(id: string): Promise<IEventPerson> {
         const eventPerson = await this.eventPersonRepository.findOneById(id);
+        if (!eventPerson) {
+            throw new EventPersonNotFoundException();
+        }
+
+        return eventPerson;
+    }
+
+    /** Reads and locks an event person inside the caller's transaction. */
+    async getEventPersonByIdForUpdateInTx(
+        tx: IDatabaseTransactionClient,
+        id: string,
+    ): Promise<IEventPerson> {
+        const eventPerson =
+            await this.eventPersonRepository.findOneByIdForUpdateInTx(tx, id);
         if (!eventPerson) {
             throw new EventPersonNotFoundException();
         }
@@ -462,5 +486,21 @@ export class PersonDomain {
         }
 
         return refreshed;
+    }
+
+    async findEventPersonIdsByFilter(options: {
+        eventId: string;
+        stageId?: string;
+        teamId?: string;
+        search?: string;
+    }): Promise<string[]> {
+        return this.eventPersonRepository.findEventPersonIdsByFilter(options);
+    }
+
+    async findDetailsByIds(
+        ids: string[],
+    ): Promise<Map<string, IEventPersonDetail>> {
+        const details = await this.eventPersonRepository.findDetailsByIds(ids);
+        return new Map(details.map(d => [d.id, d]));
     }
 }

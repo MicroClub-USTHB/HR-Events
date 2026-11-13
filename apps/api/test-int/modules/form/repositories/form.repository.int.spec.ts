@@ -221,4 +221,35 @@ describe('Form & FormField Repositories (Integration)', () => {
             expect(decrypted).toBe(rawSecret);
         });
     });
+
+    it('lists only forms the scheduled pull can read: linked, not gone, not archived', async () => {
+        await withIsolatedDatabase(async database => {
+            const { formRepository } = buildRepositories(database);
+            const make = (name: string, extra: Record<string, unknown>) =>
+                formRepository.create({
+                    eventId: EventA,
+                    workflowId: WorkflowA,
+                    name,
+                    slug: `${name}-${crypto.randomUUID()}`,
+                    purpose: EnumFormPurpose.registration,
+                    status: EnumFormStatus.open,
+                    ...extra,
+                });
+
+            const linked = await make('linked', { webhookId: 'wh-linked' });
+            await make('unlinked', {});
+            await make('gone', {
+                webhookId: 'wh-gone',
+                webhookGoneAt: new Date(),
+            });
+            await make('archived', {
+                webhookId: 'wh-archived',
+                archivedAt: new Date(),
+            });
+
+            const forms = await formRepository.findFormsWithLinkedWebhooks();
+
+            expect(forms.map(form => form.id)).toEqual([linked.id]);
+        });
+    });
 });

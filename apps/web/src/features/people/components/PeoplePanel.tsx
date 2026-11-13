@@ -1,5 +1,6 @@
 import { FileX, SearchX, UsersRound } from 'lucide-react'
 import { useId, useRef } from 'react'
+import type { ReactNode } from 'react'
 import { EmptyState } from '@/shared/components/common/EmptyState'
 import { Pager } from '@/shared/components/common/Pager'
 import { McAlert } from '@/shared/components/ui/mc-alert'
@@ -34,6 +35,8 @@ interface PeoplePanelProps {
   teamsFailed: boolean
   personTypes: PeopleOption[] | undefined
   personTypesFailed: boolean
+  /** Shown in the drawer under the person's details (the stage history), composed by the route. */
+  personExtra?: (eventPersonId: string) => ReactNode
 }
 
 // The People tab of an event (scope S5): everyone in it, with their type and team.
@@ -50,6 +53,7 @@ export function PeoplePanel({
   teamsFailed,
   personTypes,
   personTypesFailed,
+  personExtra,
 }: PeoplePanelProps) {
   const people = usePeople(eventId, filters)
   // Cosmetic: the API refuses every change without events.create.
@@ -182,6 +186,7 @@ export function PeoplePanel({
         onClose={onClosePerson}
         fallbackFocus={headingRef}
         editable={editable}
+        personExtra={personExtra}
         {...lists}
       />
     </section>

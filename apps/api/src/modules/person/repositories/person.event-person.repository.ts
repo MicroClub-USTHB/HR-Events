@@ -126,6 +126,22 @@ export class EventPersonRepository implements IEventPersonRepository {
         return rows[0] ?? null;
     }
 
+    // Locks the row until the caller's transaction ends, so a concurrent stage
+    // move (review, check-in) waits instead of acting on a stale stage.
+    async findOneByIdForUpdateInTx(
+        tx: IDatabaseTransactionClient,
+        id: string,
+    ): Promise<IEventPerson | null> {
+        const rows = await tx
+            .select()
+            .from(eventPersonTable)
+            .where(eq(eventPersonTable.id, id))
+            .limit(1)
+            .for('update');
+
+        return rows[0] ?? null;
+    }
+
     async findOneByEventIdAndPersonId(
         eventId: string,
         personId: string,
@@ -246,5 +262,61 @@ export class EventPersonRepository implements IEventPersonRepository {
             .where(eq(eventPersonTable.stageId, stageId));
 
         return rows[0]?.total ?? 0;
+    }
+
+    async findEventPersonIdsByFilter({
+        eventId,
+        stageId,
+        teamId,
+        search,
+    }: {
+        eventId: string;
+        stageId?: string;
+        teamId?: string;
+        search?: string;
+    }): Promise<string[]> {
+        const filters = [eq(eventPersonTable.eventId, eventId)];
+        if (stageId) {
+            filters.push(eq(eventPersonTable.stageId, stageId));
+        }
+        if (teamId) {
+            filters.push(eq(eventPersonTable.teamId, teamId));
+        }
+        if (search) {
+            const pattern = this.personSearchUtil.containsPattern(search);
+            const searchFilter = or(
+                ilike(personTable.name, pattern),
+                ilike(personTable.email, pattern),
+            );
+            if (searchFilter) {
+                filters.push(searchFilter);
+            }
+        }
+        const rows = await this.databaseService.client
+            .select({ id: eventPersonTable.id })
+            .from(eventPersonTable)
+            .innerJoin(
+                personTable,
+                eq(eventPersonTable.personId, personTable.id),
+            )
+            .where(and(...filters));
+
+        return rows.map(r => r.id);
+    }
+
+    async findDetailsByIds(ids: string[]): Promise<IEventPersonDetail[]> {
+        if (!ids.length) {
+            return [];
+        }
+        const rows = await this.databaseService.client
+            .select(this.detailColumns())
+            .from(eventPersonTable)
+            .innerJoin(
+                personTable,
+                eq(eventPersonTable.personId, personTable.id),
+            )
+            .where(inArray(eventPersonTable.id, ids));
+
+        return rows;
     }
 }

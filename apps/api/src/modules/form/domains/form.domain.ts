@@ -17,6 +17,7 @@ import { EnumFormFieldType } from '@modules/form/enums/form.field-type.enum';
 import { EnumFormPurpose } from '@modules/form/enums/form.purpose.enum';
 import { EnumFormStatus } from '@modules/form/enums/form.status.enum';
 import { FormArchivedException } from '@modules/form/exceptions/form.archived.exception';
+import { FormClosedException } from '@modules/form/exceptions/form.closed.exception';
 import { FormFieldNotFoundException } from '@modules/form/exceptions/form.field-not-found.exception';
 import { FormFieldReorderInvalidException } from '@modules/form/exceptions/form.field-reorder-invalid.exception';
 import { FormFieldTypeDisabledException } from '@modules/form/exceptions/form.field-type-disabled.exception';
@@ -41,6 +42,7 @@ import type {
     IFormWithFields,
 } from '@modules/form/interfaces/form.interface';
 import type { IFormListFilter } from '@modules/form/interfaces/form.repository.interface';
+import type { PublicFormDto } from '@modules/form/dtos/form.public.dto';
 import { FormFieldRepository } from '@modules/form/repositories/form.field.repository';
 import { FormRepository } from '@modules/form/repositories/form.repository';
 import { FormMcidSchemaUtil } from '@modules/form/utils/form.mcid-schema.util';
@@ -97,10 +99,14 @@ export class FormDomain {
         return slug.trim().toLowerCase();
     }
 
-    private assertNotArchived(form: IForm): void {
+    /**
+     * Every write needs a live form of a live event: an archived event is read-only, forms included.
+     */
+    private async assertWritable(form: IForm): Promise<void> {
         if (form.archivedAt !== null) {
             throw new FormArchivedException();
         }
+        await this.assertEventValid(form.eventId);
     }
 
     /**
@@ -273,7 +279,7 @@ export class FormDomain {
             throw new FormNotFoundException();
         }
 
-        this.assertNotArchived(form);
+        await this.assertWritable(form);
 
         const updateData: Partial<IFormInsert> = {};
 
@@ -373,6 +379,7 @@ export class FormDomain {
         if (form.archivedAt !== null) {
             return form;
         }
+        await this.assertEventValid(form.eventId);
 
         const updated = await this.formRepository.updateById(id, {
             archivedAt: new Date(),
@@ -391,7 +398,7 @@ export class FormDomain {
             throw new FormNotFoundException();
         }
 
-        this.assertNotArchived(form);
+        await this.assertWritable(form);
         this.assertSchemaEditable(form);
 
         if (input.type === EnumFormFieldType.file) {
@@ -455,7 +462,7 @@ export class FormDomain {
             throw new FormNotFoundException();
         }
 
-        this.assertNotArchived(form);
+        await this.assertWritable(form);
 
         // Making a field mandatory or changing choice options would no longer
         // match the schema registered on the MCID webhook.
@@ -522,7 +529,7 @@ export class FormDomain {
             throw new FormNotFoundException();
         }
 
-        this.assertNotArchived(form);
+        await this.assertWritable(form);
         this.assertSchemaEditable(form);
 
         if (field.key === FormReservedDiscordFieldKey) {
@@ -562,7 +569,7 @@ export class FormDomain {
             throw new FormNotFoundException();
         }
 
-        this.assertNotArchived(form);
+        await this.assertWritable(form);
 
         const fields = await this.formFieldRepository.findAllByFormId(formId);
         if (fieldIds.length !== fields.length) {
@@ -594,13 +601,13 @@ export class FormDomain {
             throw new FormNotFoundException();
         }
 
-        this.assertNotArchived(form);
+        await this.assertWritable(form);
 
         if (form.status === EnumFormStatus.open) {
             return form;
         }
 
-        if (!form.webhookId || !form.webhookSecretEnc) {
+        if (!form.webhookId || !form.webhookSecretEnc || form.webhookGoneAt) {
             throw new FormWebhookNotLinkedException();
         }
 
@@ -650,7 +657,7 @@ export class FormDomain {
             throw new FormNotFoundException();
         }
 
-        this.assertNotArchived(form);
+        await this.assertWritable(form);
 
         if (form.status === EnumFormStatus.draft) {
             throw new FormInvalidStatusTransitionException();
@@ -681,7 +688,7 @@ export class FormDomain {
             throw new FormNotFoundException();
         }
 
-        this.assertNotArchived(form);
+        await this.assertWritable(form);
 
         const trimmedSecret = signingSecret.trim();
         const encryptedSecret = this.secretService.encrypt(trimmedSecret);
@@ -689,6 +696,7 @@ export class FormDomain {
         const updated = await this.formRepository.updateById(id, {
             webhookId: webhookId.trim(),
             webhookSecretEnc: encryptedSecret,
+            webhookGoneAt: null,
         });
 
         if (!updated) {
@@ -704,7 +712,7 @@ export class FormDomain {
             throw new FormNotFoundException();
         }
 
-        this.assertNotArchived(form);
+        await this.assertWritable(form);
 
         const fields = await this.formFieldRepository.findAllByFormId(id);
         const schema = this.formMcidSchemaUtil.buildMcidSchema(fields);
@@ -737,6 +745,7 @@ export class FormDomain {
         const updated = await this.formRepository.updateById(id, {
             webhookId: createdWebhook.id,
             webhookSecretEnc: encryptedSecret,
+            webhookGoneAt: null,
         });
 
         if (!updated) {
@@ -744,5 +753,93 @@ export class FormDomain {
         }
 
         return updated;
+    }
+
+    async markWebhookGone(id: string): Promise<IForm> {
+        const form = await this.formRepository.findOneById(id);
+        if (!form) {
+            throw new FormNotFoundException();
+        }
+
+        // Keep the first 410: HR needs to know since when the webhook is gone.
+        if (form.webhookGoneAt) {
+            return form;
+        }
+
+        const updated = await this.formRepository.updateById(id, {
+            webhookGoneAt: new Date(),
+        });
+
+        if (!updated) {
+            throw new FormNotFoundException();
+        }
+
+        return updated;
+    }
+
+    /**
+     * Retrieves an open form with its fields by slug for submission intake.
+     * Throws FormNotFoundException (404) if unknown, draft or archived.
+     * Throws FormClosedException (410) if closed.
+     */
+    async getOpenFormBySlug(slug: string): Promise<IFormWithFields> {
+        const form = await this.formRepository.findOneBySlug(slug);
+        if (
+            !form ||
+            form.archivedAt !== null ||
+            form.status === EnumFormStatus.draft
+        ) {
+            throw new FormNotFoundException();
+        }
+
+        if (form.status === EnumFormStatus.closed) {
+            throw new FormClosedException();
+        }
+
+        if (form.status !== EnumFormStatus.open) {
+            throw new FormNotFoundException();
+        }
+
+        const fields = await this.formFieldRepository.findAllByFormId(form.id);
+        return {
+            ...form,
+            fields,
+        };
+    }
+
+    /**
+     * Forms the scheduled pull reads: webhook linked, not gone, not archived.
+     */
+    async findFormsWithLinkedWebhooks(): Promise<IForm[]> {
+        return this.formRepository.findFormsWithLinkedWebhooks();
+    }
+
+    /**
+     * Retrieves the public form definition by its public slug.
+     * Serves definition while open; throws FormClosedException (410) when closed,
+     * or FormNotFoundException (404) if unknown, draft or archived.
+     */
+    async getPublicDefinition(slug: string): Promise<PublicFormDto> {
+        const form = await this.getOpenFormBySlug(slug);
+        const sortedFields = [...form.fields].sort(
+            (a, b) => a.position - b.position,
+        );
+
+        return {
+            id: form.id,
+            name: form.name,
+            description: form.description,
+            slug: form.slug,
+            fields: sortedFields.map(f => ({
+                id: f.id,
+                key: f.key,
+                type: f.type,
+                label: f.label,
+                helpText: f.helpText,
+                required: f.required,
+                options: f.options,
+                position: f.position,
+            })),
+        };
     }
 }

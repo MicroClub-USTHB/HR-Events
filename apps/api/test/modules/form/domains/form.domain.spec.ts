@@ -5,17 +5,20 @@ import { McidUnavailableException } from '@common/mcid/exceptions/mcid.unavailab
 import type { McidWebhookService } from '@common/mcid/services/mcid.webhook.service';
 import type { SecretService } from '@common/secret/services/secret.service';
 import type { EventDomain } from '@modules/event/domains/event.domain';
+import { EventArchivedException } from '@modules/event/exceptions/event.archived.exception';
 import { DatabaseUtil } from '@common/database/utils/database.util';
 import { FormDomain } from '@modules/form/domains/form.domain';
 import { EnumFormFieldType } from '@modules/form/enums/form.field-type.enum';
 import { EnumFormPurpose } from '@modules/form/enums/form.purpose.enum';
 import { EnumFormStatus } from '@modules/form/enums/form.status.enum';
 import { FormArchivedException } from '@modules/form/exceptions/form.archived.exception';
+import { FormClosedException } from '@modules/form/exceptions/form.closed.exception';
 import { FormFieldNotFoundException } from '@modules/form/exceptions/form.field-not-found.exception';
 import { FormFieldReorderInvalidException } from '@modules/form/exceptions/form.field-reorder-invalid.exception';
 import { FormFieldTypeDisabledException } from '@modules/form/exceptions/form.field-type-disabled.exception';
 import { FormInvalidFieldSetException } from '@modules/form/exceptions/form.invalid-field-set.exception';
 import { FormInvalidStatusTransitionException } from '@modules/form/exceptions/form.invalid-status-transition.exception';
+import { FormNotFoundException } from '@modules/form/exceptions/form.not-found.exception';
 import { FormNotReadyToOpenException } from '@modules/form/exceptions/form.not-ready-to-open.exception';
 import { FormSchemaLockedException } from '@modules/form/exceptions/form.schema-locked.exception';
 import { FormSlugLockedException } from '@modules/form/exceptions/form.slug-locked.exception';
@@ -43,6 +46,7 @@ describe('FormDomain', () => {
         status: EnumFormStatus.draft,
         webhookId: 'wh_123',
         webhookSecretEnc: 'iv:tag:cipher',
+        webhookGoneAt: null,
         archivedAt: null,
         createdAt: new Date(),
         updatedAt: new Date(),
@@ -339,6 +343,60 @@ describe('FormDomain', () => {
         });
     });
 
+    describe('archived event', () => {
+        // An archived event is read-only: no form write may reach the database.
+        const writes: [string, () => Promise<unknown>][] = [
+            ['update', () => domain.update(mockForm.id, { name: 'New name' })],
+            ['archive', () => domain.archive(mockForm.id)],
+            [
+                'createField',
+                () =>
+                    domain.createField({
+                        formId: mockForm.id,
+                        key: 'motivation',
+                        type: EnumFormFieldType.long_text,
+                        label: 'Motivation',
+                        required: false,
+                    }),
+            ],
+            [
+                'updateField',
+                () =>
+                    domain.updateField(mockDiscordField.id, {
+                        label: 'Discord',
+                    }),
+            ],
+            ['deleteField', () => domain.deleteField(mockDiscordField.id)],
+            [
+                'reorderFields',
+                () => domain.reorderFields(mockForm.id, [mockDiscordField.id]),
+            ],
+            ['open', () => domain.open(mockForm.id)],
+            ['close', () => domain.close(mockForm.id)],
+            [
+                'linkWebhook',
+                () => domain.linkWebhook(mockForm.id, 'wh_1', 'secret'),
+            ],
+            ['syncWebhook', () => domain.syncWebhook(mockForm.id)],
+        ];
+
+        it.each(writes)(
+            '%s throws EventArchivedException',
+            async (_name, write) => {
+                eventDomain.getOneById.mockResolvedValue({
+                    id: mockForm.eventId,
+                    archivedAt: new Date(),
+                });
+
+                await expect(write()).rejects.toThrow(EventArchivedException);
+                expect(formRepository.updateById).not.toHaveBeenCalled();
+                expect(formFieldRepository.create).not.toHaveBeenCalled();
+                expect(formFieldRepository.updateById).not.toHaveBeenCalled();
+                expect(databaseService.withTransaction).not.toHaveBeenCalled();
+            },
+        );
+    });
+
     describe('archive', () => {
         it('archives a form idempotently', async () => {
             const archived = await domain.archive(mockForm.id);
@@ -601,6 +659,17 @@ describe('FormDomain', () => {
             );
         });
 
+        it('throws FormWebhookNotLinkedException when opening form whose webhook is marked gone', async () => {
+            formRepository.findOneById.mockResolvedValueOnce({
+                ...mockForm,
+                webhookGoneAt: new Date(),
+            });
+
+            await expect(domain.open(mockForm.id)).rejects.toThrow(
+                FormWebhookNotLinkedException,
+            );
+        });
+
         it('throws FormNotReadyToOpenException when form has no fields', async () => {
             formFieldRepository.findAllByFormId.mockResolvedValueOnce([]);
 
@@ -697,6 +766,133 @@ describe('FormDomain', () => {
             await expect(domain.syncWebhook(mockForm.id)).rejects.toThrow(
                 McidUnavailableException,
             );
+        });
+
+        it('marks webhook gone and records timestamp', async () => {
+            await domain.markWebhookGone(mockForm.id);
+            expect(formRepository.updateById).toHaveBeenCalledWith(
+                mockForm.id,
+                expect.objectContaining({
+                    webhookGoneAt: expect.any(Date),
+                }),
+            );
+        });
+
+        it('keeps the first 410 time when the webhook is already marked gone', async () => {
+            const firstGoneAt = new Date('2026-11-01T10:00:00.000Z');
+            formRepository.findOneById.mockResolvedValueOnce({
+                ...mockForm,
+                webhookGoneAt: firstGoneAt,
+            });
+
+            const result = await domain.markWebhookGone(mockForm.id);
+
+            expect(result.webhookGoneAt).toBe(firstGoneAt);
+            expect(formRepository.updateById).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('getPublicDefinition & getOpenFormBySlug', () => {
+        it('throws FormNotFoundException if slug does not exist', async () => {
+            formRepository.findOneBySlug.mockResolvedValueOnce(null);
+
+            await expect(
+                domain.getPublicDefinition('unknown-slug'),
+            ).rejects.toThrow(FormNotFoundException);
+        });
+
+        it('throws FormNotFoundException if form is draft', async () => {
+            formRepository.findOneBySlug.mockResolvedValueOnce({
+                ...mockForm,
+                status: EnumFormStatus.draft,
+            });
+
+            await expect(
+                domain.getPublicDefinition(mockForm.slug),
+            ).rejects.toThrow(FormNotFoundException);
+        });
+
+        it('throws FormNotFoundException if form is archived', async () => {
+            formRepository.findOneBySlug.mockResolvedValueOnce({
+                ...mockForm,
+                archivedAt: new Date(),
+            });
+
+            await expect(
+                domain.getPublicDefinition(mockForm.slug),
+            ).rejects.toThrow(FormNotFoundException);
+        });
+
+        it('throws FormClosedException (410) if form is closed', async () => {
+            formRepository.findOneBySlug.mockResolvedValueOnce({
+                ...mockForm,
+                status: EnumFormStatus.closed,
+            });
+
+            await expect(
+                domain.getPublicDefinition(mockForm.slug),
+            ).rejects.toThrow(FormClosedException);
+        });
+
+        it('returns public form definition with fields sorted by position when open', async () => {
+            formRepository.findOneBySlug.mockResolvedValueOnce({
+                ...mockForm,
+                status: EnumFormStatus.open,
+            });
+            formFieldRepository.findAllByFormId.mockResolvedValueOnce([
+                {
+                    ...mockDiscordField,
+                    position: 2,
+                    key: 'field_b',
+                },
+                {
+                    ...mockDiscordField,
+                    position: 1,
+                    key: 'field_a',
+                },
+            ]);
+
+            const result = await domain.getPublicDefinition(mockForm.slug);
+
+            expect(result).toEqual({
+                id: mockForm.id,
+                slug: mockForm.slug,
+                name: mockForm.name,
+                description: mockForm.description,
+                fields: [
+                    {
+                        id: mockDiscordField.id,
+                        key: 'field_a',
+                        type: mockDiscordField.type,
+                        label: mockDiscordField.label,
+                        helpText: mockDiscordField.helpText,
+                        required: mockDiscordField.required,
+                        options: mockDiscordField.options,
+                        position: 1,
+                    },
+                    {
+                        id: mockDiscordField.id,
+                        key: 'field_b',
+                        type: mockDiscordField.type,
+                        label: mockDiscordField.label,
+                        helpText: mockDiscordField.helpText,
+                        required: mockDiscordField.required,
+                        options: mockDiscordField.options,
+                        position: 2,
+                    },
+                ],
+            });
+        });
+
+        it('getOpenFormBySlug returns open form entity with fields', async () => {
+            const openForm = { ...mockForm, status: EnumFormStatus.open };
+            formRepository.findOneBySlug.mockResolvedValueOnce(openForm);
+            formFieldRepository.findAllByFormId.mockResolvedValueOnce([
+                mockDiscordField,
+            ]);
+
+            const result = await domain.getOpenFormBySlug(mockForm.slug);
+            expect(result).toEqual({ ...openForm, fields: [mockDiscordField] });
         });
     });
 });

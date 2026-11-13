@@ -1,8 +1,15 @@
+import { randomUUID } from 'node:crypto';
 import type { DatabaseService } from '@common/database/services/database.service';
 import { eq } from 'drizzle-orm';
+import { drizzle } from 'drizzle-orm/node-postgres';
+import { Pool } from 'pg';
+import type { IDatabaseTransactionClient } from '@common/database/interfaces/database.interface';
 import { PaginationService } from '@common/pagination/services/pagination.service';
 import { eventTable } from '@modules/event/tables/event.table';
-import type { IPerson, IPersonInsertData } from '@modules/person/interfaces/person.interface';
+import type {
+    IPerson,
+    IPersonInsertData,
+} from '@modules/person/interfaces/person.interface';
 import type {
     IEventPersonDetail,
     IEventPersonInsertData,
@@ -11,6 +18,7 @@ import { PersonRepository } from '@modules/person/repositories/person.repository
 import { EventPersonRepository } from '@modules/person/repositories/person.event-person.repository';
 import { personTypeTable } from '@modules/person/tables/person.type.table';
 import { PersonSearchUtil } from '@modules/person/utils/person.search.util';
+import { readDatabaseUrl } from '@testint/support/database-url';
 import type { ITestDatabaseService } from '@testint/support/isolation';
 import { withIsolatedDatabase } from '@testint/support/isolation';
 
@@ -80,7 +88,9 @@ async function insertPerson(
     });
 }
 
-function buildRepository(database: ITestDatabaseService): EventPersonRepository {
+function buildRepository(
+    database: ITestDatabaseService,
+): EventPersonRepository {
     return new EventPersonRepository(
         database as DatabaseService,
         new PaginationService(),
@@ -321,6 +331,52 @@ describe('EventPersonRepository', () => {
         });
     });
 
+    it('finds event person ids by stage, team and name search, and details by ids', async () => {
+        await withIsolatedDatabase(async database => {
+            const repository = buildRepository(database);
+            const aya = await seedEventPerson({
+                database,
+                personOverrides: { name: 'Aya Benali', email: 'one@club.dz' },
+                insertOverrides: { teamId: teamBlueId },
+            });
+            const nour = await seedEventPerson({
+                database,
+                personOverrides: { name: 'Nour Amrani', email: 'two@club.dz' },
+                insertOverrides: { stageId: otherStageId },
+            });
+
+            const all = await repository.findEventPersonIdsByFilter({
+                eventId,
+            });
+            const byTeam = await repository.findEventPersonIdsByFilter({
+                eventId,
+                teamId: teamBlueId,
+            });
+            const byStage = await repository.findEventPersonIdsByFilter({
+                eventId,
+                stageId: otherStageId,
+            });
+            const byName = await repository.findEventPersonIdsByFilter({
+                eventId,
+                search: 'benali',
+            });
+            const otherEvent = await repository.findEventPersonIdsByFilter({
+                eventId: randomUUID(),
+            });
+            const details = await repository.findDetailsByIds([nour.id]);
+
+            expect(all.sort()).toEqual([aya.id, nour.id].sort());
+            expect(byTeam).toEqual([aya.id]);
+            expect(byStage).toEqual([nour.id]);
+            expect(byName).toEqual([aya.id]);
+            expect(otherEvent).toEqual([]);
+            expect(details.map(detail => detail.name)).toEqual([
+                'Nour Amrani',
+            ]);
+            expect(await repository.findDetailsByIds([])).toEqual([]);
+        });
+    });
+
     it('orders the list by creation time then id', async () => {
         await withIsolatedDatabase(async database => {
             const repository = buildRepository(database);
@@ -395,5 +451,69 @@ describe('EventPersonRepository', () => {
                 ),
             ).resolves.toBeNull();
         });
+    });
+    it('locks the row so a concurrent stage move waits for the transaction', async () => {
+        const pool = new Pool({ connectionString: readDatabaseUrl(), max: 2 });
+        const database = drizzle(pool);
+        const repository = new EventPersonRepository(
+            { client: database } as unknown as DatabaseService,
+            new PaginationService(),
+            new PersonSearchUtil(),
+        );
+        const event = await pool.query(
+            `insert into events (name, starts_at, ends_at, location)
+             values ('Lock', now(), now(), 'campus') returning id`,
+        );
+        const person = await pool.query(
+            `insert into persons (name, email) values ('Lock', 'lock@club.dz') returning id`,
+        );
+        const type = await pool.query(
+            `insert into person_types (name, position) values ('lock-type', 99)
+             returning id`,
+        );
+        const eventPerson = await pool.query(
+            `insert into event_persons (event_id, person_id, type_id, workflow_id, stage_id)
+             values ($1, $2, $3, $4, $5) returning id`,
+            [
+                event.rows[0].id,
+                person.rows[0].id,
+                type.rows[0].id,
+                workflowId,
+                stageId,
+            ],
+        );
+        const id: string = eventPerson.rows[0].id;
+        const other = await pool.connect();
+        try {
+            await database.transaction(async tx => {
+                const locked = await repository.findOneByIdForUpdateInTx(
+                    tx as unknown as IDatabaseTransactionClient,
+                    id,
+                );
+                expect(locked?.stageId).toBe(stageId);
+
+                // While the lock is held, another connection cannot move it.
+                await other.query("set lock_timeout = '200ms'");
+                await expect(
+                    other.query(
+                        'update event_persons set stage_id = $1 where id = $2',
+                        [otherStageId, id],
+                    ),
+                ).rejects.toMatchObject({ code: '55P03' });
+            });
+        } finally {
+            other.release();
+            await pool.query('delete from event_persons where id = $1', [id]);
+            await pool.query('delete from persons where id = $1', [
+                person.rows[0].id,
+            ]);
+            await pool.query('delete from person_types where id = $1', [
+                type.rows[0].id,
+            ]);
+            await pool.query('delete from events where id = $1', [
+                event.rows[0].id,
+            ]);
+            await pool.end();
+        }
     });
 });

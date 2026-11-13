@@ -75,7 +75,7 @@ describe('CheckinDomain', () => {
         getOneById: vi.fn(),
     };
     const workflowDomain = {
-        getEventPersonStage: vi.fn(),
+        getEventPersonStageForUpdateInTx: vi.fn(),
         moveEventPersonToKindInTx: vi.fn(),
     };
     const checkinUtil = {
@@ -124,7 +124,7 @@ describe('CheckinDomain', () => {
             personDomain.getEventPersonById.mockResolvedValue({
                 id: eventPersonId,
             });
-            workflowDomain.getEventPersonStage.mockResolvedValue({
+            workflowDomain.getEventPersonStageForUpdateInTx.mockResolvedValue({
                 kind: EnumWorkflowStageKind.accepted,
             });
             const won = buildToken({
@@ -138,6 +138,10 @@ describe('CheckinDomain', () => {
                 checkedInAt: new Date('2026-12-05T08:41:12Z'),
                 person: profile,
             });
+            // The stage is read with the event person locked, in the same tx.
+            expect(
+                workflowDomain.getEventPersonStageForUpdateInTx,
+            ).toHaveBeenCalledWith({}, eventPersonId);
             expect(checkinRepository.checkinInTx).toHaveBeenCalledWith(
                 {},
                 tokenId,
@@ -203,7 +207,7 @@ describe('CheckinDomain', () => {
             personDomain.getEventPersonById.mockResolvedValue({
                 id: eventPersonId,
             });
-            workflowDomain.getEventPersonStage.mockResolvedValue({
+            workflowDomain.getEventPersonStageForUpdateInTx.mockResolvedValue({
                 kind: EnumWorkflowStageKind.intake,
             });
 
@@ -218,7 +222,7 @@ describe('CheckinDomain', () => {
             personDomain.getEventPersonById.mockResolvedValue({
                 id: eventPersonId,
             });
-            workflowDomain.getEventPersonStage.mockResolvedValue({
+            workflowDomain.getEventPersonStageForUpdateInTx.mockResolvedValue({
                 kind: EnumWorkflowStageKind.attended,
             });
             const won = buildToken({
@@ -231,6 +235,9 @@ describe('CheckinDomain', () => {
             ).resolves.toMatchObject({
                 result: 'checked_in',
             });
+            expect(
+                workflowDomain.moveEventPersonToKindInTx,
+            ).not.toHaveBeenCalled();
         });
 
         it('refuses when the workflow has no attended stage and records nothing', async () => {
@@ -238,7 +245,7 @@ describe('CheckinDomain', () => {
             personDomain.getEventPersonById.mockResolvedValue({
                 id: eventPersonId,
             });
-            workflowDomain.getEventPersonStage.mockResolvedValue({
+            workflowDomain.getEventPersonStageForUpdateInTx.mockResolvedValue({
                 kind: EnumWorkflowStageKind.accepted,
             });
             const won = buildToken({
@@ -261,7 +268,7 @@ describe('CheckinDomain', () => {
             personDomain.getEventPersonById.mockResolvedValue({
                 id: eventPersonId,
             });
-            workflowDomain.getEventPersonStage.mockResolvedValue({
+            workflowDomain.getEventPersonStageForUpdateInTx.mockResolvedValue({
                 kind: EnumWorkflowStageKind.accepted,
             });
             checkinRepository.checkinInTx.mockResolvedValue(buildToken());
@@ -276,7 +283,7 @@ describe('CheckinDomain', () => {
             personDomain.getEventPersonById.mockResolvedValue({
                 id: eventPersonId,
             });
-            workflowDomain.getEventPersonStage.mockResolvedValue({
+            workflowDomain.getEventPersonStageForUpdateInTx.mockResolvedValue({
                 kind: EnumWorkflowStageKind.accepted,
             });
             checkinRepository.checkinInTx.mockResolvedValue(null);
@@ -297,7 +304,7 @@ describe('CheckinDomain', () => {
             personDomain.getEventPersonById.mockResolvedValue({
                 id: eventPersonId,
             });
-            workflowDomain.getEventPersonStage.mockResolvedValue({
+            workflowDomain.getEventPersonStageForUpdateInTx.mockResolvedValue({
                 kind: EnumWorkflowStageKind.accepted,
             });
             checkinRepository.checkinInTx.mockResolvedValue(null);
@@ -343,6 +350,19 @@ describe('CheckinDomain', () => {
         });
     });
 
+    describe('revokeInTx', () => {
+        it('revokes the active token through the caller transaction', async () => {
+            const tx = {} as never;
+
+            await domain.revokeInTx(tx, 'ep-1');
+
+            expect(checkinRepository.revokeActiveInTx).toHaveBeenCalledWith(
+                tx,
+                'ep-1',
+            );
+        });
+    });
+
     describe('reissue', () => {
         it('refuses when the event person holds no token', async () => {
             checkinRepository.findOneActiveByEventPersonIdForUpdateInTx.mockResolvedValue(
@@ -382,6 +402,32 @@ describe('CheckinDomain', () => {
                 eventPersonId,
             );
             expect(checkinUtil.renderQr).toHaveBeenCalledWith(freshToken);
+        });
+
+        it('keeps the arrival of a checked-in person on the fresh token', async () => {
+            const arrivedAt = new Date('2026-12-05T08:41:12Z');
+            checkinRepository.findOneActiveByEventPersonIdForUpdateInTx.mockResolvedValue(
+                buildToken({
+                    checkedInAt: arrivedAt,
+                    checkedInBy: 'scanner-1',
+                }),
+            );
+            checkinUtil.generateToken.mockReturnValue('fresh-token');
+            checkinRepository.issueInTx.mockResolvedValue(
+                buildToken({ token: 'fresh-token', checkedInAt: arrivedAt }),
+            );
+            checkinUtil.renderQr.mockResolvedValue('data:image/png;base64,qr');
+
+            await domain.reissue(eventPersonId);
+
+            expect(checkinRepository.issueInTx).toHaveBeenCalledWith(
+                {},
+                expect.objectContaining({
+                    token: 'fresh-token',
+                    checkedInAt: arrivedAt,
+                    checkedInBy: 'scanner-1',
+                }),
+            );
         });
     });
 

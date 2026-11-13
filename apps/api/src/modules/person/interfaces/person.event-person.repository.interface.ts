@@ -15,6 +15,10 @@ export interface IEventPersonRepository {
         options: IEventPersonListOptions,
     ): Promise<IResponsePaginationReturn<IEventPersonDetail>>;
     findOneById(id: string): Promise<IEventPerson | null>;
+    findOneByIdForUpdateInTx(
+        tx: IDatabaseTransactionClient,
+        id: string,
+    ): Promise<IEventPerson | null>;
     findOneDetailById(id: string): Promise<IEventPersonDetail | null>;
     findOneByEventIdAndPersonId(
         eventId: string,
@@ -40,4 +44,11 @@ export interface IEventPersonRepository {
     ): Promise<IEventPerson | null>;
     countByWorkflowId(workflowId: string): Promise<number>;
     countByStageId(stageId: string): Promise<number>;
+    findEventPersonIdsByFilter(options: {
+        eventId: string;
+        stageId?: string;
+        teamId?: string;
+        search?: string;
+    }): Promise<string[]>;
+    findDetailsByIds(ids: string[]): Promise<IEventPersonDetail[]>;
 }

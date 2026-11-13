@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { http, HttpResponse } from 'msw'
+import { delay, http, HttpResponse } from 'msw'
 import type { EventPermission, TeamDto } from '@hr-event/contracts'
 import { describe, expect, it } from 'vitest'
 import { TeamsPanel } from '@/features/teams'
@@ -30,6 +30,31 @@ async function renderPanel({
 }
 
 describe('TeamsPanel', () => {
+  it('announces team loading once and hides its visual skeleton', async () => {
+    server.use(
+      http.get(`${apiUrl}/v1/staff/team/list`, async () => {
+        await delay('infinite')
+        return HttpResponse.json(
+          { data: [], total: 0, page: 1, pageSize: 100 },
+          { headers: corsHeaders },
+        )
+      }),
+    )
+    await renderWithRouter(
+      <TeamsPanel eventId={eventDto.id} eventArchived={false} />,
+      { permissions: ['events.create'] },
+    )
+
+    const announcements = screen.getAllByRole('status')
+    expect(announcements).toHaveLength(1)
+    expect(announcements[0]).toHaveTextContent('Loading the teams')
+    const skeletons = document.querySelectorAll('[data-slot="skeleton"]')
+    expect(skeletons).toHaveLength(1)
+    expect(
+      document.querySelectorAll('[data-slot="skeleton"][aria-hidden="true"]'),
+    ).toHaveLength(skeletons.length)
+  })
+
   it('lists the teams in one list with one New team button', async () => {
     await renderPanel()
 

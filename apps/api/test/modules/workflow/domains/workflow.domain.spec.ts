@@ -114,6 +114,7 @@ describe('WorkflowDomain', () => {
     };
     const personDomain = {
         getEventPersonById: vi.fn(),
+        getEventPersonByIdForUpdateInTx: vi.fn(),
         countByWorkflowId: vi.fn(),
         countByStageId: vi.fn(),
         moveStageInTx: vi.fn(),
@@ -784,7 +785,7 @@ describe('WorkflowDomain', () => {
         });
 
         it('returns the stage an event person currently sits at', async () => {
-            personDomain.getEventPersonById.mockResolvedValue({
+            personDomain.getEventPersonByIdForUpdateInTx.mockResolvedValue({
                 id: eventPersonId,
                 workflowId,
                 stageId,
@@ -796,12 +797,15 @@ describe('WorkflowDomain', () => {
             workflowStageRepository.findOneById.mockResolvedValue(current);
 
             await expect(
-                domain.getEventPersonStage(eventPersonId),
+                domain.getEventPersonStageForUpdateInTx(tx, eventPersonId),
             ).resolves.toBe(current);
+            expect(
+                personDomain.getEventPersonByIdForUpdateInTx,
+            ).toHaveBeenCalledWith(tx, eventPersonId);
         });
 
         it('throws when the event person stage row is missing', async () => {
-            personDomain.getEventPersonById.mockResolvedValue({
+            personDomain.getEventPersonByIdForUpdateInTx.mockResolvedValue({
                 id: eventPersonId,
                 workflowId,
                 stageId,
@@ -809,12 +813,12 @@ describe('WorkflowDomain', () => {
             workflowStageRepository.findOneById.mockResolvedValue(null);
 
             await expect(
-                domain.getEventPersonStage(eventPersonId),
+                domain.getEventPersonStageForUpdateInTx(tx, eventPersonId),
             ).rejects.toBeInstanceOf(WorkflowStageNotFoundException);
         });
 
         it('moves an event person to a kind inside the caller transaction', async () => {
-            personDomain.getEventPersonById.mockResolvedValue({
+            personDomain.getEventPersonByIdForUpdateInTx.mockResolvedValue({
                 id: eventPersonId,
                 workflowId,
                 stageId,
@@ -854,8 +858,20 @@ describe('WorkflowDomain', () => {
             );
         });
 
+        it('refuses moving to a review kind in a transaction without a decision', async () => {
+            await expect(
+                domain.moveEventPersonToKindInTx({
+                    tx,
+                    eventPersonId,
+                    kind: EnumWorkflowStageKind.accepted,
+                    actor: 'scanner-1',
+                }),
+            ).rejects.toBeInstanceOf(WorkflowDecisionRequiredException);
+            expect(personDomain.moveStageInTx).not.toHaveBeenCalled();
+        });
+
         it('refuses moving to a kind the workflow has no stage of', async () => {
-            personDomain.getEventPersonById.mockResolvedValue({
+            personDomain.getEventPersonByIdForUpdateInTx.mockResolvedValue({
                 id: eventPersonId,
                 workflowId,
                 stageId,
@@ -872,6 +888,69 @@ describe('WorkflowDomain', () => {
                     actor: 'scanner-1',
                 }),
             ).rejects.toBeInstanceOf(WorkflowInvalidTransitionException);
+        });
+
+        it('picks the target stage when several stages of the kind exist', async () => {
+            personDomain.getEventPersonByIdForUpdateInTx.mockResolvedValue({
+                id: eventPersonId,
+                workflowId,
+                stageId,
+            });
+            workflowStageRepository.findAllByWorkflowId.mockResolvedValue([
+                buildStage(),
+                buildStage({
+                    id: 'accepted-a',
+                    kind: EnumWorkflowStageKind.accepted,
+                }),
+                buildStage({
+                    id: 'accepted-b',
+                    kind: EnumWorkflowStageKind.accepted,
+                }),
+            ]);
+            const transition = buildTransition({ toStageId: 'accepted-b' });
+            stageTransitionRepository.createInTx.mockResolvedValue(transition);
+
+            const result = await domain.moveEventPersonToKindInTx({
+                tx,
+                eventPersonId,
+                kind: EnumWorkflowStageKind.accepted,
+                actor: 'hr-1',
+                isReviewDecision: true,
+                targetStageId: 'accepted-b',
+            });
+
+            expect(result).toBe(transition);
+            expect(personDomain.moveStageInTx).toHaveBeenCalledWith(
+                tx,
+                eventPersonId,
+                'accepted-b',
+            );
+        });
+
+        it('refuses a target stage of another kind', async () => {
+            personDomain.getEventPersonByIdForUpdateInTx.mockResolvedValue({
+                id: eventPersonId,
+                workflowId,
+                stageId,
+            });
+            workflowStageRepository.findAllByWorkflowId.mockResolvedValue([
+                buildStage({
+                    id: 'rejected-a',
+                    kind: EnumWorkflowStageKind.rejected,
+                }),
+            ]);
+
+            await expect(
+                domain.moveEventPersonToKindInTx({
+                    tx,
+                    eventPersonId,
+                    kind: EnumWorkflowStageKind.accepted,
+                    actor: 'hr-1',
+                    isReviewDecision: true,
+                    targetStageId: 'rejected-a',
+                }),
+            ).rejects.toBeInstanceOf(WorkflowInvalidTransitionException);
+            expect(personDomain.moveStageInTx).not.toHaveBeenCalled();
         });
 
         it('returns transition history for an event person', async () => {
