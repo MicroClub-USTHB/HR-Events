@@ -67,7 +67,7 @@ function ReissueButton({ row }: { row: Attendance }) {
       className="min-h-11"
       icon="leading"
       iconDefinition={<RefreshCw aria-hidden="true" />}
-      aria-label={`Reissue the code of ${row.person.name}`}
+      aria-label={`Reissue code for ${row.person.name}`}
       onClick={() => onReissue(row)}
     >
       Reissue code
