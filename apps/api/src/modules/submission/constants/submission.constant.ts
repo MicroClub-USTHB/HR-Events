@@ -9,3 +9,10 @@ export const SubmissionNameMaxLength = 120;
  * @public
  */
 export const OutboxLockSeconds = 60;
+
+/**
+ * Retry delay while a form's webhook is unlinked or gone: no MCID call is made,
+ * so a short wait lets a relink be picked up on the next worker tick.
+ * @public
+ */
+export const OutboxWebhookWaitMs = 60_000;

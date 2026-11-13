@@ -777,6 +777,19 @@ describe('FormDomain', () => {
                 }),
             );
         });
+
+        it('keeps the first 410 time when the webhook is already marked gone', async () => {
+            const firstGoneAt = new Date('2026-11-01T10:00:00.000Z');
+            formRepository.findOneById.mockResolvedValueOnce({
+                ...mockForm,
+                webhookGoneAt: firstGoneAt,
+            });
+
+            const result = await domain.markWebhookGone(mockForm.id);
+
+            expect(result.webhookGoneAt).toBe(firstGoneAt);
+            expect(formRepository.updateById).not.toHaveBeenCalled();
+        });
     });
 
     describe('getPublicDefinition & getOpenFormBySlug', () => {

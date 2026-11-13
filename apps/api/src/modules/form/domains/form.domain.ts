@@ -761,6 +761,11 @@ export class FormDomain {
             throw new FormNotFoundException();
         }
 
+        // Keep the first 410: HR needs to know since when the webhook is gone.
+        if (form.webhookGoneAt) {
+            return form;
+        }
+
         const updated = await this.formRepository.updateById(id, {
             webhookGoneAt: new Date(),
         });
