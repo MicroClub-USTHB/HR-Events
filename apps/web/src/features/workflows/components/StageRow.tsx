@@ -165,7 +165,8 @@ export function StageRow({
             aria-label={`Delete ${stage.name}`}
             // Disabled but reachable, so the reason is read with it.
             focusableWhenDisabled
-            disabled={blockReason !== undefined}
+            // Also while the people in it are counted, so a full stage is never offered for deletion.
+            disabled={blockReason !== undefined || occupancy.isLoading}
             aria-describedby={blockReason ? reasonId : undefined}
             onClick={onDelete}
             className="min-h-11 min-w-11"

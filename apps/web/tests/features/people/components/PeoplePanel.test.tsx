@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { delay, http, HttpResponse } from 'msw'
@@ -43,11 +44,13 @@ async function renderPanel({
   eventArchived = false,
   filters = { page: 1, pageSize: 20 },
   openPersonId,
+  personExtra,
 }: {
   permissions?: EventPermission[]
   eventArchived?: boolean
   filters?: PeopleFilters
   openPersonId?: string
+  personExtra?: (eventPersonId: string) => ReactNode
 } = {}) {
   const onFiltersChange = vi.fn()
   const onClosePerson = vi.fn()
@@ -65,6 +68,7 @@ async function renderPanel({
       teamsFailed={false}
       personTypes={personTypes}
       personTypesFailed={false}
+      personExtra={personExtra}
     />,
     { permissions },
   )
@@ -204,6 +208,18 @@ describe('PeoplePanel drawer', () => {
     expect(
       within(drawer).queryByRole('combobox', { name: 'Team' }),
     ).not.toBeInTheDocument()
+  })
+
+  it('shows what the route composes under the person, for that person', async () => {
+    await renderPanel({
+      openPersonId: staffPersonDto.eventPersonId,
+      personExtra: (eventPersonId) => <p>History of {eventPersonId}</p>,
+    })
+
+    const drawer = await screen.findByRole('dialog', { name: 'Yanis R.' })
+    expect(
+      within(drawer).getByText(`History of ${staffPersonDto.eventPersonId}`),
+    ).toBeVisible()
   })
 
   it('takes a participant out of their team and keeps them listed', async () => {

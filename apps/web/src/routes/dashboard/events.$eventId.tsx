@@ -35,6 +35,7 @@ import {
   useTeams,
 } from '@/features/teams'
 import {
+  EventPersonStageHistory,
   WorkflowsPanel,
   useWorkflows,
   workflowListOptions,
@@ -240,7 +241,8 @@ function EmailsTab({
   )
 }
 
-// Route-level composition: the People tab names teams and person types, which belong to other features.
+// Route-level composition: the People tab names teams and person types, and shows each person's stage
+// history; those belong to other features.
 function PeopleTab({ event }: { event: HrEvent }) {
   const { page, pageSize, search, teamId, personTypeId, person, mismatchPage } =
     Route.useSearch()
@@ -276,6 +278,12 @@ function PeopleTab({ event }: { event: HrEvent }) {
       teamsFailed={teams.isError}
       personTypes={personTypes.data}
       personTypesFailed={personTypes.isError}
+      personExtra={(eventPersonId) => (
+        <EventPersonStageHistory
+          eventId={event.id}
+          eventPersonId={eventPersonId}
+        />
+      )}
     />
   )
 }
