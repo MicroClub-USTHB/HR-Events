@@ -1,4 +1,12 @@
-import { index, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import {
+    check,
+    index,
+    pgTable,
+    text,
+    timestamp,
+    uuid,
+} from 'drizzle-orm/pg-core';
 
 export const reviewDecisionTable = pgTable(
     'review_decisions',
@@ -16,5 +24,13 @@ export const reviewDecisionTable = pgTable(
     table => [
         index('review_decisions_event_id_idx').on(table.eventId),
         index('review_decisions_event_person_id_idx').on(table.eventPersonId),
+        check(
+            'review_decisions_outcome_check',
+            sql`${table.outcome} in ('accepted', 'waitlisted', 'rejected')`,
+        ),
+        check(
+            'review_decisions_source_check',
+            sql`${table.source} in ('review', 'direct_add')`,
+        ),
     ],
 );
