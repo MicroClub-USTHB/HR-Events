@@ -263,4 +263,25 @@ describe('SubmissionRepository (Integration)', () => {
             expect(cursor).toBeNull();
         });
     });
+
+    it('refuses an answer whose submission does not exist (answers.submission_id fk)', async () => {
+        await withIsolatedDatabase(async database => {
+            const repository = new SubmissionRepository(
+                database as unknown as DatabaseService,
+                new PaginationService(),
+            );
+
+            await expect(
+                database.withTransaction(tx =>
+                    repository.createAnswersInTx(tx, [
+                        {
+                            submissionId: randomUUID(),
+                            fieldKey: 'name',
+                            value: 'Ada',
+                        },
+                    ]),
+                ),
+            ).rejects.toThrow();
+        });
+    });
 });
