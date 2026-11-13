@@ -1,4 +1,4 @@
-# Exceptions and status codes
+﻿# Exceptions and status codes
 
 ## Hierarchy
 
@@ -61,7 +61,7 @@ each enum owns one **hundred block**; members run contiguously from the block ba
 | `51400`-`51415` | `modules/form` (`notFound`, `fieldNotFound`, `slugTaken`, `workflowRequired`, `archived`, `webhookNotLinked`, `fieldTypeDisabled`, `invalidFieldSet`, `notReadyToOpen`, `invalidStatusTransition`, `fieldReorderInvalid`, `schemaLocked`, `workflowEventMismatch`, `slugLocked`, `webhookSyncUnavailable`, `formClosed`) |
 | `51500`-`51504` | `modules/submission` (`notFound`, `validation`, `formNotLinked`, `pullAlreadyRunning`, `importCsvInvalid`)                                                                                                                                                                           |
 | `51600`-`51604` | `modules/checkin` (`notFound`, `revoked`, `wrongEvent`, `notAccepted`, `noAttendedStage`)                                                                                                                                                                                                                            |
-| `51700`         | `modules/review` (`notFound`)                                                                                                                                                                                                                                                                                          |
+| `51700`-`51701` | `modules/review` (`reasonRequired`, `ambiguousTarget`)                                                                                                                                                                                                                                                                
 | `51800`-`51802` | `modules/email` (`notFound`, `unknownVariable`, `duplicateScope`)                                                                                                                                                                                                                                                      |
 | `51900`-`51905` | `modules/discord` (`notFound`, `notLinked`, `alreadyProvisioned`, `layoutNotFound`, `layoutNameTaken`, `mcidEndpointUnavailable`)                                                                                                                                                                                      |
 | `52000`-`52002` | `modules/auth` (`invalidState`, `noDashboardAccess`, `sessionExpired`)                                                                                                                                                                                                                                                 |
