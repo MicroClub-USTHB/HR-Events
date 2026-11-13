@@ -241,10 +241,12 @@ export class EventPersonRepository implements IEventPersonRepository {
         eventId,
         stageId,
         teamId,
+        search,
     }: {
         eventId: string;
         stageId?: string;
         teamId?: string;
+        search?: string;
     }): Promise<string[]> {
         const filters = [eq(eventPersonTable.eventId, eventId)];
         if (stageId) {
@@ -253,9 +255,23 @@ export class EventPersonRepository implements IEventPersonRepository {
         if (teamId) {
             filters.push(eq(eventPersonTable.teamId, teamId));
         }
+        if (search) {
+            const pattern = this.personSearchUtil.containsPattern(search);
+            const searchFilter = or(
+                ilike(personTable.name, pattern),
+                ilike(personTable.email, pattern),
+            );
+            if (searchFilter) {
+                filters.push(searchFilter);
+            }
+        }
         const rows = await this.databaseService.client
             .select({ id: eventPersonTable.id })
             .from(eventPersonTable)
+            .innerJoin(
+                personTable,
+                eq(eventPersonTable.personId, personTable.id),
+            )
             .where(and(...filters));
 
         return rows.map(r => r.id);

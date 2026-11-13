@@ -232,7 +232,7 @@ describe('SubmissionDomain', () => {
                 submission,
             ]);
 
-            const result = await domain.getOneById(submission.id);
+            const result = await domain.getSubmissionDetail(submission.id);
 
             expect(result.id).toBe(submission.id);
             expect(result.person).toEqual({
@@ -260,12 +260,44 @@ describe('SubmissionDomain', () => {
             expect(result.history).toHaveLength(1);
         });
 
+        it('uses the email history and the field key label for an unlinked submission', async () => {
+            const unlinked = { ...submission, eventPersonId: null };
+            submissionRepository.findOneById.mockResolvedValue(unlinked);
+            formDomain.getOneById.mockResolvedValue(openForm);
+            submissionRepository.findAnswersBySubmissionId.mockResolvedValue([
+                {
+                    id: 'a-2',
+                    submissionId: unlinked.id,
+                    fieldKey: 'removed_field',
+                    value: 'x',
+                },
+            ]);
+            submissionRepository.findHistoryByEmail.mockResolvedValue([
+                unlinked,
+            ]);
+
+            const result = await domain.getSubmissionDetail(unlinked.id);
+
+            expect(result.person).toBeNull();
+            expect(result.eventPerson).toBeNull();
+            expect(result.answers[0]?.label).toBe('removed_field');
+            expect(
+                submissionRepository.findHistoryByEmail,
+            ).toHaveBeenCalledWith(unlinked.formId, unlinked.submitterEmail);
+            expect(
+                submissionRepository.findHistoryByEventPersonId,
+            ).not.toHaveBeenCalled();
+            expect(result.history).toEqual([
+                expect.objectContaining({ id: unlinked.id, isCurrent: true }),
+            ]);
+        });
+
         it('throws when the submission is missing', async () => {
             submissionRepository.findOneById.mockResolvedValue(null);
 
-            await expect(domain.getOneById(submission.id)).rejects.toThrow(
-                SubmissionNotFoundException,
-            );
+            await expect(
+                domain.getSubmissionDetail(submission.id),
+            ).rejects.toThrow(SubmissionNotFoundException);
         });
 
         it('lists submissions with preview and resolved stage/team names', async () => {
@@ -355,6 +387,36 @@ describe('SubmissionDomain', () => {
                 teamId: undefined,
             });
             expect(result.data).toEqual([]);
+        });
+
+        it('passes the event persons whose name matches the search to the repository', async () => {
+            formDomain.getOneById.mockResolvedValue(openForm);
+            personDomain.findEventPersonIdsByFilter.mockResolvedValue(['ep-9']);
+            submissionRepository.findWithPaginationOffsetByStaff.mockResolvedValue(
+                { data: [], total: 0, page: 1, pageSize: 20 },
+            );
+
+            await domain.listSubmissions(
+                { page: 1, pageSize: 20, limit: 20, offset: 0 },
+                { page: 1, pageSize: 20, formId: 'form-1', search: 'sara' },
+            );
+
+            expect(
+                personDomain.findEventPersonIdsByFilter,
+            ).toHaveBeenCalledWith({
+                eventId: openForm.eventId,
+                search: 'sara',
+            });
+            expect(
+                submissionRepository.findWithPaginationOffsetByStaff,
+            ).toHaveBeenCalledWith(
+                expect.anything(),
+                expect.objectContaining({
+                    search: 'sara',
+                    searchEventPersonIds: ['ep-9'],
+                    eventPersonIds: undefined,
+                }),
+            );
         });
     });
 

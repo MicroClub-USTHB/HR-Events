@@ -44,6 +44,7 @@ export interface IEventPersonRepository {
         eventId: string;
         stageId?: string;
         teamId?: string;
+        search?: string;
     }): Promise<string[]>;
     findDetailsByIds(ids: string[]): Promise<IEventPersonDetail[]>;
 }

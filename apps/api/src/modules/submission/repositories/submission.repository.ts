@@ -87,34 +87,32 @@ export class SubmissionRepository implements ISubmissionRepository {
 
     async findWithPaginationOffsetByStaff(
         { page, pageSize, limit, offset }: IPaginationOffsetParams,
-        filters?: ISubmissionListFilters,
+        filters: ISubmissionListFilters,
     ): Promise<IResponsePaginationReturn<ISubmission>> {
         const client = this.databaseService.client;
-        const conditions: (SQL | undefined)[] = [];
+        const conditions: (SQL | undefined)[] = [
+            eq(submissionTable.formId, filters.formId),
+        ];
 
-        if (filters?.formId) {
-            conditions.push(eq(submissionTable.formId, filters.formId));
-        }
-
-        if (filters?.isCurrent !== undefined) {
+        if (filters.isCurrent !== undefined) {
             conditions.push(eq(submissionTable.isCurrent, filters.isCurrent));
         }
 
-        if (filters?.linked === true) {
+        if (filters.linked === true) {
             conditions.push(isNotNull(submissionTable.eventPersonId));
-        } else if (filters?.linked === false) {
+        } else if (filters.linked === false) {
             conditions.push(isNull(submissionTable.eventPersonId));
         }
 
-        if (filters?.dateFrom) {
+        if (filters.dateFrom) {
             conditions.push(gte(submissionTable.receivedAt, filters.dateFrom));
         }
 
-        if (filters?.dateTo) {
+        if (filters.dateTo) {
             conditions.push(lte(submissionTable.receivedAt, filters.dateTo));
         }
 
-        if (filters?.eventPersonIds !== undefined) {
+        if (filters.eventPersonIds !== undefined) {
             if (filters.eventPersonIds.length === 0) {
                 conditions.push(sql`1 = 0`);
             } else {
@@ -127,12 +125,22 @@ export class SubmissionRepository implements ISubmissionRepository {
             }
         }
 
-        if (filters?.search && filters.search.trim()) {
-            const term = `%${filters.search.trim()}%`;
+        if (filters.search && filters.search.trim()) {
+            const escaped = filters.search
+                .trim()
+                .replace(/[\\%_]/g, c => `\\${c}`);
+            const term = `%${escaped}%`;
+            const searchEventPersonIds = filters.searchEventPersonIds ?? [];
             conditions.push(
                 or(
                     ilike(submissionTable.submitterEmail, term),
                     ilike(submissionTable.submitterDiscordId, term),
+                    searchEventPersonIds.length > 0
+                        ? inArray(
+                              submissionTable.eventPersonId,
+                              searchEventPersonIds,
+                          )
+                        : undefined,
                     sql`EXISTS (
                         SELECT 1 FROM ${answerTable}
                         WHERE ${answerTable.submissionId} = ${submissionTable.id}

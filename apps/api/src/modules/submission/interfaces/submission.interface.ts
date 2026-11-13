@@ -34,6 +34,8 @@ export interface ISubmissionListFilters {
     dateFrom?: Date;
     dateTo?: Date;
     search?: string;
+    /** Event persons whose name or email matches `search`. */
+    searchEventPersonIds?: string[];
     eventPersonIds?: string[];
 }
 
