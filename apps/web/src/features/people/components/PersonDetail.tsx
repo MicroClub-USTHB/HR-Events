@@ -1,4 +1,5 @@
 import { UserX } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { EmptyState } from '@/shared/components/common/EmptyState'
 import { McAlert } from '@/shared/components/ui/mc-alert'
 import { McButton } from '@/shared/components/ui/mc-button'
@@ -23,10 +24,17 @@ export type PersonDetailProps = PersonLists & {
   eventId: string
   /** Cosmetic: the API refuses every change without events.create or on an archived event. */
   editable: boolean
+  /** Shown under the details: what other features say about this event person, composed by the route. */
+  personExtra?: (eventPersonId: string) => ReactNode
 }
 
 // The content of the drawer: one event person, or why they cannot be shown.
-export function PersonDetail({ id, eventId, ...rest }: PersonDetailProps) {
+export function PersonDetail({
+  id,
+  eventId,
+  personExtra,
+  ...rest
+}: PersonDetailProps) {
   const person = useEventPerson(id)
 
   if (person.data === undefined && !person.isError) {
@@ -86,5 +94,10 @@ export function PersonDetail({ id, eventId, ...rest }: PersonDetailProps) {
     )
   }
 
-  return <PersonSummary person={person.data} {...rest} />
+  return (
+    <div className="flex flex-col gap-6">
+      <PersonSummary person={person.data} {...rest} />
+      {personExtra?.(id)}
+    </div>
+  )
 }

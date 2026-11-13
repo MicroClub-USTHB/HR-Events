@@ -33,7 +33,11 @@ import {
   teamListOptions,
   useTeams,
 } from '@/features/teams'
-import { WorkflowsPanel, workflowListOptions } from '@/features/workflows'
+import {
+  EventPersonStageHistory,
+  WorkflowsPanel,
+  workflowListOptions,
+} from '@/features/workflows'
 import { ApiError } from '@/shared/types'
 
 const defaultSearch = {
@@ -217,7 +221,8 @@ function EmailsTab({
   )
 }
 
-// Route-level composition: the People tab names teams and person types, which belong to other features.
+// Route-level composition: the People tab names teams and person types, and shows each person's stage
+// history; those belong to other features.
 function PeopleTab({ event }: { event: HrEvent }) {
   const { page, pageSize, search, teamId, personTypeId, person, mismatchPage } =
     Route.useSearch()
@@ -253,6 +258,12 @@ function PeopleTab({ event }: { event: HrEvent }) {
       teamsFailed={teams.isError}
       personTypes={personTypes.data}
       personTypesFailed={personTypes.isError}
+      personExtra={(eventPersonId) => (
+        <EventPersonStageHistory
+          eventId={event.id}
+          eventPersonId={eventPersonId}
+        />
+      )}
     />
   )
 }
