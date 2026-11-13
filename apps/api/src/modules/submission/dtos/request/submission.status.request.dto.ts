@@ -5,7 +5,7 @@ import { z } from 'zod';
  * @public
  */
 export const SubmissionStatusParamSchema = z.object({
-    formId: z.string().uuid(),
+    formId: z.uuid(),
 });
 
 /**

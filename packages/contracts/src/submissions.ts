@@ -25,7 +25,19 @@ export interface SubmitAnswersResponseDto {
 }
 
 /**
- * Wire shape of the registration outbox status for staff dashboard.
+ * Response returned after pulling submissions from MCID or importing CSV (HTTP 200 OK).
+ * @public
+ */
+export interface SubmissionPullResponseDto {
+  formId: string;
+  newSubmissions: number;
+  skipped: number;
+  unlinked: number;
+  lastPulledAt: string;
+}
+
+/**
+ * Wire shape of the registration outbox and pull status for staff dashboard.
  * @public
  */
 export interface SubmissionStatusDto {
@@ -33,6 +45,7 @@ export interface SubmissionStatusDto {
   waitingCount: number;
   lastError: string | null;
   webhookInactive: boolean;
+  lastPulledAt: string | null;
 }
 
 /**
@@ -42,4 +55,7 @@ export interface SubmissionStatusDto {
 export enum EnumSubmissionStatusCodeError {
   notFound = 51500,
   validation = 51501,
+  formNotLinked = 51502,
+  pullAlreadyRunning = 51503,
+  importCsvInvalid = 51504,
 }

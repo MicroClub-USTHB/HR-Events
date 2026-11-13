@@ -1,12 +1,14 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import type {
     RegistrationOutboxStatus as ContractRegistrationOutboxStatus,
+    SubmissionPullResponseDto as ContractSubmissionPullResponseDto,
     SubmissionStatusDto as ContractSubmissionStatusDto,
     SubmitAnswersRequestDto as ContractSubmitAnswersRequestDto,
     SubmitAnswersResponseDto as ContractSubmitAnswersResponseDto,
 } from '@hr-event/contracts';
 import { EnumSubmissionStatusCodeError as ContractStatusCodes } from '@hr-event/contracts';
 import type { SubmissionSubmitBodyDto } from '@modules/submission/dtos/request/submission.submit.request.dto';
+import type { SubmissionPullResponseDto } from '@modules/submission/dtos/submission.pull-response.dto';
 import type { SubmissionStatusDto } from '@modules/submission/dtos/submission.status.dto';
 import type { SubmitAnswersResponseDto } from '@modules/submission/dtos/submission.submit-response.dto';
 import { EnumRegistrationOutboxStatus } from '@modules/submission/enums/submission.registration-outbox-status.enum';
@@ -17,6 +19,7 @@ describe('Submission DTOs', () => {
         expectTypeOf<SubmissionSubmitBodyDto>().toExtend<ContractSubmitAnswersRequestDto>();
         expectTypeOf<SubmitAnswersResponseDto>().toExtend<ContractSubmitAnswersResponseDto>();
         expectTypeOf<SubmissionStatusDto>().toExtend<ContractSubmissionStatusDto>();
+        expectTypeOf<SubmissionPullResponseDto>().toExtend<ContractSubmissionPullResponseDto>();
         expectTypeOf<EnumRegistrationOutboxStatus>().toExtend<ContractRegistrationOutboxStatus>();
     });
 

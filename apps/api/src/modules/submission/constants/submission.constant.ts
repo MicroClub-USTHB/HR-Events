@@ -16,3 +16,21 @@ export const OutboxLockSeconds = 60;
  * @public
  */
 export const OutboxWebhookWaitMs = 60_000;
+
+/**
+ * Largest CSV export HR can upload for the interim import (MCID contract M1 bridge).
+ * @public
+ */
+export const SubmissionCsvMaxBytes = 5 * 1024 * 1024;
+
+/**
+ * Longest MCID submission id, client ref or Discord ID accepted in a request.
+ * @public
+ */
+export const SubmissionRefMaxLength = 200;
+
+/**
+ * Longest unlinked reason accepted in a request.
+ * @public
+ */
+export const SubmissionReasonMaxLength = 500;
