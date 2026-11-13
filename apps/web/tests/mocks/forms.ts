@@ -41,6 +41,7 @@ export const draftFormDto: FormDetailDto = {
   slug: 'hackathon-2026',
   status: 'draft',
   webhookLinked: false,
+  webhookGoneAt: null,
   archivedAt: null,
   createdAt: '2026-11-01T09:00:00.000Z',
   updatedAt: '2026-11-01T09:05:00.000Z',
