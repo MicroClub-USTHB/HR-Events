@@ -350,6 +350,19 @@ describe('CheckinDomain', () => {
         });
     });
 
+    describe('revokeInTx', () => {
+        it('revokes the active token through the caller transaction', async () => {
+            const tx = {} as never;
+
+            await domain.revokeInTx(tx, 'ep-1');
+
+            expect(checkinRepository.revokeActiveInTx).toHaveBeenCalledWith(
+                tx,
+                'ep-1',
+            );
+        });
+    });
+
     describe('reissue', () => {
         it('refuses when the event person holds no token', async () => {
             checkinRepository.findOneActiveByEventPersonIdForUpdateInTx.mockResolvedValue(

@@ -22,7 +22,7 @@ real swappable seam), `worker` (interval job harness, no tables). Features live 
 | `form`       | S7        | `forms`, `form_fields`                                                   | event, workflow                                |
 | `submission` | S8, S9    | `submissions`, `answers`, `ingest_cursors`, `registration_outbox`        | form, workflow, person                         |
 | `checkin`    | S13       | `qr_tokens`                                                              | workflow, person, team                         |
-| `review`     | S10       | `review_decisions`                                                       | submission, workflow, checkin, person          |
+| `review`     | S10       | `review_decisions`                                                       | event, submission, workflow, checkin, person   |
 | `email`      | S14       | `email_templates`, `email_sends`                                         | event, workflow, checkin, person (+ kit email) |
 | `discord`    | S4        | `event_discord`, `discord_layout_templates`                              | event                                          |
 
@@ -41,6 +41,7 @@ flowchart LR
   checkin --> workflow
   checkin --> person
   checkin --> team
+  review --> event
   review --> submission
   review --> workflow
   review --> checkin
