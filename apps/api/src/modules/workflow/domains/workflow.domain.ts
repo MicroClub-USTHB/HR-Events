@@ -706,4 +706,14 @@ export class WorkflowDomain {
             reason: params.reason ?? null,
         });
     }
+
+    async findStagesByWorkflowIds(
+        workflowIds: string[],
+    ): Promise<IWorkflowStage[]> {
+        return this.workflowStageRepository.findAllByWorkflowIds(workflowIds);
+    }
+
+    async getStageById(stageId: string): Promise<IWorkflowStage | null> {
+        return this.workflowStageRepository.findOneById(stageId);
+    }
 }
