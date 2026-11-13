@@ -19,7 +19,8 @@ import { SubmissionHttpService } from '@modules/submission/services/submission.h
 
 @Controller({ version: '1', path: '/submission' })
 @ApiTags('Public Submissions')
-@Throttle({ public: { limit: 10, ttl: 60000 } })
+// Per IP and form. High enough for a campus NAT rush, low enough to cap a flood.
+@Throttle({ public: { limit: 60, ttl: 60000 } })
 export class SubmissionPublicController {
     constructor(
         private readonly submissionHttpService: SubmissionHttpService,
