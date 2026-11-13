@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { and, count, desc, eq, isNull, sql } from 'drizzle-orm';
-import type { IDatabaseTransactionClient } from '@common/database/interfaces/database.interface';
+import { and, count, desc, eq, sql } from 'drizzle-orm';
+import type {
+    IDatabaseClient,
+    IDatabaseTransactionClient,
+} from '@common/database/interfaces/database.interface';
 import { DatabaseService } from '@common/database/services/database.service';
 import type { IPaginationOffsetParams } from '@common/pagination/interfaces/pagination.interface';
 import { PaginationService } from '@common/pagination/services/pagination.service';
@@ -23,6 +26,49 @@ export class SubmissionRepository implements ISubmissionRepository {
         private readonly databaseService: DatabaseService,
         private readonly paginationService: PaginationService,
     ) {}
+
+    private async selectCursor(
+        client: IDatabaseClient | IDatabaseTransactionClient,
+        formId: string,
+    ): Promise<IIngestCursor | null> {
+        const rows = await client
+            .select()
+            .from(ingestCursorTable)
+            .where(eq(ingestCursorTable.formId, formId))
+            .limit(1);
+
+        return rows[0] ?? null;
+    }
+
+    private async writeCursor(
+        client: IDatabaseClient | IDatabaseTransactionClient,
+        formId: string,
+        cursor: string,
+        lastError: string | null,
+    ): Promise<IIngestCursor> {
+        const now = new Date();
+        const rows = await client
+            .insert(ingestCursorTable)
+            .values({
+                formId,
+                cursor,
+                lastError,
+                lastPulledAt: now,
+                updatedAt: now,
+            })
+            .onConflictDoUpdate({
+                target: ingestCursorTable.formId,
+                set: {
+                    cursor,
+                    lastError,
+                    lastPulledAt: now,
+                    updatedAt: now,
+                },
+            })
+            .returning();
+
+        return rows[0] as IIngestCursor;
+    }
 
     async findWithPaginationOffsetByStaff({
         page,
@@ -60,12 +106,11 @@ export class SubmissionRepository implements ISubmissionRepository {
         return rows[0] ?? null;
     }
 
-    async findOneByMcidSubmissionId(
+    async findOneByMcidSubmissionIdInTx(
+        tx: IDatabaseTransactionClient,
         mcidSubmissionId: string,
-        tx?: IDatabaseTransactionClient,
     ): Promise<ISubmission | null> {
-        const client = tx ?? this.databaseService.client;
-        const rows = await client
+        const rows = await tx
             .select()
             .from(submissionTable)
             .where(eq(submissionTable.mcidSubmissionId, mcidSubmissionId))
@@ -74,12 +119,11 @@ export class SubmissionRepository implements ISubmissionRepository {
         return rows[0] ?? null;
     }
 
-    async findOneByClientRef(
+    async findOneByClientRefInTx(
+        tx: IDatabaseTransactionClient,
         clientRef: string,
-        tx?: IDatabaseTransactionClient,
     ): Promise<ISubmission | null> {
-        const client = tx ?? this.databaseService.client;
-        const rows = await client
+        const rows = await tx
             .select()
             .from(submissionTable)
             .where(eq(submissionTable.clientRef, clientRef))
@@ -88,57 +132,41 @@ export class SubmissionRepository implements ISubmissionRepository {
         return rows[0] ?? null;
     }
 
-    async findCursorByFormId(
-        formId: string,
-        tx?: IDatabaseTransactionClient,
-    ): Promise<IIngestCursor | null> {
-        const client = tx ?? this.databaseService.client;
-        const rows = await client
-            .select()
-            .from(ingestCursorTable)
-            .where(eq(ingestCursorTable.formId, formId))
-            .limit(1);
+    async findCursorByFormId(formId: string): Promise<IIngestCursor | null> {
+        return this.selectCursor(this.databaseService.client, formId);
+    }
 
-        return rows[0] ?? null;
+    async findCursorByFormIdInTx(
+        tx: IDatabaseTransactionClient,
+        formId: string,
+    ): Promise<IIngestCursor | null> {
+        return this.selectCursor(tx, formId);
     }
 
     async upsertCursor(
         formId: string,
         cursor: string,
         lastError: string | null,
-        tx?: IDatabaseTransactionClient,
     ): Promise<IIngestCursor> {
-        const client = tx ?? this.databaseService.client;
-        const now = new Date();
-        const rows = await client
-            .insert(ingestCursorTable)
-            .values({
-                formId,
-                cursor,
-                lastError,
-                lastPulledAt: now,
-                updatedAt: now,
-            })
-            .onConflictDoUpdate({
-                target: ingestCursorTable.formId,
-                set: {
-                    cursor,
-                    lastError,
-                    lastPulledAt: now,
-                    updatedAt: now,
-                },
-            })
-            .returning();
-
-        return rows[0] as IIngestCursor;
+        return this.writeCursor(
+            this.databaseService.client,
+            formId,
+            cursor,
+            lastError,
+        );
     }
 
-    async create(
-        dto: ISubmissionInsert,
-        tx?: IDatabaseTransactionClient,
-    ): Promise<ISubmission> {
-        const client = tx ?? this.databaseService.client;
-        const rows = await client
+    async upsertCursorInTx(
+        tx: IDatabaseTransactionClient,
+        formId: string,
+        cursor: string,
+        lastError: string | null,
+    ): Promise<IIngestCursor> {
+        return this.writeCursor(tx, formId, cursor, lastError);
+    }
+
+    async create(dto: ISubmissionInsert): Promise<ISubmission> {
+        const rows = await this.databaseService.client
             .insert(submissionTable)
             .values(dto)
             .returning();
@@ -146,30 +174,34 @@ export class SubmissionRepository implements ISubmissionRepository {
         return rows[0] as ISubmission;
     }
 
-    async createAnswers(
+    async createInTx(
+        tx: IDatabaseTransactionClient,
+        dto: ISubmissionInsert,
+    ): Promise<ISubmission> {
+        const rows = await tx.insert(submissionTable).values(dto).returning();
+
+        return rows[0] as ISubmission;
+    }
+
+    async createAnswersInTx(
+        tx: IDatabaseTransactionClient,
         answers: IAnswerInsert[],
-        tx?: IDatabaseTransactionClient,
     ): Promise<IAnswer[]> {
         if (!answers.length) {
             return [];
         }
 
-        const client = tx ?? this.databaseService.client;
-        const rows = await client
-            .insert(answerTable)
-            .values(answers)
-            .returning();
+        const rows = await tx.insert(answerTable).values(answers).returning();
 
         return rows as IAnswer[];
     }
 
-    async demotePreviousSubmissions(
+    async demotePreviousSubmissionsInTx(
+        tx: IDatabaseTransactionClient,
         formId: string,
         eventPersonId: string,
-        tx?: IDatabaseTransactionClient,
     ): Promise<void> {
-        const client = tx ?? this.databaseService.client;
-        await client
+        await tx
             .update(submissionTable)
             .set({ isCurrent: false, updatedAt: new Date() })
             .where(
@@ -181,29 +213,15 @@ export class SubmissionRepository implements ISubmissionRepository {
             );
     }
 
-    async tryAcquireAdvisoryLock(
-        formId: string,
+    async tryAcquireAdvisoryLockInTx(
         tx: IDatabaseTransactionClient,
+        formId: string,
     ): Promise<boolean> {
         const result = await tx.execute(
             sql`SELECT pg_try_advisory_xact_lock(hashtext(${'submission-pull:' + formId})) as locked`,
         );
 
         return Boolean(result.rows[0]?.locked);
-    }
-
-    async countUnlinkedByFormId(formId: string): Promise<number> {
-        const rows = await this.databaseService.client
-            .select({ total: count() })
-            .from(submissionTable)
-            .where(
-                and(
-                    eq(submissionTable.formId, formId),
-                    isNull(submissionTable.eventPersonId),
-                ),
-            );
-
-        return rows[0]?.total ?? 0;
     }
 
     async findLastErrorByFormId(formId: string): Promise<string | null> {

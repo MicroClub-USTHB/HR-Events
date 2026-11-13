@@ -39,7 +39,8 @@ describe('SubmissionRepository (Integration)', () => {
             expect(created.clientRef).toBe(clientRef);
             expect(created.isCurrent).toBe(true);
 
-            const answers = await repository.createAnswers([
+            const answers = await database.withTransaction(tx =>
+                repository.createAnswersInTx(tx, [
                 {
                     submissionId: created.id,
                     fieldKey: 'name',
@@ -50,7 +51,8 @@ describe('SubmissionRepository (Integration)', () => {
                     fieldKey: 'experience',
                     value: ['beginner', 'intermediate'],
                 },
-            ]);
+            ]),
+            );
 
             expect(answers).toHaveLength(2);
             expect(answers[0].submissionId).toBe(created.id);
@@ -102,7 +104,13 @@ describe('SubmissionRepository (Integration)', () => {
             expect(sub1.isCurrent).toBe(true);
 
             // Demote previous
-            await repository.demotePreviousSubmissions(formId, eventPersonId);
+            await database.withTransaction(tx =>
+                repository.demotePreviousSubmissionsInTx(
+                    tx,
+                    formId,
+                    eventPersonId,
+                ),
+            );
 
             const updatedSub1 = await repository.findOneById(sub1.id);
             expect(updatedSub1?.isCurrent).toBe(false);
@@ -176,20 +184,17 @@ describe('SubmissionRepository (Integration)', () => {
             await conn1.query('BEGIN');
             await conn2.query('BEGIN');
 
-            const locked1 = await repository.tryAcquireAdvisoryLock(
-                formId1,
-                tx1,
-            );
+            const locked1 = await repository.tryAcquireAdvisoryLockInTx(tx1, formId1);
             expect(locked1).toBe(true);
 
             // Different form on conn2 can acquire simultaneously
             const lockedDifferentForm =
-                await repository.tryAcquireAdvisoryLock(formId2, tx2);
+                await repository.tryAcquireAdvisoryLockInTx(tx2, formId2);
             expect(lockedDifferentForm).toBe(true);
 
             // Same form on conn2 cannot acquire (contested)
             const lockedSameForm =
-                await repository.tryAcquireAdvisoryLock(formId1, tx2);
+                await repository.tryAcquireAdvisoryLockInTx(tx2, formId1);
             expect(lockedSameForm).toBe(false);
 
             // Commit conn1: lock on formId1 is released
@@ -197,7 +202,7 @@ describe('SubmissionRepository (Integration)', () => {
 
             // Now conn2 can acquire formId1
             const lockedAfterRelease =
-                await repository.tryAcquireAdvisoryLock(formId1, tx2);
+                await repository.tryAcquireAdvisoryLockInTx(tx2, formId1);
             expect(lockedAfterRelease).toBe(true);
 
             await conn2.query('COMMIT');
@@ -221,34 +226,23 @@ describe('SubmissionRepository (Integration)', () => {
 
             await expect(
                 database.withTransaction(async tx => {
-                    const sub = await repository.create(
-                        {
+                    const sub = await repository.createInTx(tx, {
                             formId,
                             mcidSubmissionId,
                             clientRef: `client-${randomUUID()}`,
                             receivedAt: new Date(),
                             isCurrent: true,
-                        },
-                        tx,
-                    );
+                        });
 
-                    await repository.createAnswers(
-                        [
+                    await repository.createAnswersInTx(tx, [
                             {
                                 submissionId: sub.id,
                                 fieldKey: 'test',
                                 value: 'data',
                             },
-                        ],
-                        tx,
-                    );
+                        ]);
 
-                    await repository.upsertCursor(
-                        formId,
-                        'failed-cursor',
-                        null,
-                        tx,
-                    );
+                    await repository.upsertCursorInTx(tx, formId, 'failed-cursor', null);
 
                     // Simulate an unexpected failure
                     throw new Error('Transaction abort');
@@ -257,7 +251,12 @@ describe('SubmissionRepository (Integration)', () => {
 
             // Assert nothing was committed
             const storedSub =
-                await repository.findOneByMcidSubmissionId(mcidSubmissionId);
+                await database.withTransaction(tx =>
+                    repository.findOneByMcidSubmissionIdInTx(
+                        tx,
+                        mcidSubmissionId,
+                    ),
+                );
             expect(storedSub).toBeNull();
 
             const cursor = await repository.findCursorByFormId(formId);

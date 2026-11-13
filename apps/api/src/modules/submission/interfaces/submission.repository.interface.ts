@@ -14,42 +14,48 @@ export interface ISubmissionRepository {
         params: IPaginationOffsetParams,
     ): Promise<IResponsePaginationReturn<ISubmission>>;
     findOneById(id: string): Promise<ISubmission | null>;
-    findOneByMcidSubmissionId(
+    findOneByMcidSubmissionIdInTx(
+        tx: IDatabaseTransactionClient,
         mcidSubmissionId: string,
-        tx?: IDatabaseTransactionClient,
     ): Promise<ISubmission | null>;
-    findOneByClientRef(
+    findOneByClientRefInTx(
+        tx: IDatabaseTransactionClient,
         clientRef: string,
-        tx?: IDatabaseTransactionClient,
     ): Promise<ISubmission | null>;
-    findCursorByFormId(
+    findCursorByFormId(formId: string): Promise<IIngestCursor | null>;
+    findCursorByFormIdInTx(
+        tx: IDatabaseTransactionClient,
         formId: string,
-        tx?: IDatabaseTransactionClient,
     ): Promise<IIngestCursor | null>;
     upsertCursor(
         formId: string,
         cursor: string,
         lastError: string | null,
-        tx?: IDatabaseTransactionClient,
     ): Promise<IIngestCursor>;
-    create(
+    upsertCursorInTx(
+        tx: IDatabaseTransactionClient,
+        formId: string,
+        cursor: string,
+        lastError: string | null,
+    ): Promise<IIngestCursor>;
+    create(dto: ISubmissionInsert): Promise<ISubmission>;
+    createInTx(
+        tx: IDatabaseTransactionClient,
         dto: ISubmissionInsert,
-        tx?: IDatabaseTransactionClient,
     ): Promise<ISubmission>;
-    createAnswers(
+    createAnswersInTx(
+        tx: IDatabaseTransactionClient,
         answers: IAnswerInsert[],
-        tx?: IDatabaseTransactionClient,
     ): Promise<IAnswer[]>;
-    demotePreviousSubmissions(
+    demotePreviousSubmissionsInTx(
+        tx: IDatabaseTransactionClient,
         formId: string,
         eventPersonId: string,
-        tx?: IDatabaseTransactionClient,
     ): Promise<void>;
-    tryAcquireAdvisoryLock(
-        formId: string,
+    tryAcquireAdvisoryLockInTx(
         tx: IDatabaseTransactionClient,
+        formId: string,
     ): Promise<boolean>;
-    countUnlinkedByFormId(formId: string): Promise<number>;
     findLastErrorByFormId(formId: string): Promise<string | null>;
     findLastPulledAtByFormId(formId: string): Promise<Date | null>;
 }

@@ -136,10 +136,10 @@ export class SubmissionDomain {
 
                 if (existingEventPerson) {
                     eventPersonId = existingEventPerson.id;
-                    await this.submissionRepository.demotePreviousSubmissions(
+                    await this.submissionRepository.demotePreviousSubmissionsInTx(
+                        tx,
                         form.id,
                         eventPersonId,
-                        tx,
                     );
                 } else if (form.workflowId) {
                     const [intakeStage, workflow] = await Promise.all([
@@ -187,20 +187,17 @@ export class SubmissionDomain {
             }
         }
 
-        const submission = await this.submissionRepository.create(
-            {
-                formId: form.id,
-                mcidSubmissionId,
-                clientRef,
-                receivedAt,
-                submitterEmail: email,
-                submitterDiscordId: discordId,
-                eventPersonId,
-                isCurrent: true,
-                unlinkedReason,
-            },
-            tx,
-        );
+        const submission = await this.submissionRepository.createInTx(tx, {
+            formId: form.id,
+            mcidSubmissionId,
+            clientRef,
+            receivedAt,
+            submitterEmail: email,
+            submitterDiscordId: discordId,
+            eventPersonId,
+            isCurrent: true,
+            unlinkedReason,
+        });
 
         const answersToInsert: IAnswerInsert[] = [];
         for (const [key, value] of Object.entries(payload)) {
@@ -223,7 +220,7 @@ export class SubmissionDomain {
                 value: value !== undefined ? value : null,
             });
         }
-        await this.submissionRepository.createAnswers(answersToInsert, tx);
+        await this.submissionRepository.createAnswersInTx(tx, answersToInsert);
 
         return { wasUnlinked };
     }
@@ -506,9 +503,9 @@ export class SubmissionDomain {
 
                 await this.databaseService.withTransaction(async tx => {
                     const locked =
-                        await this.submissionRepository.tryAcquireAdvisoryLock(
-                            formId,
+                        await this.submissionRepository.tryAcquireAdvisoryLockInTx(
                             tx,
+                            formId,
                         );
                     if (!locked) {
                         throw new SubmissionPullAlreadyRunningException();
@@ -516,9 +513,9 @@ export class SubmissionDomain {
 
                     for (const sub of pageResult.submissions) {
                         const existingByMcid =
-                            await this.submissionRepository.findOneByMcidSubmissionId(
-                                sub.id,
+                            await this.submissionRepository.findOneByMcidSubmissionIdInTx(
                                 tx,
+                                sub.id,
                             );
                         if (existingByMcid) {
                             skipped++;
@@ -530,9 +527,9 @@ export class SubmissionDomain {
                             (sub.payload['client_ref'] as string) ||
                             'gen_' + sub.id;
                         const existingByClientRef =
-                            await this.submissionRepository.findOneByClientRef(
-                                clientRef,
+                            await this.submissionRepository.findOneByClientRefInTx(
                                 tx,
+                                clientRef,
                             );
                         if (existingByClientRef) {
                             skipped++;
@@ -557,11 +554,11 @@ export class SubmissionDomain {
 
                     // The cursor is opaque (MCID M1): never build one from an id. Without a
                     // next cursor the last page is read again and its rows are skipped.
-                    await this.submissionRepository.upsertCursor(
+                    await this.submissionRepository.upsertCursorInTx(
+                        tx,
                         formId,
                         pageResult.nextCursor ?? currentCursor ?? '',
                         null,
-                        tx,
                     );
                 });
 
@@ -635,9 +632,9 @@ export class SubmissionDomain {
 
             await this.databaseService.withTransaction(async tx => {
                 const locked =
-                    await this.submissionRepository.tryAcquireAdvisoryLock(
-                        formId,
+                    await this.submissionRepository.tryAcquireAdvisoryLockInTx(
                         tx,
+                        formId,
                     );
                 if (!locked) {
                     throw new SubmissionPullAlreadyRunningException();
@@ -659,9 +656,9 @@ export class SubmissionDomain {
                     }
 
                     const existingByMcid =
-                        await this.submissionRepository.findOneByMcidSubmissionId(
-                            mcidSubId,
+                        await this.submissionRepository.findOneByMcidSubmissionIdInTx(
                             tx,
+                            mcidSubId,
                         );
                     if (existingByMcid) {
                         skipped++;
@@ -674,9 +671,9 @@ export class SubmissionDomain {
                         'csv_ref_' + randomUUID();
 
                     const existingByClientRef =
-                        await this.submissionRepository.findOneByClientRef(
-                            clientRef,
+                        await this.submissionRepository.findOneByClientRefInTx(
                             tx,
+                            clientRef,
                         );
                     if (existingByClientRef) {
                         skipped++;
@@ -711,15 +708,15 @@ export class SubmissionDomain {
 
                 // Keep the MCID pull cursor: a CSV import only records the pull time.
                 const cursorRow =
-                    await this.submissionRepository.findCursorByFormId(
-                        formId,
+                    await this.submissionRepository.findCursorByFormIdInTx(
                         tx,
+                        formId,
                     );
-                await this.submissionRepository.upsertCursor(
+                await this.submissionRepository.upsertCursorInTx(
+                    tx,
                     formId,
                     cursorRow?.cursor ?? '',
                     null,
-                    tx,
                 );
             });
 

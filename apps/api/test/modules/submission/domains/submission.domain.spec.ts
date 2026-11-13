@@ -91,15 +91,17 @@ describe('SubmissionDomain', () => {
     const submissionRepository = {
         findWithPaginationOffsetByStaff: vi.fn(),
         findOneById: vi.fn(),
-        findOneByMcidSubmissionId: vi.fn(),
-        findOneByClientRef: vi.fn(),
+        findOneByMcidSubmissionIdInTx: vi.fn(),
+        findOneByClientRefInTx: vi.fn(),
         findCursorByFormId: vi.fn(),
+        findCursorByFormIdInTx: vi.fn(),
         upsertCursor: vi.fn(),
+        upsertCursorInTx: vi.fn(),
         create: vi.fn(),
-        createAnswers: vi.fn(),
-        demotePreviousSubmissions: vi.fn(),
-        tryAcquireAdvisoryLock: vi.fn().mockResolvedValue(true),
-        countUnlinkedByFormId: vi.fn(),
+        createInTx: vi.fn(),
+        createAnswersInTx: vi.fn(),
+        demotePreviousSubmissionsInTx: vi.fn(),
+        tryAcquireAdvisoryLockInTx: vi.fn().mockResolvedValue(true),
         findLastErrorByFormId: vi.fn(),
         findLastPulledAtByFormId: vi.fn(),
     };
@@ -165,7 +167,7 @@ describe('SubmissionDomain', () => {
 
     beforeEach(() => {
         vi.resetAllMocks();
-        submissionRepository.tryAcquireAdvisoryLock.mockResolvedValue(true);
+        submissionRepository.tryAcquireAdvisoryLockInTx.mockResolvedValue(true);
         databaseService.withTransaction.mockImplementation(async (cb: any) =>
             cb({} as any),
         );
@@ -605,10 +607,10 @@ describe('SubmissionDomain', () => {
                     nextCursor: null,
                 });
 
-            submissionRepository.findOneByMcidSubmissionId.mockResolvedValue(
+            submissionRepository.findOneByMcidSubmissionIdInTx.mockResolvedValue(
                 null,
             );
-            submissionRepository.findOneByClientRef.mockResolvedValue(null);
+            submissionRepository.findOneByClientRefInTx.mockResolvedValue(null);
             personDomain.matchOrCreatePerson.mockResolvedValue({
                 id: 'person-bob',
                 name: 'Bob',
@@ -629,7 +631,7 @@ describe('SubmissionDomain', () => {
                 personId: 'person-bob',
                 stageId: 'stage-intake',
             });
-            submissionRepository.create.mockResolvedValue({
+            submissionRepository.createInTx.mockResolvedValue({
                 id: 'sub-bob-1',
             });
 
@@ -651,11 +653,11 @@ describe('SubmissionDomain', () => {
                     stageId: 'stage-intake',
                 }),
             );
-            expect(submissionRepository.upsertCursor).toHaveBeenCalledWith(
+            expect(submissionRepository.upsertCursorInTx).toHaveBeenCalledWith(
+                expect.anything(),
                 'form-1',
                 'cursor-page-2',
                 null,
-                expect.anything(),
             );
         });
 
@@ -669,17 +671,19 @@ describe('SubmissionDomain', () => {
                 submissions: [{ id: 'mcid-last', payload: {} }],
                 nextCursor: null,
             });
-            submissionRepository.findOneByMcidSubmissionId.mockResolvedValue({
-                id: 'sub-existing',
-            });
+            submissionRepository.findOneByMcidSubmissionIdInTx.mockResolvedValue(
+                {
+                    id: 'sub-existing',
+                },
+            );
 
             await domain.pullSubmissions('form-1');
 
-            expect(submissionRepository.upsertCursor).toHaveBeenCalledWith(
+            expect(submissionRepository.upsertCursorInTx).toHaveBeenCalledWith(
+                expect.anything(),
                 'form-1',
                 'cursor-stored',
                 null,
-                expect.anything(),
             );
         });
 
@@ -697,9 +701,11 @@ describe('SubmissionDomain', () => {
                 ],
                 nextCursor: null,
             });
-            submissionRepository.findOneByMcidSubmissionId.mockResolvedValue({
-                id: 'existing-sub',
-            });
+            submissionRepository.findOneByMcidSubmissionIdInTx.mockResolvedValue(
+                {
+                    id: 'existing-sub',
+                },
+            );
 
             const result = await domain.pullSubmissions('form-1');
 
@@ -724,10 +730,10 @@ describe('SubmissionDomain', () => {
                 nextCursor: null,
             });
 
-            submissionRepository.findOneByMcidSubmissionId.mockResolvedValue(
+            submissionRepository.findOneByMcidSubmissionIdInTx.mockResolvedValue(
                 null,
             );
-            submissionRepository.findOneByClientRef.mockResolvedValue(null);
+            submissionRepository.findOneByClientRefInTx.mockResolvedValue(null);
             personDomain.matchOrCreatePerson.mockResolvedValue({
                 id: 'person-existing',
                 email: 'existing@example.com',
@@ -735,15 +741,17 @@ describe('SubmissionDomain', () => {
             personDomain.findEventPersonByEventAndPerson.mockResolvedValue({
                 id: 'ep-existing',
             });
-            submissionRepository.create.mockResolvedValue({ id: 'sub-new' });
+            submissionRepository.createInTx.mockResolvedValue({
+                id: 'sub-new',
+            });
 
             const result = await domain.pullSubmissions('form-1');
 
             expect(result.newSubmissions).toBe(1);
             expect(personDomain.createEventPerson).not.toHaveBeenCalled();
             expect(
-                submissionRepository.demotePreviousSubmissions,
-            ).toHaveBeenCalledWith('form-1', 'ep-existing', expect.anything());
+                submissionRepository.demotePreviousSubmissionsInTx,
+            ).toHaveBeenCalledWith(expect.anything(), 'form-1', 'ep-existing');
         });
 
         it('stores non-member staff applicants as unlinked with visible reason', async () => {
@@ -762,10 +770,10 @@ describe('SubmissionDomain', () => {
                 nextCursor: null,
             });
 
-            submissionRepository.findOneByMcidSubmissionId.mockResolvedValue(
+            submissionRepository.findOneByMcidSubmissionIdInTx.mockResolvedValue(
                 null,
             );
-            submissionRepository.findOneByClientRef.mockResolvedValue(null);
+            submissionRepository.findOneByClientRefInTx.mockResolvedValue(null);
             personDomain.matchOrCreatePerson.mockResolvedValue({
                 id: 'person-outsider',
                 name: 'Outsider',
@@ -784,19 +792,19 @@ describe('SubmissionDomain', () => {
             personDomain.createEventPerson.mockRejectedValue(
                 new PersonMemberRequiredException(),
             );
-            submissionRepository.create.mockResolvedValue({
+            submissionRepository.createInTx.mockResolvedValue({
                 id: 'sub-unlinked',
             });
 
             const result = await domain.pullSubmissions('form-1');
 
             expect(result.unlinked).toBe(1);
-            expect(submissionRepository.create).toHaveBeenCalledWith(
+            expect(submissionRepository.createInTx).toHaveBeenCalledWith(
+                expect.anything(),
                 expect.objectContaining({
                     eventPersonId: null,
                     unlinkedReason: 'Staff applicant is not a club member',
                 }),
-                expect.anything(),
             );
         });
 
@@ -815,25 +823,27 @@ describe('SubmissionDomain', () => {
                 nextCursor: null,
             });
 
-            submissionRepository.findOneByMcidSubmissionId.mockResolvedValue(
+            submissionRepository.findOneByMcidSubmissionIdInTx.mockResolvedValue(
                 null,
             );
-            submissionRepository.findOneByClientRef.mockResolvedValue(null);
+            submissionRepository.findOneByClientRefInTx.mockResolvedValue(null);
             personDomain.findBySubmitter.mockResolvedValue({
                 id: 'ep-participant',
             });
-            submissionRepository.create.mockResolvedValue({ id: 'sub-fb-1' });
+            submissionRepository.createInTx.mockResolvedValue({
+                id: 'sub-fb-1',
+            });
 
             const result = await domain.pullSubmissions(feedbackForm.id);
 
             expect(result.newSubmissions).toBe(1);
             expect(personDomain.matchOrCreatePerson).not.toHaveBeenCalled();
-            expect(submissionRepository.create).toHaveBeenCalledWith(
+            expect(submissionRepository.createInTx).toHaveBeenCalledWith(
+                expect.anything(),
                 expect.objectContaining({
                     eventPersonId: 'ep-participant',
                     unlinkedReason: null,
                 }),
-                expect.anything(),
             );
         });
 
@@ -852,23 +862,25 @@ describe('SubmissionDomain', () => {
                 nextCursor: null,
             });
 
-            submissionRepository.findOneByMcidSubmissionId.mockResolvedValue(
+            submissionRepository.findOneByMcidSubmissionIdInTx.mockResolvedValue(
                 null,
             );
-            submissionRepository.findOneByClientRef.mockResolvedValue(null);
+            submissionRepository.findOneByClientRefInTx.mockResolvedValue(null);
             personDomain.findBySubmitter.mockResolvedValue(null);
-            submissionRepository.create.mockResolvedValue({ id: 'sub-fb-2' });
+            submissionRepository.createInTx.mockResolvedValue({
+                id: 'sub-fb-2',
+            });
 
             const result = await domain.pullSubmissions(feedbackForm.id);
 
             expect(result.unlinked).toBe(1);
             expect(personDomain.matchOrCreatePerson).not.toHaveBeenCalled();
-            expect(submissionRepository.create).toHaveBeenCalledWith(
+            expect(submissionRepository.createInTx).toHaveBeenCalledWith(
+                expect.anything(),
                 expect.objectContaining({
                     eventPersonId: null,
                     unlinkedReason: 'No matching participant found in event',
                 }),
-                expect.anything(),
             );
         });
     });
@@ -888,15 +900,15 @@ describe('SubmissionDomain', () => {
             await expect(
                 domain.importCsv('form-1', 'name,email\nAda,ada@csv.com'),
             ).rejects.toThrow('row 2 has no submission id');
-            expect(submissionRepository.create).not.toHaveBeenCalled();
+            expect(submissionRepository.createInTx).not.toHaveBeenCalled();
         });
 
         it('rejects a CSV row with an unreadable date', async () => {
             formDomain.getOneById.mockResolvedValue(openForm);
-            submissionRepository.findOneByMcidSubmissionId.mockResolvedValue(
+            submissionRepository.findOneByMcidSubmissionIdInTx.mockResolvedValue(
                 null,
             );
-            submissionRepository.findOneByClientRef.mockResolvedValue(null);
+            submissionRepository.findOneByClientRefInTx.mockResolvedValue(null);
 
             await expect(
                 domain.importCsv(
@@ -908,10 +920,10 @@ describe('SubmissionDomain', () => {
 
         it('parses CSV rows and ingests them', async () => {
             formDomain.getOneById.mockResolvedValue(openForm);
-            submissionRepository.findOneByMcidSubmissionId.mockResolvedValue(
+            submissionRepository.findOneByMcidSubmissionIdInTx.mockResolvedValue(
                 null,
             );
-            submissionRepository.findOneByClientRef.mockResolvedValue(null);
+            submissionRepository.findOneByClientRefInTx.mockResolvedValue(null);
             personDomain.matchOrCreatePerson.mockResolvedValue({
                 id: 'person-csv',
                 name: 'CSV Alice',
@@ -930,9 +942,11 @@ describe('SubmissionDomain', () => {
             personDomain.createEventPerson.mockResolvedValue({
                 id: 'ep-csv',
             });
-            submissionRepository.create.mockResolvedValue({ id: 'sub-csv-1' });
+            submissionRepository.createInTx.mockResolvedValue({
+                id: 'sub-csv-1',
+            });
 
-            submissionRepository.findCursorByFormId.mockResolvedValue({
+            submissionRepository.findCursorByFormIdInTx.mockResolvedValue({
                 cursor: 'mcid-cursor-7',
             });
 
@@ -941,12 +955,12 @@ describe('SubmissionDomain', () => {
 
             expect(result.newSubmissions).toBe(1);
             expect(result.skipped).toBe(0);
-            expect(submissionRepository.create).toHaveBeenCalled();
-            expect(submissionRepository.upsertCursor).toHaveBeenCalledWith(
+            expect(submissionRepository.createInTx).toHaveBeenCalled();
+            expect(submissionRepository.upsertCursorInTx).toHaveBeenCalledWith(
+                expect.anything(),
                 'form-1',
                 'mcid-cursor-7',
                 null,
-                expect.anything(),
             );
         });
     });
