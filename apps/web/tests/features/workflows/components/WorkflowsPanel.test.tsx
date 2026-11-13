@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { http, HttpResponse } from 'msw'
+import { delay, http, HttpResponse } from 'msw'
 import type { EventPermission } from '@hr-event/contracts'
 import { describe, expect, it } from 'vitest'
 import { WorkflowsPanel } from '@/features/workflows'
@@ -148,6 +148,21 @@ describe('WorkflowsPanel', () => {
     expect(
       screen.getByRole('button', { name: 'Delete Attended' }),
     ).not.toHaveAttribute('aria-disabled', 'true')
+  })
+
+  it('keeps a stage delete disabled while its people are counted', async () => {
+    answerWorkflows()
+    server.use(
+      http.get(`${apiUrl}/v1/staff/person/list`, async () => {
+        await delay('infinite')
+      }),
+    )
+    await renderPanel()
+
+    await stageList()
+    expect(
+      screen.getByRole('button', { name: 'Delete Attended' }),
+    ).toHaveAttribute('aria-disabled', 'true')
   })
 
   it('moves a stage down and saves the new order', async () => {
