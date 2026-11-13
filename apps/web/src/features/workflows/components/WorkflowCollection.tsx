@@ -78,7 +78,7 @@ export function WorkflowCollection({
         </McButton>
       )}
 
-      {workflows.length === 0 && personTypes !== undefined && (
+      {workflows.length === 0 && (
         <EmptyState
           icon={<WorkflowIcon />}
           title={
