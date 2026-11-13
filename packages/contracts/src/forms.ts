@@ -60,7 +60,7 @@ export interface PublicFormFieldDto {
 
 /**
  * Public definition of a Form served to participants while open.
- * Contains no secrets or internal IDs (spec "Data model", S8).
+ * Carries no secrets, webhook data or workflow/event IDs (spec "Data model", S8).
  * @public
  */
 export interface PublicFormDto {

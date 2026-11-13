@@ -41,5 +41,4 @@ export interface SubmissionStatusDto {
 export enum EnumSubmissionStatusCodeError {
   notFound = 51500,
   validation = 51501,
-  formClosed = 51502,
 }

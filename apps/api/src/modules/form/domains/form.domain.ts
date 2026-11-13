@@ -789,25 +789,8 @@ export class FormDomain {
      * or FormNotFoundException (404) if unknown, draft or archived.
      */
     async getPublicDefinition(slug: string): Promise<PublicFormDto> {
-        const form = await this.formRepository.findOneBySlug(slug);
-        if (
-            !form ||
-            form.archivedAt !== null ||
-            form.status === EnumFormStatus.draft
-        ) {
-            throw new FormNotFoundException();
-        }
-
-        if (form.status === EnumFormStatus.closed) {
-            throw new FormClosedException();
-        }
-
-        if (form.status !== EnumFormStatus.open) {
-            throw new FormNotFoundException();
-        }
-
-        const fields = await this.formFieldRepository.findAllByFormId(form.id);
-        const sortedFields = [...fields].sort(
+        const form = await this.getOpenFormBySlug(slug);
+        const sortedFields = [...form.fields].sort(
             (a, b) => a.position - b.position,
         );
 
