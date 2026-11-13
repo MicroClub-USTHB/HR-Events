@@ -5,6 +5,20 @@ import type { ISubmission } from '@modules/submission/interfaces/submission.inte
 @Injectable()
 export class SubmissionUtil {
     mapDto(submission: ISubmission): SubmissionDto {
-        return { id: submission.id, name: submission.name };
+        return {
+            id: submission.id,
+            formId: submission.formId,
+            mcidSubmissionId: submission.mcidSubmissionId,
+            clientRef: submission.clientRef,
+            receivedAt: submission.receivedAt.toISOString(),
+            ingestedAt: submission.ingestedAt.toISOString(),
+            submitterEmail: submission.submitterEmail,
+            submitterDiscordId: submission.submitterDiscordId,
+            eventPersonId: submission.eventPersonId,
+            isCurrent: submission.isCurrent,
+            unlinkedReason: submission.unlinkedReason,
+            createdAt: submission.createdAt.toISOString(),
+            updatedAt: submission.updatedAt.toISOString(),
+        };
     }
 }
