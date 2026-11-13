@@ -7,9 +7,11 @@ import {
     eq,
     inArray,
     isNotNull,
+    ne,
     sql,
 } from 'drizzle-orm';
 import { DatabaseService } from '@common/database/services/database.service';
+import { OutboxLockSeconds } from '@modules/submission/constants/submission.constant';
 import { EnumRegistrationOutboxStatus } from '@modules/submission/enums/submission.registration-outbox-status.enum';
 import type {
     IRegistrationOutbox,
@@ -31,8 +33,11 @@ export class RegistrationOutboxRepository implements IRegistrationOutboxReposito
                 formId: data.formId,
                 payload: data.payload,
                 idempotencyKey: data.idempotencyKey,
-                status: EnumRegistrationOutboxStatus.pending,
-                attempts: 0,
+                // Claimed at birth for the immediate send, so the worker cannot
+                // pick it up concurrently; it takes over once the lock expires.
+                status: EnumRegistrationOutboxStatus.processing,
+                attempts: 1,
+                lockedUntil: sql`NOW() + (${OutboxLockSeconds} * INTERVAL '1 second')`,
             })
             .returning();
 
@@ -41,7 +46,7 @@ export class RegistrationOutboxRepository implements IRegistrationOutboxReposito
 
     async claimPendingBatch(
         limit = 10,
-        lockSeconds = 60,
+        lockSeconds = OutboxLockSeconds,
     ): Promise<IRegistrationOutbox[]> {
         return this.databaseService.withTransaction(async tx => {
             const rows = await tx
@@ -49,10 +54,11 @@ export class RegistrationOutboxRepository implements IRegistrationOutboxReposito
                 .from(submissionRegistrationOutboxTable)
                 .where(
                     and(
-                        inArray(submissionRegistrationOutboxTable.status, [
-                            EnumRegistrationOutboxStatus.pending,
-                            EnumRegistrationOutboxStatus.failed,
-                        ]),
+                        // A `processing` row whose lock expired was abandoned by a crashed send.
+                        ne(
+                            submissionRegistrationOutboxTable.status,
+                            EnumRegistrationOutboxStatus.sent,
+                        ),
                         sql`${submissionRegistrationOutboxTable.nextAttemptAt} <= NOW()`,
                         sql`(${submissionRegistrationOutboxTable.lockedUntil} IS NULL OR ${submissionRegistrationOutboxTable.lockedUntil} <= NOW())`,
                     ),

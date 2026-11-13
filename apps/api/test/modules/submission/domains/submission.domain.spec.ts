@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { McidResponseException } from '@common/mcid/exceptions/mcid.response.exception';
 import type { McidWebhookService } from '@common/mcid/services/mcid.webhook.service';
@@ -178,9 +179,7 @@ describe('SubmissionDomain', () => {
 
             expect(error).toBeInstanceOf(SubmissionValidationException);
             // The envelope only serializes metadata: the field errors must be there.
-            expect(
-                (error as SubmissionValidationException).metadata,
-            ).toEqual({
+            expect((error as SubmissionValidationException).metadata).toEqual({
                 errors: [{ field: 'name', message: expect.any(String) }],
             });
             expect(registrationOutboxRepository.create).not.toHaveBeenCalled();
@@ -254,15 +253,43 @@ describe('SubmissionDomain', () => {
                 new Error('MCID 500 error'),
             );
 
+            const before = Date.now();
+            await domain.sendOutboxRow({ ...outboxRow, attempts: 3 });
+
+            const [id, error, nextAttemptAt] = registrationOutboxRepository
+                .markFailed.mock.calls[0] as [string, string, Date];
+            expect(id).toBe('outbox-1');
+            expect(error).toBe('Error');
+            // attempts is already counted by the claim: 2^3 * 5 = 40 s, plus jitter < 5 s.
+            const delaySeconds = (nextAttemptAt.getTime() - before) / 1000;
+            expect(delaySeconds).toBeGreaterThanOrEqual(40);
+            expect(delaySeconds).toBeLessThan(46);
+        });
+
+        it('never stores or logs the MCID error message, which can echo answers', async () => {
+            formDomain.getOneById.mockResolvedValue(openForm);
+            secretService.decrypt.mockReturnValue('plain_secret');
+            mcidWebhookService.submitInboundWebhook.mockRejectedValue(
+                new McidResponseException(
+                    422,
+                    'Invalid email sara@example.com',
+                ),
+            );
+            const warn = vi
+                .spyOn(Logger.prototype, 'warn')
+                .mockImplementation(() => undefined);
+
             await domain.sendOutboxRow(outboxRow);
 
             expect(
                 registrationOutboxRepository.markFailed,
             ).toHaveBeenCalledWith(
                 'outbox-1',
-                'MCID 500 error',
+                'MCID responded with status 422',
                 expect.any(Date),
             );
+            expect(JSON.stringify(warn.mock.calls)).not.toContain('sara@');
+            warn.mockRestore();
         });
 
         it('marks failed with 1-hour delay when MCID answers 410 Gone', async () => {
@@ -314,10 +341,49 @@ describe('SubmissionDomain', () => {
 
             expect(
                 registrationOutboxRepository.claimPendingBatch,
-            ).toHaveBeenCalledWith(10, 60);
+            ).toHaveBeenCalledWith(10);
             expect(registrationOutboxRepository.markSent).toHaveBeenCalledWith(
                 'outbox-1',
             );
+        });
+        it('keeps sending the batch when one row throws outside the MCID call', async () => {
+            const base: IRegistrationOutbox = {
+                id: 'outbox-bad',
+                formId: 'gone-form',
+                payload: {},
+                idempotencyKey: 'ref-bad',
+                status: EnumRegistrationOutboxStatus.processing,
+                attempts: 1,
+                nextAttemptAt: new Date(),
+                lockedUntil: new Date(),
+                lastError: null,
+                sentAt: null,
+                createdAt: new Date(),
+                updatedAt: new Date(),
+            };
+            registrationOutboxRepository.claimPendingBatch.mockResolvedValue([
+                base,
+                { ...base, id: 'outbox-good', formId: openForm.id },
+            ]);
+            formDomain.getOneById.mockImplementation((id: string) =>
+                id === openForm.id
+                    ? Promise.resolve(openForm)
+                    : Promise.reject(new Error('Form not found')),
+            );
+            secretService.decrypt.mockReturnValue('plain_secret');
+            mcidWebhookService.submitInboundWebhook.mockResolvedValue(
+                undefined,
+            );
+            const error = vi
+                .spyOn(Logger.prototype, 'error')
+                .mockImplementation(() => undefined);
+
+            await domain.processPendingOutbox(10);
+
+            expect(registrationOutboxRepository.markSent).toHaveBeenCalledWith(
+                'outbox-good',
+            );
+            error.mockRestore();
         });
     });
 });

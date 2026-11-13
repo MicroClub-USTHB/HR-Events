@@ -111,16 +111,20 @@ export class SubmissionDomain {
      * Processes one batch of pending outbox rows (called by outbox worker).
      */
     async processPendingOutbox(limit = 10): Promise<void> {
-        const batch = await this.registrationOutboxRepository.claimPendingBatch(
-            limit,
-            60,
-        );
+        const batch =
+            await this.registrationOutboxRepository.claimPendingBatch(limit);
         if (!batch.length) {
             return;
         }
 
         for (const row of batch) {
-            await this.sendOutboxRow(row);
+            // One bad row (missing form, undecryptable secret) must not stall the batch;
+            // its lock expires and the worker retries it later.
+            await this.sendOutboxRow(row).catch((error: unknown) => {
+                this.logger.error(
+                    `Outbox row ${row.id} could not be sent: ${error instanceof Error ? error.name : 'Unknown error'}`,
+                );
+            });
         }
     }
 
@@ -154,8 +158,13 @@ export class SubmissionDomain {
                 error instanceof McidResponseException
                     ? error.responseStatus
                     : 500;
+            // Never MCID's own message: it can echo submitted answers into logs and last_error.
             const message =
-                error instanceof Error ? error.message : 'Unknown error';
+                error instanceof McidResponseException
+                    ? `MCID responded with status ${responseStatus}`
+                    : error instanceof Error
+                      ? error.name
+                      : 'Unknown error';
 
             if (responseStatus === 410) {
                 this.logger.error(
@@ -169,7 +178,8 @@ export class SubmissionDomain {
                 return;
             }
 
-            const attempts = row.attempts + 1;
+            // The claim (or the insert) already counted this attempt.
+            const attempts = row.attempts;
             const baseDelay = Math.min(
                 3600,
                 Math.pow(2, Math.min(attempts, 10)) * 5,
