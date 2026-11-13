@@ -761,6 +761,11 @@ export class FormDomain {
             throw new FormNotFoundException();
         }
 
+        // Keep the first 410 time: records the first time MCID answered 410 and stays unchanged until relinked/synced
+        if (form.webhookGoneAt !== null) {
+            return form;
+        }
+
         const updated = await this.formRepository.updateById(id, {
             webhookGoneAt: new Date(),
         });

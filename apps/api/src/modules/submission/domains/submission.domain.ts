@@ -145,6 +145,17 @@ export class SubmissionDomain {
             return;
         }
 
+        // While a form's webhook is marked gone, the worker should not call MCID for it at all.
+        // Retried within a minute so waiting rows go out on the next worker tick after relink.
+        if (form.webhookGoneAt !== null) {
+            await this.registrationOutboxRepository.markFailed(
+                row.id,
+                'MCID webhook 410 Gone',
+                new Date(Date.now() + 60000),
+            );
+            return;
+        }
+
         const secret = this.secretService.decrypt(form.webhookSecretEnc);
 
         try {
@@ -176,7 +187,7 @@ export class SubmissionDomain {
                     this.registrationOutboxRepository.markFailed(
                         row.id,
                         'MCID webhook 410 Gone',
-                        new Date(Date.now() + 3600000),
+                        new Date(Date.now() + 60000),
                     ),
                 ]);
                 return;

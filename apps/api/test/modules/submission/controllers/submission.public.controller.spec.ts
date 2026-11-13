@@ -42,4 +42,17 @@ describe('SubmissionPublicController', () => {
         );
         expect(result).toEqual({ data: mockResponse });
     });
+
+    it('configures throttler with limit 60 per minute for shared campus IPs', () => {
+        const limit = Reflect.getMetadata(
+            'THROTTLER:LIMITpublic',
+            SubmissionPublicController,
+        );
+        const ttl = Reflect.getMetadata(
+            'THROTTLER:TTLpublic',
+            SubmissionPublicController,
+        );
+        expect(limit).toBe(60);
+        expect(ttl).toBe(60000);
+    });
 });

@@ -2,7 +2,7 @@ import type { ExecutionContext, INestApplication } from '@nestjs/common';
 import { Controller, Get } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerGuard, ThrottlerModule, Throttle } from '@nestjs/throttler';
 import request from 'supertest';
 import { AppThrottlers } from '@app/constants/app.throttler.constant';
 import { AppPublic } from '@app/decorators/app.decorator';
@@ -19,6 +19,13 @@ class ProbeController {
     @AppPublic()
     slugRoute(): string {
         return 'slug';
+    }
+
+    @Get('public/submission/:slug')
+    @AppPublic()
+    @Throttle({ public: { limit: 60, ttl: 60000 } })
+    submissionRoute(): string {
+        return 'submitted';
     }
 
     @Get('private')
@@ -86,6 +93,21 @@ describe('AppThrottlers', () => {
             '/probe/public/form/slug-b',
         );
         expect(openB.status).toBe(200);
+    });
+
+    it('allows 60 submissions to one form from one IP within a minute, refusing the 61st with 429', async () => {
+        const statuses: number[] = [];
+        for (let i = 0; i < 61; i++) {
+            const response = await request(app.getHttpServer()).get(
+                '/probe/public/submission/campus-form',
+            );
+            statuses.push(response.status);
+        }
+
+        expect(statuses.slice(0, 60).every(status => status === 200)).toBe(
+            true,
+        );
+        expect(statuses[60]).toBe(429);
     });
 });
 

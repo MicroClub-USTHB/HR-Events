@@ -317,7 +317,7 @@ describe('SubmissionDomain', () => {
             warn.mockRestore();
         });
 
-        it('marks failed with 1-hour delay when MCID answers 410 Gone', async () => {
+        it('marks failed and retries within a minute when MCID answers 410 Gone', async () => {
             formDomain.getOneById.mockResolvedValue(openForm);
             secretService.decrypt.mockReturnValue('plain_secret');
             mcidWebhookService.submitInboundWebhook.mockRejectedValue(
@@ -333,8 +333,69 @@ describe('SubmissionDomain', () => {
                 'MCID webhook 410 Gone',
                 expect.any(Date),
             );
+            const call = (
+                registrationOutboxRepository.markFailed as unknown as {
+                    mock: { calls: [string, string, Date][] };
+                }
+            ).mock.calls[0];
+            const delay = call[2].getTime() - Date.now();
+            expect(delay).toBeLessThanOrEqual(60000);
+            expect(delay).toBeGreaterThan(50000);
+
             expect(formDomain.markWebhookGone).toHaveBeenCalledWith(
                 openForm.id,
+            );
+        });
+
+        it('does not call MCID and retries within a minute when form webhook is marked gone', async () => {
+            formDomain.getOneById.mockResolvedValue({
+                ...openForm,
+                webhookGoneAt: new Date(),
+            });
+
+            await domain.sendOutboxRow(outboxRow);
+
+            expect(
+                mcidWebhookService.submitInboundWebhook,
+            ).not.toHaveBeenCalled();
+            expect(
+                registrationOutboxRepository.markFailed,
+            ).toHaveBeenCalledWith(
+                'outbox-1',
+                'MCID webhook 410 Gone',
+                expect.any(Date),
+            );
+            const call = (
+                registrationOutboxRepository.markFailed as unknown as {
+                    mock: { calls: [string, string, Date][] };
+                }
+            ).mock.calls[0];
+            const delay = call[2].getTime() - Date.now();
+            expect(delay).toBeLessThanOrEqual(60000);
+            expect(delay).toBeGreaterThan(50000);
+        });
+
+        it('sends waiting rows when webhook is relinked or synced (webhookGoneAt is null)', async () => {
+            formDomain.getOneById.mockResolvedValue({
+                ...openForm,
+                webhookGoneAt: null,
+            });
+            secretService.decrypt.mockReturnValue('plain_secret');
+            mcidWebhookService.submitInboundWebhook.mockResolvedValue({
+                received: true,
+            });
+
+            await domain.sendOutboxRow(outboxRow);
+
+            expect(
+                mcidWebhookService.submitInboundWebhook,
+            ).toHaveBeenCalledWith(
+                openForm.webhookId,
+                'plain_secret',
+                outboxRow.payload,
+            );
+            expect(registrationOutboxRepository.markSent).toHaveBeenCalledWith(
+                'outbox-1',
             );
         });
     });

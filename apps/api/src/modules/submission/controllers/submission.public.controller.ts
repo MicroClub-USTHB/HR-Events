@@ -19,7 +19,7 @@ import { SubmissionHttpService } from '@modules/submission/services/submission.h
 
 @Controller({ version: '1', path: '/submission' })
 @ApiTags('Public Submissions')
-@Throttle({ public: { limit: 10, ttl: 60000 } })
+@Throttle({ public: { limit: 60, ttl: 60000 } })
 export class SubmissionPublicController {
     constructor(
         private readonly submissionHttpService: SubmissionHttpService,
