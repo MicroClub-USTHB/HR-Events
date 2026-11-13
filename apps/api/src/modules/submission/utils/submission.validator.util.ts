@@ -8,6 +8,8 @@ import type { IFormField } from '@modules/form/interfaces/form.field.interface';
 import type { ISubmissionValidationError } from '@modules/submission/exceptions/submission.validation.exception';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** RFC 5321 limit on a full address. */
+const EMAIL_MAX_LENGTH = 254;
 const PHONE_REGEX = /^\+?[0-9\s\-().]{6,25}$/;
 const DISCORD_ID_REGEX = /^[0-9]{17,20}$/;
 
@@ -64,7 +66,11 @@ export class SubmissionValidatorUtil {
                 break;
             }
             case 'email': {
-                if (typeof val !== 'string' || !EMAIL_REGEX.test(val)) {
+                if (
+                    typeof val !== 'string' ||
+                    val.length > EMAIL_MAX_LENGTH ||
+                    !EMAIL_REGEX.test(val)
+                ) {
                     errors.push({
                         field: key,
                         message: 'Must be a valid email address',

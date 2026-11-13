@@ -142,6 +142,17 @@ describe('SubmissionValidatorUtil', () => {
         expect(errors).toHaveLength(0);
     });
 
+    it('rejects an email longer than 254 characters', () => {
+        const errors = validator.validate(sampleFields, {
+            first_name: 'John',
+            email: `${'a'.repeat(250)}@example.com`,
+            discord_id: '123456789012345678',
+            track: 'web',
+            level: 'M1',
+        });
+        expect(errors.map(e => e.field)).toEqual(['email']);
+    });
+
     it('collects all missing required fields at once', () => {
         const answers = {};
 
