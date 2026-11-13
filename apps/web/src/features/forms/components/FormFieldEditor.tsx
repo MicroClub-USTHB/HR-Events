@@ -139,6 +139,10 @@ export function FormFieldEditor({
     required: field?.required ?? false,
     options: field ? [...field.options] : ['', ''],
   }))
+  // Options have no id of their own: each input gets a stable React key that follows it when another is removed.
+  const [optionKeys, setOptionKeys] = useState(() =>
+    values.options.map(() => crypto.randomUUID()),
+  )
   // A new field's key follows its label until HR edits the key itself.
   const [keyTouched, setKeyTouched] = useState(false)
   const [errors, setErrors] = useState<FieldErrors>({})
@@ -375,9 +379,7 @@ export function FormFieldEditor({
               Options
             </legend>
             {values.options.map((option, index) => (
-              // Options have no id of their own; their position names them while editing.
-              // eslint-disable-next-line react/no-array-index-key
-              <div key={index} className="flex items-end gap-2">
+              <div key={optionKeys[index]} className="flex items-end gap-2">
                 <McInput
                   name={`option-${index + 1}`}
                   aria-label={`Option ${index + 1}`}
@@ -395,12 +397,15 @@ export function FormFieldEditor({
                     icon="only"
                     iconDefinition={<X aria-hidden="true" />}
                     aria-label={`Remove option ${index + 1}`}
-                    onClick={() =>
+                    onClick={() => {
+                      setOptionKeys((keys) =>
+                        keys.filter((_, i) => i !== index),
+                      )
                       change(
                         'options',
                         values.options.filter((_, i) => i !== index),
                       )
-                    }
+                    }}
                     className="min-h-11 min-w-11"
                   />
                 )}
@@ -412,7 +417,10 @@ export function FormFieldEditor({
                 variant="secondary"
                 icon="leading"
                 iconDefinition={<Plus aria-hidden="true" />}
-                onClick={() => change('options', [...values.options, ''])}
+                onClick={() => {
+                  setOptionKeys((keys) => [...keys, crypto.randomUUID()])
+                  change('options', [...values.options, ''])
+                }}
                 className="min-h-11 self-start"
               >
                 Add option

@@ -36,7 +36,8 @@ interface FormFieldListProps {
 }
 
 // The builder's field list (scope S7): pick a field to edit it, drag the handle (or focus it and use
-// Space + arrow keys) to reorder. Order changes are refused by the API once the form has been opened.
+// Space + arrow keys) to reorder. The order is kept once the form has been opened, so people see a stable form
+// (the API would still accept a reorder: it is not part of the MCID schema).
 export function FormFieldList({
   form,
   selected,

@@ -117,8 +117,15 @@ describe('FormBuilderPage', () => {
       await screen.findByText('A choice field needs at least two options.'),
     ).toBeVisible()
 
-    await user.type(screen.getByLabelText('Option 1'), 'M')
-    await user.type(screen.getByLabelText('Option 2'), 'L')
+    // A removed option takes only its own value with it.
+    await user.click(screen.getByRole('button', { name: 'Add option' }))
+    await user.type(screen.getByLabelText('Option 1'), 'XS')
+    await user.type(screen.getByLabelText('Option 2'), 'M')
+    await user.type(screen.getByLabelText('Option 3'), 'L')
+    await user.click(screen.getByRole('button', { name: 'Remove option 1' }))
+    expect(screen.getByLabelText('Option 1')).toHaveValue('M')
+    expect(screen.getByLabelText('Option 2')).toHaveValue('L')
+    expect(screen.queryByLabelText('Option 3')).not.toBeInTheDocument()
     await user.click(
       within(screen.getByRole('region', { name: 'New field' })).getByRole(
         'button',
