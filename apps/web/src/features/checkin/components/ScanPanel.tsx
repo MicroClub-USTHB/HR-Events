@@ -139,9 +139,9 @@ export function ScanPanel({ eventId }: ScanPanelProps) {
       {!online && (
         <p
           role="alert"
-          className="flex items-center gap-2 rounded-lg border border-warning bg-warning p-3 paragraph-md text-warning-foreground"
+          className="flex items-center gap-2 rounded-lg border-2 border-warning bg-warning/10 p-3 paragraph-md text-foreground"
         >
-          <WifiOff aria-hidden="true" className="size-5 shrink-0" />
+          <WifiOff aria-hidden="true" className="size-5 shrink-0 text-warning" />
           You are offline. Scans cannot be recorded until the connection is
           back.
         </p>

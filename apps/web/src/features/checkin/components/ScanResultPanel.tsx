@@ -10,10 +10,12 @@ type ScanResultPanelProps =
   | { outcome: ScanOutcome; onNext: () => void }
   | { failure: ScanFailure; onNext: () => void; onRetry: () => void }
 
+// A tinted surface with the regular foreground keeps the text readable (the solid status fills with their
+// light foregrounds fall under 4.5:1); the border and icon carry the status colour.
 const tone = {
-  success: 'border-success bg-success text-success-foreground',
-  warning: 'border-warning bg-warning text-warning-foreground',
-  error: 'border-error bg-error text-error-foreground',
+  success: { panel: 'border-success bg-success/10', icon: 'text-success' },
+  warning: { panel: 'border-warning bg-warning/10', icon: 'text-warning' },
+  error: { panel: 'border-error bg-error/10', icon: 'text-error' },
 }
 
 // The answer to one scan, in large type for a phone held at arm's length. Colour is never the only signal:
@@ -70,10 +72,13 @@ export function ScanResultPanel(props: ScanResultPanelProps) {
   return (
     <section
       aria-labelledby="scan-result-heading"
-      className={cn('flex flex-col gap-4 rounded-lg border-2 p-5', tone[state])}
+      className={cn(
+        'flex flex-col gap-4 rounded-lg border-2 p-5 text-foreground',
+        tone[state].panel,
+      )}
     >
       <div className="flex items-center gap-3">
-        {icon}
+        <span className={cn('shrink-0', tone[state].icon)}>{icon}</span>
         <h2 id="scan-result-heading" className="header-md">
           {heading}
         </h2>
