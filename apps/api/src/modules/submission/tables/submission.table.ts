@@ -31,16 +31,12 @@ export const submissionTable = pgTable(
             .defaultNow(),
     },
     table => [
-        index('submissions_form_id_idx').on(table.formId),
         index('submissions_form_id_is_current_idx').on(
             table.formId,
             table.isCurrent,
         ),
         index('submissions_event_person_id_idx').on(table.eventPersonId),
         index('submissions_submitter_email_idx').on(table.submitterEmail),
-        index('submissions_submitter_discord_id_idx').on(
-            table.submitterDiscordId,
-        ),
         index('submissions_received_at_idx').on(table.receivedAt),
     ],
 );
