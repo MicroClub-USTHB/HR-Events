@@ -121,7 +121,7 @@ export function ScanPanel({ eventId }: ScanPanelProps) {
     event.preventDefault()
     const token = code.trim()
     if (token === '') {
-      setCodeError('Enter the code printed under the QR code.')
+      setCodeError("Enter the person's check-in code.")
       return
     }
     setCodeError(undefined)
@@ -221,7 +221,7 @@ export function ScanPanel({ eventId }: ScanPanelProps) {
         <McInput
           ref={codeInput}
           label="Type the code instead"
-          description="Use this when the camera is blocked or the QR code does not scan."
+          description="When the camera is blocked or a QR code does not scan: paste the check-in code, or use a handheld scanner."
           value={code}
           onChange={(event) => setCode(event.target.value)}
           error={codeError}
