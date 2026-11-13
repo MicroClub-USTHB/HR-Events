@@ -9,6 +9,7 @@ export const SubmissionStatusSchema = z.object({
     waitingCount: z.number().int().nonnegative(),
     lastError: z.string().nullable(),
     webhookInactive: z.boolean(),
+    lastPulledAt: z.string().nullable(),
 });
 
 /**

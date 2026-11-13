@@ -1,12 +1,19 @@
 import { z } from 'zod';
-import { SubmissionNameMaxLength } from '@modules/submission/constants/submission.constant';
 
 /**
  * Validates the body for creating a submission.
  * @public
  */
 export const SubmissionCreateRequestSchema = z.object({
-    name: z.string().trim().min(1).max(SubmissionNameMaxLength),
+    formId: z.string().uuid(),
+    mcidSubmissionId: z.string(),
+    clientRef: z.string(),
+    receivedAt: z.iso.datetime().transform(value => new Date(value)),
+    submitterEmail: z.string().email().nullable().optional(),
+    submitterDiscordId: z.string().nullable().optional(),
+    eventPersonId: z.string().uuid().nullable().optional(),
+    isCurrent: z.boolean().default(true),
+    unlinkedReason: z.string().nullable().optional(),
 });
 
 /**

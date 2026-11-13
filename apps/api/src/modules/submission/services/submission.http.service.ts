@@ -7,15 +7,18 @@ import type {
 import { SubmissionDomain } from '@modules/submission/domains/submission.domain';
 import type { SubmissionCreateRequestDto } from '@modules/submission/dtos/request/submission.create.request.dto';
 import type { SubmissionGetRequestDto } from '@modules/submission/dtos/request/submission.get.request.dto';
+import type { SubmissionImportCsvParamDto } from '@modules/submission/dtos/request/submission.import-csv.request.dto';
+import type { SubmissionPullParamDto } from '@modules/submission/dtos/request/submission.pull.request.dto';
 import type { SubmissionStaffListRequestDto } from '@modules/submission/dtos/request/submission.staff-list.request.dto';
 import type { SubmissionStatusParamDto } from '@modules/submission/dtos/request/submission.status.request.dto';
 import type {
     SubmissionSubmitBodyDto,
     SubmissionSubmitParamDto,
 } from '@modules/submission/dtos/request/submission.submit.request.dto';
+import type { SubmissionDto } from '@modules/submission/dtos/submission.dto';
+import type { SubmissionPullResponseDto } from '@modules/submission/dtos/submission.pull-response.dto';
 import type { SubmissionStatusDto } from '@modules/submission/dtos/submission.status.dto';
 import type { SubmitAnswersResponseDto } from '@modules/submission/dtos/submission.submit-response.dto';
-import type { SubmissionDto } from '@modules/submission/dtos/submission.dto';
 import { SubmissionUtil } from '@modules/submission/utils/submission.util';
 
 @Injectable()
@@ -71,6 +74,28 @@ export class SubmissionHttpService {
         IResponseReturn<SubmissionStatusDto>
     > {
         const data = await this.submissionDomain.getStatusByFormId(formId);
+        return { data };
+    }
+
+    async pullSubmissions({
+        formId,
+    }: SubmissionPullParamDto): Promise<
+        IResponseReturn<SubmissionPullResponseDto>
+    > {
+        const data = await this.submissionDomain.pullSubmissions(formId);
+        return { data };
+    }
+
+    async importCsv(
+        { formId }: SubmissionImportCsvParamDto,
+        fileBuffer?: Buffer,
+        csvBody?: string,
+    ): Promise<IResponseReturn<SubmissionPullResponseDto>> {
+        const data = await this.submissionDomain.importCsv(
+            formId,
+            fileBuffer,
+            csvBody,
+        );
         return { data };
     }
 }
