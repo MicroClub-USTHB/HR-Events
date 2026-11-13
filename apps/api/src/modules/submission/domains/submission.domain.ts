@@ -7,6 +7,7 @@ import type { IResponsePaginationReturn } from '@common/response/interfaces/resp
 import { SecretService } from '@common/secret/services/secret.service';
 import { FormClientRefFieldKey } from '@modules/form/constants/form.constant';
 import { FormDomain } from '@modules/form/domains/form.domain';
+import { OutboxWebhookWaitMs } from '@modules/submission/constants/submission.constant';
 import type { SubmissionCreateRequestDto } from '@modules/submission/dtos/request/submission.create.request.dto';
 import type { SubmitAnswersResponseDto } from '@modules/submission/dtos/submission.submit-response.dto';
 import type { SubmissionStatusDto } from '@modules/submission/dtos/submission.status.dto';
@@ -140,7 +141,18 @@ export class SubmissionDomain {
             await this.registrationOutboxRepository.markFailed(
                 row.id,
                 errorMsg,
-                new Date(Date.now() + 60000),
+                new Date(Date.now() + OutboxWebhookWaitMs),
+            );
+            return;
+        }
+
+        // Gone webhook: MCID would answer 410 again. Wait locally; once HR
+        // relinks or syncs (clearing webhookGoneAt) the next tick sends it.
+        if (form.webhookGoneAt) {
+            await this.registrationOutboxRepository.markFailed(
+                row.id,
+                'MCID webhook 410 Gone',
+                new Date(Date.now() + OutboxWebhookWaitMs),
             );
             return;
         }
@@ -176,7 +188,7 @@ export class SubmissionDomain {
                     this.registrationOutboxRepository.markFailed(
                         row.id,
                         'MCID webhook 410 Gone',
-                        new Date(Date.now() + 3600000),
+                        new Date(Date.now() + OutboxWebhookWaitMs),
                     ),
                 ]);
                 return;

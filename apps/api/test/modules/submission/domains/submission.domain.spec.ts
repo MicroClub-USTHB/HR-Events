@@ -337,6 +337,68 @@ describe('SubmissionDomain', () => {
                 openForm.id,
             );
         });
+
+        it('retries a 410 within a minute so a relink is picked up quickly', async () => {
+            formDomain.getOneById.mockResolvedValue(openForm);
+            secretService.decrypt.mockReturnValue('plain_secret');
+            mcidWebhookService.submitInboundWebhook.mockRejectedValue(
+                new McidResponseException(410),
+            );
+            vi.spyOn(Logger.prototype, 'error').mockImplementation(
+                () => undefined,
+            );
+
+            const before = Date.now();
+            await domain.sendOutboxRow(outboxRow);
+
+            const nextAttemptAt = registrationOutboxRepository.markFailed.mock
+                .calls[0]?.[2] as Date;
+            expect(nextAttemptAt.getTime() - before).toBeLessThanOrEqual(
+                60_000 + 50,
+            );
+        });
+
+        it('does not call MCID while the webhook is marked gone, and waits a minute', async () => {
+            formDomain.getOneById.mockResolvedValue({
+                ...openForm,
+                webhookGoneAt: new Date(),
+            });
+
+            const before = Date.now();
+            await domain.sendOutboxRow(outboxRow);
+
+            expect(
+                mcidWebhookService.submitInboundWebhook,
+            ).not.toHaveBeenCalled();
+            expect(secretService.decrypt).not.toHaveBeenCalled();
+            const [id, error, nextAttemptAt] = registrationOutboxRepository
+                .markFailed.mock.calls[0] as [string, string, Date];
+            expect(id).toBe('outbox-1');
+            expect(error).toBe('MCID webhook 410 Gone');
+            expect(nextAttemptAt.getTime() - before).toBeGreaterThanOrEqual(
+                60_000,
+            );
+            expect(nextAttemptAt.getTime() - before).toBeLessThanOrEqual(
+                60_000 + 50,
+            );
+        });
+
+        it('sends again once the webhook is relinked (webhookGoneAt cleared)', async () => {
+            formDomain.getOneById.mockResolvedValue({
+                ...openForm,
+                webhookGoneAt: null,
+            });
+            secretService.decrypt.mockReturnValue('plain_secret');
+            mcidWebhookService.submitInboundWebhook.mockResolvedValue(
+                undefined,
+            );
+
+            await domain.sendOutboxRow(outboxRow);
+
+            expect(registrationOutboxRepository.markSent).toHaveBeenCalledWith(
+                'outbox-1',
+            );
+        });
     });
 
     describe('processPendingOutbox', () => {
