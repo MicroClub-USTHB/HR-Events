@@ -33,7 +33,10 @@ export function EventPersonStageHistory({
         return stage.name
       }
     }
-    return workflows.data === undefined ? '…' : 'A deleted stage'
+    if (workflows.data === undefined) {
+      return workflows.isError ? 'An unknown stage' : '…'
+    }
+    return 'A deleted stage'
   }
 
   return (
