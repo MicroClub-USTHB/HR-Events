@@ -550,18 +550,11 @@ export class SubmissionDomain {
                         }
                     }
 
-                    const lastSub =
-                        pageResult.submissions[
-                            pageResult.submissions.length - 1
-                        ];
-                    const nextCursor =
-                        pageResult.nextCursor ??
-                        lastSub?.id ??
-                        currentCursor ??
-                        '';
+                    // The cursor is opaque (MCID M1): never build one from an id. Without a
+                    // next cursor the last page is read again and its rows are skipped.
                     await this.submissionRepository.upsertCursor(
                         formId,
-                        nextCursor,
+                        pageResult.nextCursor ?? currentCursor ?? '',
                         null,
                         tx,
                     );
@@ -699,9 +692,15 @@ export class SubmissionDomain {
                     }
                 }
 
+                // Keep the MCID pull cursor: a CSV import only records the pull time.
+                const cursorRow =
+                    await this.submissionRepository.findCursorByFormId(
+                        formId,
+                        tx,
+                    );
                 await this.submissionRepository.upsertCursor(
                     formId,
-                    'csv_import',
+                    cursorRow?.cursor ?? '',
                     null,
                     tx,
                 );

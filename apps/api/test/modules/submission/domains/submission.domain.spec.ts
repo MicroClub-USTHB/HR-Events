@@ -659,6 +659,30 @@ describe('SubmissionDomain', () => {
             );
         });
 
+        it('keeps the stored cursor when the last page has no next cursor', async () => {
+            formDomain.getOneById.mockResolvedValue(openForm);
+            submissionRepository.findCursorByFormId.mockResolvedValue({
+                cursor: 'cursor-stored',
+                lastPulledAt: new Date(),
+            });
+            mcidWebhookService.listSubmissions.mockResolvedValueOnce({
+                submissions: [{ id: 'mcid-last', payload: {} }],
+                nextCursor: null,
+            });
+            submissionRepository.findOneByMcidSubmissionId.mockResolvedValue({
+                id: 'sub-existing',
+            });
+
+            await domain.pullSubmissions('form-1');
+
+            expect(submissionRepository.upsertCursor).toHaveBeenCalledWith(
+                'form-1',
+                'cursor-stored',
+                null,
+                expect.anything(),
+            );
+        });
+
         it('skips already ingested submissions (deduplication)', async () => {
             formDomain.getOneById.mockResolvedValue(openForm);
             submissionRepository.findCursorByFormId.mockResolvedValue({
@@ -884,6 +908,10 @@ describe('SubmissionDomain', () => {
             });
             submissionRepository.create.mockResolvedValue({ id: 'sub-csv-1' });
 
+            submissionRepository.findCursorByFormId.mockResolvedValue({
+                cursor: 'mcid-cursor-7',
+            });
+
             const csv = `id,name,email\ncsv-1,CSV Alice,alice@csv.com`;
             const result = await domain.importCsv('form-1', csv);
 
@@ -892,7 +920,7 @@ describe('SubmissionDomain', () => {
             expect(submissionRepository.create).toHaveBeenCalled();
             expect(submissionRepository.upsertCursor).toHaveBeenCalledWith(
                 'form-1',
-                'csv_import',
+                'mcid-cursor-7',
                 null,
                 expect.anything(),
             );
