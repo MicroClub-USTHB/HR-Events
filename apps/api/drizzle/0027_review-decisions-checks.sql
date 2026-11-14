@@ -1,0 +1,2 @@
+ALTER TABLE "review_decisions" ADD CONSTRAINT "review_decisions_outcome_check" CHECK ("review_decisions"."outcome" in ('accepted', 'waitlisted', 'rejected'));--> statement-breakpoint
+ALTER TABLE "review_decisions" ADD CONSTRAINT "review_decisions_source_check" CHECK ("review_decisions"."source" in ('review', 'direct_add'));

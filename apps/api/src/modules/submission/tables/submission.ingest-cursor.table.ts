@@ -1,8 +1,13 @@
 import { pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
-export const reviewTable = pgTable('reviews', {
+export const ingestCursorTable = pgTable('ingest_cursors', {
     id: uuid('id').primaryKey().defaultRandom(),
-    name: text('name').notNull(),
+    formId: uuid('form_id').notNull().unique(),
+    cursor: text('cursor').notNull(),
+    lastPulledAt: timestamp('last_pulled_at', { withTimezone: true })
+        .notNull()
+        .defaultNow(),
+    lastError: text('last_error'),
     createdAt: timestamp('created_at', { withTimezone: true })
         .notNull()
         .defaultNow(),

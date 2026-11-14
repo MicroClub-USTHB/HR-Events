@@ -152,6 +152,7 @@ describe('PersonDomain', () => {
         updateByIdInTx: vi.fn(),
         countByWorkflowId: vi.fn(),
         countByStageId: vi.fn(),
+        findAllByEventIdAndStageIds: vi.fn(),
     };
     const personTypeDomain = {
         getOneById: vi.fn(),
@@ -848,6 +849,22 @@ describe('PersonDomain', () => {
             expect(eventPersonRepository.countByStageId).toHaveBeenCalledWith(
                 stageId,
             );
+        });
+    });
+
+    describe('getEventPersonsByStageIds', () => {
+        it('delegates to the repository', async () => {
+            const details = [buildEventPerson()];
+            eventPersonRepository.findAllByEventIdAndStageIds.mockResolvedValue(
+                details,
+            );
+
+            await expect(
+                domain.getEventPersonsByStageIds(eventId, [stageId]),
+            ).resolves.toBe(details);
+            expect(
+                eventPersonRepository.findAllByEventIdAndStageIds,
+            ).toHaveBeenCalledWith(eventId, [stageId]);
         });
     });
 

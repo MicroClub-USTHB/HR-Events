@@ -182,6 +182,17 @@ export class PersonDomain {
         return detail;
     }
 
+    /** The event persons of one event sitting at one of these stages. */
+    async getEventPersonsByStageIds(
+        eventId: string,
+        stageIds: string[],
+    ): Promise<IEventPersonDetail[]> {
+        return this.eventPersonRepository.findAllByEventIdAndStageIds(
+            eventId,
+            stageIds,
+        );
+    }
+
     async matchOrCreatePerson(
         input: IMatchOrCreatePersonInput,
     ): Promise<IPerson> {
@@ -258,6 +269,16 @@ export class PersonDomain {
         }
 
         return null;
+    }
+
+    async findEventPersonByEventAndPerson(
+        eventId: string,
+        personId: string,
+    ): Promise<IEventPerson | null> {
+        return this.eventPersonRepository.findOneByEventIdAndPersonId(
+            eventId,
+            personId,
+        );
     }
 
     async createEventPerson(
@@ -465,5 +486,21 @@ export class PersonDomain {
         }
 
         return refreshed;
+    }
+
+    async findEventPersonIdsByFilter(options: {
+        eventId: string;
+        stageId?: string;
+        teamId?: string;
+        search?: string;
+    }): Promise<string[]> {
+        return this.eventPersonRepository.findEventPersonIdsByFilter(options);
+    }
+
+    async findDetailsByIds(
+        ids: string[],
+    ): Promise<Map<string, IEventPersonDetail>> {
+        const details = await this.eventPersonRepository.findDetailsByIds(ids);
+        return new Map(details.map(d => [d.id, d]));
     }
 }

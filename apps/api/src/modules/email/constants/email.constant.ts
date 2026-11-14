@@ -34,3 +34,45 @@ export const EmailTemplateSample = {
     eventDate: '1 Jan 2026, 10:00',
     eventLocation: 'Sample Location',
 } as const;
+
+/**
+ * Worker job name registered for delivering queued sends.
+ * @public
+ */
+export const EmailSendJobName = 'email-send';
+
+/**
+ * Rows one worker tick claims at most; keeps the provider's per-tick load known.
+ * @public
+ */
+export const EmailSendBatchSize = 25;
+
+/**
+ * Delivery attempts before a send ends `failed` and needs a manual resend.
+ * @public
+ */
+export const EmailSendMaxAttempts = 5;
+
+/**
+ * Backoff of the first retry; every further attempt doubles it.
+ * @public
+ */
+export const EmailSendBaseBackoffSeconds = 60;
+
+/**
+ * How long a claimed row stays `sending` before a crash makes it claimable again.
+ * @public
+ */
+export const EmailSendLockSeconds = 300;
+
+/**
+ * Content-ID the QR inline attachment and its `<img>` tag share.
+ * @public
+ */
+export const EmailQrContentId = 'hr-events-qr';
+
+/**
+ * Attachment filename of the QR inline image.
+ * @public
+ */
+export const EmailQrFilename = 'qr-code.png';

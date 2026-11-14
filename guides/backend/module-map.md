@@ -22,7 +22,7 @@ real swappable seam), `worker` (interval job harness, no tables). Features live 
 | `form`       | S7        | `forms`, `form_fields`                                                   | event, workflow                                |
 | `submission` | S8, S9    | `submissions`, `answers`, `ingest_cursors`, `registration_outbox`        | form, workflow, person                         |
 | `checkin`    | S13       | `qr_tokens`                                                              | workflow, person, team                         |
-| `review`     | S10       | `review_decisions`                                                       | submission, workflow, checkin, person          |
+| `review`     | S10       | `review_decisions`                                                       | event, submission, workflow, checkin, person   |
 | `email`      | S14       | `email_templates`, `email_sends`                                         | event, workflow, checkin, person (+ kit email) |
 | `discord`    | S4        | `event_discord`, `discord_layout_templates`                              | event                                          |
 
@@ -41,6 +41,7 @@ flowchart LR
   checkin --> workflow
   checkin --> person
   checkin --> team
+  review --> event
   review --> submission
   review --> workflow
   review --> checkin
@@ -127,7 +128,7 @@ an already checked-in event person is a flagged success; otherwise one condition
 Three jobs: the registration outbox, the submission pull, the email queue. A tiny harness in `src/common/worker` runs named jobs on an interval
 (skipping a tick while the previous run is active, started on bootstrap, stopped on shutdown, disabled by `WORKERS_ENABLED=false`).
 Queue tables share one shape (`status`, `attempts`, `next_attempt_at`, `locked_until`, unique `idempotency_key`, `last_error` without payloads) and
-are claimed with `FOR UPDATE SKIP LOCKED`. The registration outbox never gives up (capped backoff; HR sees "N registrations waiting for MCID");
+are claimed with `FOR UPDATE SKIP LOCKED`. The registration outbox never gives up (capped backoff; HR sees "N registrations waiting for MCID"; while a form's webhook is gone (MCID `410`) its rows wait without calling MCID and go out on the first tick after a relink);
 emails fail after five attempts and are re-queued by "resend failures". The pull takes a per-form advisory lock so the schedule and a manual
 pull never run the same cursor together. Only a `log` email sender exists until the provider decision (#2); the app refuses to start in
 production with it. Known limit: a crash between the provider accepting an email and the row being marked sent can send it twice.

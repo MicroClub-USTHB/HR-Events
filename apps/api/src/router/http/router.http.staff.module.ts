@@ -8,7 +8,10 @@ import {
     DiscordStaffController,
 } from '@modules/discord/controllers/discord.staff.controller';
 import { DiscordHttpModule } from '@modules/discord/discord.http.module';
-import { EmailStaffController } from '@modules/email/controllers/email.staff.controller';
+import {
+    EmailStaffController,
+    EmailSendStaffController,
+} from '@modules/email/controllers/email.staff.controller';
 import { EmailHttpModule } from '@modules/email/email.http.module';
 import { ReviewStaffController } from '@modules/review/controllers/review.staff.controller';
 import { ReviewHttpModule } from '@modules/review/review.http.module';
@@ -47,6 +50,7 @@ import { EventHttpModule } from '@modules/event/event.http.module';
         CheckinStaffController,
         ReviewStaffController,
         EmailStaffController,
+        EmailSendStaffController,
         DiscordStaffController,
         DiscordLayoutStaffController,
         StaffStaffController,

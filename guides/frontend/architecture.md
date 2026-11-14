@@ -18,6 +18,9 @@ react-router-dom, MUI/Chakra/antd, moment.
 Need something outside this list (a form library, a date library)?
 **Ask first**; do not install it.
 
+Owner-approved additions to the stack: `qr-scanner` (QR decoding from the camera on the check-in page only, issue #25;
+loaded on demand so it stays out of the other pages).
+
 ## Tree
 
 ```

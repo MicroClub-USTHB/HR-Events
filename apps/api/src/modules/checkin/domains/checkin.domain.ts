@@ -106,6 +106,17 @@ export class CheckinDomain {
         return this.checkinRepository.issueInTx(tx, data);
     }
 
+    /**
+     * Revokes the active token inside the caller's transaction, so a review
+     * moving the event person out of accepted drops the token atomically.
+     */
+    async revokeInTx(
+        tx: IDatabaseTransactionClient,
+        eventPersonId: string,
+    ): Promise<void> {
+        await this.checkinRepository.revokeActiveInTx(tx, eventPersonId);
+    }
+
     async scan(
         dto: CheckinScanRequestDto,
         scannerId: string,

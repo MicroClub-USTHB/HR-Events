@@ -2,6 +2,8 @@ export interface IEmailAttachment {
     filename: string;
     content: string | Buffer;
     contentType?: string;
+    /** Content-ID that links an inline attachment to its `<img src="cid:...">`. */
+    contentId?: string;
 }
 
 export interface IEmailSendOptions {

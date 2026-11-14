@@ -19,4 +19,5 @@ export interface ITeamRepository {
     create(data: ITeamInsertData): Promise<ITeam>;
     updateById(id: string, data: ITeamUpdateData): Promise<ITeam | null>;
     archiveById(id: string): Promise<ITeam | null>;
+    findByIds(ids: string[]): Promise<ITeam[]>;
 }

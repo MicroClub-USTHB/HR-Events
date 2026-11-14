@@ -658,6 +658,7 @@ export class WorkflowDomain {
      * Moves an event person to a stage of `kind` inside the caller's
      * transaction, so a caller (review, check-in) writes its own row and the
      * stage move atomically. Throws when the workflow has no stage of that kind.
+     * `targetStageId` picks the stage when a workflow has several of the kind.
      */
     async moveEventPersonToKindInTx(params: {
         tx: IDatabaseTransactionClient;
@@ -666,6 +667,7 @@ export class WorkflowDomain {
         actor: string;
         reason?: string;
         isReviewDecision?: boolean;
+        targetStageId?: string;
     }): Promise<IStageTransition> {
         const reviewKinds = [
             EnumWorkflowStageKind.accepted,
@@ -685,7 +687,19 @@ export class WorkflowDomain {
         const stages = await this.workflowStageRepository.findAllByWorkflowId(
             eventPerson.workflowId,
         );
-        const targetStage = stages.find(s => s.kind === params.kind);
+
+        let targetStage: IWorkflowStage | undefined;
+        if (params.targetStageId) {
+            targetStage = stages.find(s => s.id === params.targetStageId);
+            if (!targetStage || targetStage.kind !== params.kind) {
+                throw new WorkflowInvalidTransitionException(
+                    `Target stage does not match requested kind ${params.kind}`,
+                );
+            }
+        } else {
+            targetStage = stages.find(s => s.kind === params.kind);
+        }
+
         if (!targetStage) {
             throw new WorkflowInvalidTransitionException(
                 `No stage of kind ${params.kind} found in workflow`,
@@ -705,5 +719,15 @@ export class WorkflowDomain {
             actor: params.actor,
             reason: params.reason ?? null,
         });
+    }
+
+    async findStagesByWorkflowIds(
+        workflowIds: string[],
+    ): Promise<IWorkflowStage[]> {
+        return this.workflowStageRepository.findAllByWorkflowIds(workflowIds);
+    }
+
+    async getStageById(stageId: string): Promise<IWorkflowStage | null> {
+        return this.workflowStageRepository.findOneById(stageId);
     }
 }
