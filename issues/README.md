@@ -2,7 +2,7 @@
 
 The phase-1 project cut into issues, in build order, **separated into backend and frontend**. Each file follows the same template (context, user story, functional
 requirements, user flow, frontend, backend, API contract, acceptance criteria, out of scope, dependencies, definition of Done) and is ready to paste into the issue tracker.
-Nothing here is created on GitHub yet.
+These files are the original plan: the issues now live on GitHub, and [GitHub Issues](https://github.com/MicroClub-USTHB/HR-Events/issues) is the source of truth.
 
 - [`backend/`](backend): the API, rules, data and background work (`apps/api`, `packages/contracts`).
 - [`frontend/`](frontend): screens and client code (`apps/web`).

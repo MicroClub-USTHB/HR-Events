@@ -21,7 +21,7 @@ pnpm install
 docker compose up -d                           # PostgreSQL: hr_events (dev) and hr_events_test (tests)
 cp apps/web/.env.example apps/web/.env
 cp apps/api/.env.example apps/api/.env
-pnpm --filter @hr-event/api db:push
+pnpm --filter @hr-event/api db:migrate
 pnpm dev                                     # web :3000, api :4000
 pnpm --filter @hr-event/api dev:mcid         # optional: fake MCID on :3001 (build the api once first)
 ```
@@ -48,7 +48,7 @@ This repo is set up so Claude Code, OpenCode, Copilot or Cursor follow the same 
 
 - `AGENTS.md` / `CLAUDE.md` (root and `apps/web`) state the scope, the stack and the architecture as **mandatory** rules.
 - `.claude/settings.json` hooks (Claude Code) inject the rules at session start, block edits to generated or protected files (`routeTree.gen.ts`, lockfile, `docs/`, the guardrails themselves) and run the architecture check after every edit.
-- `.claude/` and `.opencode/` provide reviewer agents (`architecture-guardian`, `spec-guardian`, `state-architect`, `ui-guardian`), commands (`/new-feature`, `/add-ui`, `/check`) and skills (`tanstack-intent`, `mcoli-ui`).
+- `.claude/` and `.opencode/` provide reviewer agents (`architecture-guardian`, `backend-guardian`, `spec-guardian`, `state-architect`, `ui-guardian`), commands (`/new-feature`, `/new-module`, `/add-ui`, `/check`) and skills (`tanstack-intent`, `mcoli-ui`).
 - TanStack skills ship inside the packages and stay current with them: run `pnpm exec intent list` from the repo root.
 - CI fails any change that breaks the architecture, types or build.
 
@@ -56,4 +56,4 @@ Please keep it that way: do not edit the guardrails to make a change pass; raise
 
 ## Contributing
 
-Branch from `main`, open a PR using the template, keep commits free of AI attribution lines, and make sure the quality gate passes.
+Branch from `dev` and open the PR against `dev` (`main` is production and only takes release PRs from `dev`), use the PR template, keep commits free of AI attribution lines, and make sure the quality gate passes.

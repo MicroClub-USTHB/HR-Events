@@ -18,7 +18,8 @@ not grant it. Propose the message and wait. Leave the work tree dirty for the ow
 
 ## Branches and PRs
 
-- Branch from `main`: `<type>/<short-kebab-description>`. No direct pushes to `main` once the team is working in parallel.
+- Branch from `dev`: `<type>/<short-kebab-description>`, and open the PR against `dev`. No direct pushes to `dev` or `main`.
+- `main` is production: it only receives release PRs from `dev`.
 - PRs use `.github/pull_request_template.md`: what and why (link the issue), how it was checked, checklist.
 - One concern per PR. Keep generated files (`routeTree.gen.ts`, `drizzle/*.sql`) in the PR that changed their source.
 - Never force-push shared branches; never rewrite published history; never `--no-verify` to skip the hooks.
