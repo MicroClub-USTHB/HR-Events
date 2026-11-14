@@ -9,6 +9,7 @@ describe('toOutboxStatus', () => {
         waitingCount: 4,
         lastError: 'MCID unavailable',
         webhookInactive: true,
+        lastPulledAt: null,
       }),
     ).toEqual({
       formId: '5e0a1b2c-0000-4000-8000-000000000001',
