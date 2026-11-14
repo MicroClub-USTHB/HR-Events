@@ -26,6 +26,7 @@ src/
 │   ├── __root.tsx             <html>, theme init script, devtools (header/footer belong to the landing page)
 │   ├── index.tsx              landing
 │   ├── _auth/                 pathless layout: login.tsx, no-access.tsx (the MCID callback is the API's)
+│   ├── f.$slug.tsx            public registration form (S7): no guard, no dashboard chrome, fetch on the client
 │   └── dashboard/             route.tsx = shell + beforeLoad auth/access guard; <feature>.tsx, or with a detail page
 │                              <feature>.index.tsx (the list) + <feature>.$id.tsx (e.g. events.index.tsx, events.$eventId.tsx)
 ├── features/<feature>/        self-contained; NO cross-feature imports

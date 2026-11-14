@@ -59,6 +59,7 @@ pnpm exec intent list   # TanStack skills (run from the repo root)
 | App | Var | Default / example |
 | --- | --- | --- |
 | web | `VITE_API_URL` | `http://localhost:4000` (Zod-validated in `shared/lib/env.ts`) |
+| web | `VITE_PUBLIC_FORM_PRIVACY_NOTICE` | empty (privacy wording on the public form, decision #9; empty hides the notice) |
 | api | `NODE_ENV` | `development` (`development` / `test` / `production`) |
 | api | `PORT` | `4000` |
 | api | `DATABASE_URL` | `postgres://postgres:postgres@localhost:5432/hr_events` (required) |

@@ -1,6 +1,7 @@
 import { Link, useNavigate } from '@tanstack/react-router'
 import { Archive, ArrowLeft, Link2, RefreshCw, Settings } from 'lucide-react'
 import { useState } from 'react'
+import type { ReactNode } from 'react'
 import { ConfirmDialog } from '@/shared/components/common/ConfirmDialog'
 import { PageHeader } from '@/shared/components/common/PageHeader'
 import { McAlert } from '@/shared/components/ui/mc-alert'
@@ -33,6 +34,8 @@ interface FormBuilderPageProps {
   eventArchived: boolean
   /** The event's workflows, from the route; undefined while they load. */
   workflows: FormWorkflowOption[] | undefined
+  /** The route composes other features here (the registration outbox, issue #19). */
+  queue?: ReactNode
 }
 
 // The form builder (scope S7): fields on the left, the selected field's editor, a live preview, and the
@@ -42,6 +45,7 @@ export function FormBuilderPage({
   formId,
   eventArchived,
   workflows,
+  queue,
 }: FormBuilderPageProps) {
   const form = useForm(formId)
 
@@ -74,6 +78,7 @@ export function FormBuilderPage({
       eventArchived={eventArchived}
       form={form.data}
       workflows={workflows}
+      queue={queue}
     />
   )
 }
@@ -116,13 +121,16 @@ function FormBuilder({
   eventArchived,
   form,
   workflows,
+  queue,
 }: {
   eventId: string
   eventArchived: boolean
   form: EventFormDetail
   workflows: FormWorkflowOption[] | undefined
+  queue: ReactNode
 }) {
-  const editable = useCan('events.create') && !form.archived && !eventArchived
+  const canCreate = useCan('events.create')
+  const editable = canCreate && !form.archived && !eventArchived
   // The first field is selected so the editor is never empty on arrival.
   const [selected, setSelected] = useState<string | undefined>(
     form.fields[0]?.id,
@@ -258,6 +266,9 @@ function FormBuilder({
           description="It was opened before, so its fields, options and link stay fixed. Reopen it to accept answers again."
         />
       )}
+
+      {/* Registrations only exist once the form has been opened: the route's queue is shown from then on. */}
+      {form.status !== 'draft' && queue}
 
       {editable && !form.schemaLocked && (
         <WebhookSection

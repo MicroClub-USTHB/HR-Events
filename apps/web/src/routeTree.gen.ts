@@ -17,6 +17,7 @@ import { Route as AuthNoAccessRouteImport } from './routes/_auth/no-access'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
 import { Route as DashboardCheckInRouteImport } from './routes/dashboard/check-in'
 import { Route as DashboardSettingsRouteImport } from './routes/dashboard/settings'
+import { Route as FSlugRouteImport } from './routes/f.$slug'
 import { Route as DashboardEventsIndexRouteImport } from './routes/dashboard/events.index'
 import { Route as DashboardEventsEventIdRouteImport } from './routes/dashboard/events.$eventId'
 import { Route as DashboardEventsEventIdFormsFormIdRouteImport } from './routes/dashboard/events.$eventId_.forms.$formId'
@@ -60,6 +61,11 @@ const DashboardSettingsRoute = DashboardSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => DashboardRouteRoute,
 } as any)
+const FSlugRoute = FSlugRouteImport.update({
+  id: '/f/$slug',
+  path: '/f/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DashboardEventsIndexRoute = DashboardEventsIndexRouteImport.update({
   id: '/events/',
   path: '/events/',
@@ -84,6 +90,7 @@ export interface FileRoutesByFullPath {
   '/no-access': typeof AuthNoAccessRoute
   '/dashboard/check-in': typeof DashboardCheckInRoute
   '/dashboard/settings': typeof DashboardSettingsRoute
+  '/f/$slug': typeof FSlugRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/dashboard/events/$eventId': typeof DashboardEventsEventIdRoute
   '/dashboard/events/': typeof DashboardEventsIndexRoute
@@ -95,6 +102,7 @@ export interface FileRoutesByTo {
   '/no-access': typeof AuthNoAccessRoute
   '/dashboard/check-in': typeof DashboardCheckInRoute
   '/dashboard/settings': typeof DashboardSettingsRoute
+  '/f/$slug': typeof FSlugRoute
   '/dashboard': typeof DashboardIndexRoute
   '/dashboard/events/$eventId': typeof DashboardEventsEventIdRoute
   '/dashboard/events': typeof DashboardEventsIndexRoute
@@ -109,6 +117,7 @@ export interface FileRoutesById {
   '/_auth/no-access': typeof AuthNoAccessRoute
   '/dashboard/check-in': typeof DashboardCheckInRoute
   '/dashboard/settings': typeof DashboardSettingsRoute
+  '/f/$slug': typeof FSlugRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/dashboard/events/$eventId': typeof DashboardEventsEventIdRoute
   '/dashboard/events/': typeof DashboardEventsIndexRoute
@@ -123,6 +132,7 @@ export interface FileRouteTypes {
     | '/no-access'
     | '/dashboard/check-in'
     | '/dashboard/settings'
+    | '/f/$slug'
     | '/dashboard/'
     | '/dashboard/events/$eventId'
     | '/dashboard/events/'
@@ -134,6 +144,7 @@ export interface FileRouteTypes {
     | '/no-access'
     | '/dashboard/check-in'
     | '/dashboard/settings'
+    | '/f/$slug'
     | '/dashboard'
     | '/dashboard/events/$eventId'
     | '/dashboard/events'
@@ -147,6 +158,7 @@ export interface FileRouteTypes {
     | '/_auth/no-access'
     | '/dashboard/check-in'
     | '/dashboard/settings'
+    | '/f/$slug'
     | '/dashboard/'
     | '/dashboard/events/$eventId'
     | '/dashboard/events/'
@@ -157,6 +169,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthRouteRoute: typeof AuthRouteRouteWithChildren
   DashboardRouteRoute: typeof DashboardRouteRouteWithChildren
+  FSlugRoute: typeof FSlugRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -216,6 +229,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/dashboard/settings'
       preLoaderRoute: typeof DashboardSettingsRouteImport
       parentRoute: typeof DashboardRouteRoute
+    }
+    '/f/$slug': {
+      id: '/f/$slug'
+      path: '/f/$slug'
+      fullPath: '/f/$slug'
+      preLoaderRoute: typeof FSlugRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/dashboard/events/': {
       id: '/dashboard/events/'
@@ -282,6 +302,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthRouteRoute: AuthRouteRouteWithChildren,
   DashboardRouteRoute: DashboardRouteRouteWithChildren,
+  FSlugRoute: FSlugRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -41,6 +41,19 @@ routes/dashboard/route.tsx               shell (sidebar + topbar) + beforeLoad g
 - **Nothing under `dashboard/` ships without the guard.** An unprotected staff route is a security defect.
 - Every new dashboard route gets a `route-access.ts` entry (a test fails without it).
 
+## Public routes
+
+The public registration form is the only surface without a signed-in member: `routes/f.$slug.tsx` (S7), shared as
+`/f/:slug`. It sits **outside** `dashboard/` and `_auth/`, so it gets no guard, no sidebar/topbar and no
+`route-access.ts` entry, and it must not import anything from `dashboard/` or any staff feature.
+
+- **No server-side loader.** The API rate-limits public endpoints per IP and the web server shares one IP for every
+  participant, so a loader would spend the rate limit on the server. The page fetches the definition on the client
+  (TanStack Query + a loading skeleton) and renders its own closed / not-found / rate-limited / error states.
+- The privacy notice is configuration, not copy in code: `VITE_PUBLIC_FORM_PRIVACY_NOTICE` (empty hides the notice).
+- Public error copy is purpose-neutral: a form may be a registration, feedback or anything else, so never assume
+  "registration" in shared strings.
+
 ## Conventions
 
 - Prefer `<Link to="...">` (type-safe) over `<a href>` for internal navigation; external links carry
