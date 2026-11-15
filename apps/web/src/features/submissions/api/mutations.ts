@@ -1,2 +1,28 @@
-// The responses dashboard (issue #11) adds its mutations here.
-export {}
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import type { QueryClient } from '@tanstack/react-query'
+import { submissionKeys } from './keys'
+import { toPullResult } from './mappers'
+import { submissionsService } from './service'
+
+// A pull changes the queue, the cursor and the last error, so the card reads the status again whatever the
+// outcome: a failure records its reason on the API too.
+const invalidateStatus = (queryClient: QueryClient, formId: string) =>
+  queryClient.invalidateQueries({ queryKey: submissionKeys.status(formId) })
+
+export function usePullSubmissions(formId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async () => toPullResult(await submissionsService.pull(formId)),
+    onSettled: () => invalidateStatus(queryClient, formId),
+  })
+}
+
+// The interim bridge: an MCID admin CSV export goes through the same ingestion as a pull.
+export function useImportSubmissionsCsv(formId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (file: File) =>
+      toPullResult(await submissionsService.importCsv(formId, file)),
+    onSettled: () => invalidateStatus(queryClient, formId),
+  })
+}

@@ -1,1 +1,1 @@
-export { OutboxStatus } from './OutboxStatus'
+export { SubmissionStatusCard } from './SubmissionStatusCard'
