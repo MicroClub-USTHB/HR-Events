@@ -133,7 +133,10 @@ export type McidProjectWebhookDto = z.infer<typeof McidProjectWebhookSchema>;
  * List of project webhooks from GET /api/project/inbound-webhooks
  * @public
  */
-export const McidProjectWebhookListSchema = z.array(McidProjectWebhookSchema);
+export const McidProjectWebhookListSchema = z.object({
+    items: z.array(McidProjectWebhookSchema).default([]),
+    total: z.number().default(0),
+});
 
 /**
  * Inferred type of McidProjectWebhookListSchema.
@@ -163,10 +166,20 @@ export type McidSubmissionDto = z.infer<typeof McidSubmissionSchema>;
  * List of submissions from GET /api/project/inbound-webhooks/:id/submissions
  * @public
  */
-export const McidSubmissionListSchema = z.object({
-    submissions: z.array(McidSubmissionSchema).default([]),
-    nextCursor: z.string().nullable().optional(),
-});
+export const McidSubmissionListSchema = z
+    .object({
+        items: z.array(McidSubmissionSchema).optional(),
+        submissions: z.array(McidSubmissionSchema).optional(),
+        nextCursor: z.string().nullable().optional(),
+    })
+    .transform(val => {
+        const list = val.submissions ?? val.items ?? [];
+        return {
+            items: list,
+            submissions: list,
+            nextCursor: val.nextCursor ?? null,
+        };
+    });
 
 /**
  * Inferred type of McidSubmissionListSchema.
@@ -195,9 +208,15 @@ export type McidCreatedWebhookDto = z.infer<typeof McidCreatedWebhookSchema>;
  * Rotated secret response from POST /api/project/inbound-webhooks/:id/rotate-secret
  * @public
  */
-export const McidRotatedSecretSchema = z.object({
-    signingSecret: z.string(),
-});
+export const McidRotatedSecretSchema = z
+    .object({
+        signingSecret: z.string().optional(),
+        secret: z.string().optional(),
+    })
+    .transform(val => ({
+        signingSecret: val.signingSecret ?? val.secret ?? '',
+        secret: val.secret ?? val.signingSecret ?? '',
+    }));
 
 /**
  * Inferred type of McidRotatedSecretSchema.
