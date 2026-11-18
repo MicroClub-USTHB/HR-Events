@@ -1,4 +1,5 @@
 import type { ConfigService } from '@nestjs/config';
+import { McidCreatedWebhookSchema } from '@common/mcid/dtos/mcid.dto';
 import { McidResponseException } from '@common/mcid/exceptions/mcid.response.exception';
 import { McidUnauthorizedException } from '@common/mcid/exceptions/mcid.unauthorized.exception';
 import { McidHttpService } from '@common/mcid/services/mcid.http.service';
@@ -91,6 +92,36 @@ describe('McidWebhookService', () => {
         });
         expect(created.id).toBe('wh_new_1');
         expect(created.signingSecret).toBe('whsec_new_secret');
+        expect(created.secret).toBe('whsec_new_secret');
+    });
+
+    describe('McidCreatedWebhookSchema contract tolerance', () => {
+        it('parses MCID production payload with secret and without name', () => {
+            const parsed = McidCreatedWebhookSchema.parse({
+                id: 'wh_prod_1',
+                slug: 'registration-form',
+                secret: 'whsec_prod_secret_123',
+            });
+            expect(parsed.id).toBe('wh_prod_1');
+            expect(parsed.slug).toBe('registration-form');
+            expect(parsed.name).toBe('registration-form');
+            expect(parsed.secret).toBe('whsec_prod_secret_123');
+            expect(parsed.signingSecret).toBe('whsec_prod_secret_123');
+        });
+
+        it('parses legacy payload with name and signingSecret', () => {
+            const parsed = McidCreatedWebhookSchema.parse({
+                id: 'wh_legacy_1',
+                name: 'Registration Form',
+                slug: 'reg-form',
+                signingSecret: 'whsec_legacy_secret_456',
+            });
+            expect(parsed.id).toBe('wh_legacy_1');
+            expect(parsed.name).toBe('Registration Form');
+            expect(parsed.slug).toBe('reg-form');
+            expect(parsed.signingSecret).toBe('whsec_legacy_secret_456');
+            expect(parsed.secret).toBe('whsec_legacy_secret_456');
+        });
     });
 
     it('rotates a webhook secret', async () => {

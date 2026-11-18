@@ -189,14 +189,27 @@ export type McidSubmissionListDto = z.infer<typeof McidSubmissionListSchema>;
 
 /**
  * Created webhook response from POST /api/project/inbound-webhooks
+ * Tolerates both MCID contract ({ id, slug, secret }) and legacy ({ id, name, slug, signingSecret }).
  * @public
  */
-export const McidCreatedWebhookSchema = z.object({
-    id: z.string(),
-    name: z.string(),
-    slug: z.string(),
-    signingSecret: z.string(),
-});
+export const McidCreatedWebhookSchema = z
+    .object({
+        id: z.string(),
+        name: z.string().optional(),
+        slug: z.string(),
+        signingSecret: z.string().optional(),
+        secret: z.string().optional(),
+    })
+    .transform(val => {
+        const signingSecret = val.signingSecret ?? val.secret ?? '';
+        return {
+            id: val.id,
+            name: val.name ?? val.slug,
+            slug: val.slug,
+            signingSecret,
+            secret: signingSecret,
+        };
+    });
 
 /**
  * Inferred type of McidCreatedWebhookSchema.
