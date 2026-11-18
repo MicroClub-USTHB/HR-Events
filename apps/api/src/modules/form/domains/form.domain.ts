@@ -212,6 +212,36 @@ export class FormDomain {
         });
     }
 
+    private toWebhookSyncError(error: unknown, slug: string): unknown {
+        if (error instanceof McidUnauthorizedException) {
+            return new FormWebhookSyncUnavailableException(
+                'MCID refused the project key or its manage_inbound_webhooks scope on this server',
+            );
+        }
+        if (!(error instanceof McidResponseException)) {
+            return error;
+        }
+        switch (error.responseStatus) {
+            // MCID answers 404 until the project API can create webhooks (M2, MCDI#241).
+            case 404:
+                return new FormWebhookSyncUnavailableException();
+            case 409:
+                return new FormWebhookSyncUnavailableException(
+                    `MCID already has a webhook with the link "${slug}": change the form's link, or link that webhook by hand`,
+                );
+            case 422:
+                return new FormWebhookSyncUnavailableException(
+                    `MCID refused the form's fields as a webhook schema (${error.message})`,
+                );
+            case 400:
+                return new FormWebhookSyncUnavailableException(
+                    `MCID refused the webhook request (${error.message})`,
+                );
+            default:
+                return error;
+        }
+    }
+
     async getListOffsetByStaff(
         params: IPaginationOffsetParams,
         filter: IFormListFilter,
@@ -716,44 +746,37 @@ export class FormDomain {
         await this.assertWritable(form);
 
         const fields = await this.formFieldRepository.findAllByFormId(id);
-        const schema = this.formMcidSchemaUtil.buildMcidSchema(fields);
+        const schema = this.formMcidSchemaUtil.buildMcidSchema(
+            fields,
+        ) as unknown as Record<string, unknown>;
+
+        // One webhook per form: syncing again updates it, so its id and secret stay.
+        if (form.webhookId && !form.webhookGoneAt) {
+            try {
+                await this.mcidWebhookService.updateProjectWebhook(
+                    form.webhookId,
+                    { name: form.name, schema },
+                );
+
+                return form;
+            } catch (error) {
+                // MCID no longer has it: create a new one below.
+                if (!(
+                    error instanceof McidResponseException &&
+                    error.responseStatus === 404
+                )) {
+                    throw this.toWebhookSyncError(error, form.slug);
+                }
+            }
+        }
 
         let createdWebhook: McidCreatedWebhookDto;
         try {
             createdWebhook = await this.mcidWebhookService.createProjectWebhook(
-                {
-                    name: form.name,
-                    slug: form.slug,
-                    schema: schema as unknown as Record<string, unknown>,
-                },
+                { name: form.name, slug: form.slug, schema },
             );
         } catch (error) {
-            // MCID answers 404 until the project API can create webhooks (M2,
-            // MCDI#241); then this path works without a change here.
-            if (
-                error instanceof McidResponseException &&
-                error.responseStatus === 404
-            ) {
-                throw new FormWebhookSyncUnavailableException();
-            }
-            if (
-                error instanceof McidResponseException &&
-                error.responseStatus === 400
-            ) {
-                throw new FormWebhookSyncUnavailableException(
-                    `MCID rejected webhook creation: missing or invalid serverId (${error.message})`,
-                );
-            }
-            if (
-                error instanceof McidUnauthorizedException ||
-                (error instanceof McidResponseException &&
-                    error.responseStatus === 403)
-            ) {
-                throw new FormWebhookSyncUnavailableException(
-                    'MCID rejected webhook creation: project lacks manage_inbound_webhooks scope on this server',
-                );
-            }
-            throw error;
+            throw this.toWebhookSyncError(error, form.slug);
         }
 
         const encryptedSecret = this.secretService.encrypt(

@@ -95,6 +95,40 @@ describe('McidWebhookService', () => {
         expect(created.secret).toBe('whsec_new_secret');
     });
 
+    it('refuses a second webhook with the same slug (409), as MCID does', async () => {
+        const dto = { name: 'Form', slug: 'same-form', schema: {} };
+        await webhookService.createProjectWebhook(dto);
+
+        await expect(webhookService.createProjectWebhook(dto)).rejects.toThrow(
+            McidResponseException,
+        );
+    });
+
+    it('updates a project webhook it created, keeping its slug', async () => {
+        const created = await webhookService.createProjectWebhook({
+            name: 'Form',
+            slug: 'edited-form',
+            schema: {},
+        });
+
+        const updated = await webhookService.updateProjectWebhook(created.id, {
+            name: 'Form v2',
+            schema: { version: 1, fields: [] },
+        });
+
+        expect(updated).toMatchObject({
+            id: created.id,
+            name: 'Form v2',
+            slug: 'edited-form',
+        });
+    });
+
+    it('answers 404 when updating a webhook MCID does not have', async () => {
+        await expect(
+            webhookService.updateProjectWebhook('wh_unknown', { name: 'x' }),
+        ).rejects.toThrow(McidResponseException);
+    });
+
     describe('McidCreatedWebhookSchema contract tolerance', () => {
         it('parses MCID production payload with secret and without name', () => {
             const parsed = McidCreatedWebhookSchema.parse({

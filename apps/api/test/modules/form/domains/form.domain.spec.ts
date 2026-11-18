@@ -104,6 +104,7 @@ describe('FormDomain', () => {
 
     const mcidWebhookService = {
         createProjectWebhook: vi.fn(),
+        updateProjectWebhook: vi.fn(),
     };
 
     const databaseService = {
@@ -728,7 +729,14 @@ describe('FormDomain', () => {
             );
         });
 
+        const withoutWebhook = () =>
+            formRepository.findOneById.mockResolvedValueOnce({
+                ...mockForm,
+                webhookId: null,
+            });
+
         it('creates webhook via McidWebhookService and stores encrypted secret on sync', async () => {
+            withoutWebhook();
             await domain.syncWebhook(mockForm.id);
             expect(
                 mcidWebhookService.createProjectWebhook,
@@ -748,7 +756,74 @@ describe('FormDomain', () => {
             );
         });
 
+        it('updates the linked webhook on a second sync and keeps its id and secret', async () => {
+            const result = await domain.syncWebhook(mockForm.id);
+
+            expect(
+                mcidWebhookService.updateProjectWebhook,
+            ).toHaveBeenCalledWith(
+                'wh_123',
+                expect.objectContaining({ name: mockForm.name }),
+            );
+            expect(
+                mcidWebhookService.createProjectWebhook,
+            ).not.toHaveBeenCalled();
+            expect(formRepository.updateById).not.toHaveBeenCalled();
+            expect(result).toBe(mockForm);
+        });
+
+        it('creates a new webhook when MCID no longer has the linked one (404)', async () => {
+            mcidWebhookService.updateProjectWebhook.mockRejectedValueOnce(
+                new McidResponseException(404),
+            );
+
+            await domain.syncWebhook(mockForm.id);
+
+            expect(mcidWebhookService.createProjectWebhook).toHaveBeenCalled();
+            expect(formRepository.updateById).toHaveBeenCalledWith(
+                mockForm.id,
+                expect.objectContaining({ webhookId: 'wh_mcid_999' }),
+            );
+        });
+
+        it('creates a new webhook when the linked one is gone (410)', async () => {
+            formRepository.findOneById.mockResolvedValueOnce({
+                ...mockForm,
+                webhookGoneAt: new Date(),
+            });
+
+            await domain.syncWebhook(mockForm.id);
+
+            expect(
+                mcidWebhookService.updateProjectWebhook,
+            ).not.toHaveBeenCalled();
+            expect(mcidWebhookService.createProjectWebhook).toHaveBeenCalled();
+        });
+
+        it('explains a slug MCID already uses (409)', async () => {
+            withoutWebhook();
+            mcidWebhookService.createProjectWebhook.mockRejectedValueOnce(
+                new McidResponseException(409, 'Slug already used in project'),
+            );
+
+            await expect(domain.syncWebhook(mockForm.id)).rejects.toThrow(
+                `MCID already has a webhook with the link "${mockForm.slug}"`,
+            );
+            expect(formRepository.updateById).not.toHaveBeenCalled();
+        });
+
+        it('explains a schema MCID refuses (422)', async () => {
+            mcidWebhookService.updateProjectWebhook.mockRejectedValueOnce(
+                new McidResponseException(422, 'Unknown field type'),
+            );
+
+            await expect(domain.syncWebhook(mockForm.id)).rejects.toThrow(
+                /refused the form's fields/,
+            );
+        });
+
         it('answers 409 while MCID cannot create project webhooks (404)', async () => {
+            withoutWebhook();
             mcidWebhookService.createProjectWebhook.mockRejectedValueOnce(
                 new McidResponseException(404),
             );
@@ -759,7 +834,8 @@ describe('FormDomain', () => {
             expect(formRepository.updateById).not.toHaveBeenCalled();
         });
 
-        it('maps MCID 400 Bad Request to FormWebhookSyncUnavailableException mentioning serverId', async () => {
+        it('maps MCID 400 Bad Request to FormWebhookSyncUnavailableException with MCID message', async () => {
+            withoutWebhook();
             mcidWebhookService.createProjectWebhook.mockRejectedValueOnce(
                 new McidResponseException(
                     400,
@@ -768,12 +844,13 @@ describe('FormDomain', () => {
             );
 
             await expect(domain.syncWebhook(mockForm.id)).rejects.toThrow(
-                /missing or invalid serverId/,
+                /refused the webhook request \(Missing serverId query parameter\)/,
             );
             expect(formRepository.updateById).not.toHaveBeenCalled();
         });
 
-        it('maps MCID 403 Forbidden to FormWebhookSyncUnavailableException mentioning scope', async () => {
+        it('maps MCID 401/403 to FormWebhookSyncUnavailableException mentioning scope', async () => {
+            withoutWebhook();
             mcidWebhookService.createProjectWebhook.mockRejectedValueOnce(
                 new McidUnauthorizedException(),
             );
@@ -785,6 +862,7 @@ describe('FormDomain', () => {
         });
 
         it('throws McidUnavailableException when MCID is unreachable during sync', async () => {
+            withoutWebhook();
             mcidWebhookService.createProjectWebhook.mockRejectedValueOnce(
                 new McidUnavailableException(),
             );
