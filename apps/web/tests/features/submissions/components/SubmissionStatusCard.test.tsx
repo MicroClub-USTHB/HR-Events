@@ -186,11 +186,17 @@ describe('SubmissionStatusCard', () => {
 
   it('imports a chosen CSV export and reports the new submissions', async () => {
     serveStatus()
-    let sent: FormDataEntryValue | null = null
+    let sentFileName: string | null = null
     server.use(
       http.post(importPath, async ({ request }) => {
         // Multipart, not the client's JSON default: the API reads the `file` field.
-        sent = (await request.formData()).get('file')
+        // Node 24's undici parser crashes on request.formData() in JSDOM, so inspect the multipart body.
+        const contentType = request.headers.get('content-type') ?? ''
+        const bodyText = await request.text()
+        const match = bodyText.match(/name="file"; filename="([^"]+)"/)
+        if (contentType.includes('multipart/form-data') && match) {
+          sentFileName = match[1]
+        }
         return HttpResponse.json(
           {
             data: { ...pullResult, newSubmissions: 2, skipped: 0, unlinked: 0 },
@@ -211,8 +217,7 @@ describe('SubmissionStatusCard', () => {
     await user.click(screen.getByRole('button', { name: 'Import' }))
 
     expect(await screen.findByText('Imported 2 new submissions.')).toBeVisible()
-    // A File from another realm (the request side), so compare its name, not its class.
-    expect((sent as File | null)?.name).toBe('export.csv')
+    expect(sentFileName).toBe('export.csv')
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Import CSV' })).toHaveFocus(),
     )
