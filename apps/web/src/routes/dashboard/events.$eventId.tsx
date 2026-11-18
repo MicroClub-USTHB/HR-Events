@@ -40,6 +40,7 @@ import {
   useWorkflows,
   workflowListOptions,
 } from '@/features/workflows'
+import { ReviewPanel } from '@/features/review'
 import { ApiError } from '@/shared/types'
 
 const defaultSearch = {
@@ -98,7 +99,11 @@ export const Route = createFileRoute('/dashboard/events/$eventId')({
     if (deps.tab === 'forms') {
       void context.queryClient.prefetchQuery(formListOptions(params.eventId))
     }
-    if (deps.tab === 'forms' || deps.tab === 'workflows') {
+    if (
+      deps.tab === 'forms' ||
+      deps.tab === 'workflows' ||
+      deps.tab === 'reviews'
+    ) {
       void context.queryClient.prefetchQuery(
         workflowListOptions(params.eventId),
       )
@@ -172,6 +177,9 @@ const panels: EventTabPanels = {
       <TeamsSummary eventId={event.id} onOpen={openTab} />
     ),
   },
+  reviews: {
+    render: (event) => <ReviewsTab event={event} />,
+  },
   forms: {
     render: (event) => <FormsTab event={event} />,
   },
@@ -186,6 +194,22 @@ const panels: EventTabPanels = {
   discord: {
     render: (event) => <DiscordPanel eventId={event.id} />,
   },
+}
+
+// The workflows and teams are passed to the review tab: the route composes them.
+function ReviewsTab({ event }: { event: HrEvent }) {
+  const workflows = useWorkflows(event.id)
+  const teams = useTeams(event.id)
+  return (
+    <ReviewPanel
+      eventId={event.id}
+      eventArchived={event.archived}
+      workflows={workflows.data}
+      workflowsFailed={workflows.isError}
+      teams={teams.data}
+      onRetryWorkflows={() => void workflows.refetch()}
+    />
+  )
 }
 
 // The workflows name person types: the route composes both features.
