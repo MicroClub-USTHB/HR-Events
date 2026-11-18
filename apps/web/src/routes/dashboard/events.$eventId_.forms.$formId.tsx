@@ -10,7 +10,7 @@ import {
   FormBuilderSkeleton,
   formDetailOptions,
 } from '@/features/forms'
-import { OutboxStatus } from '@/features/submissions'
+import { SubmissionStatusCard } from '@/features/submissions'
 import { useWorkflows, workflowListOptions } from '@/features/workflows'
 import { ApiError } from '@/shared/types'
 
@@ -71,7 +71,7 @@ function FormRoute() {
       formId={formId}
       eventArchived={event.data?.archived === true}
       workflows={workflows.data}
-      queue={<OutboxStatus formId={formId} />}
+      queue={<SubmissionStatusCard formId={formId} />}
     />
   )
 }
