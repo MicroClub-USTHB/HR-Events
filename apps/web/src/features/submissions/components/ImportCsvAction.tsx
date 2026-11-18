@@ -20,6 +20,8 @@ interface ImportCsvActionProps {
 // MCID's admin panel and imports the CSV through the same ingestion as a pull.
 export function ImportCsvAction({ importCsv, disabled }: ImportCsvActionProps) {
   const inputRef = useRef<HTMLInputElement>(null)
+  // Import and Cancel unmount once used; focus returns to the button that opens the picker.
+  const pickerRef = useRef<HTMLButtonElement>(null)
   const [file, setFile] = useState<File | null>(null)
   const [fileError, setFileError] = useState<string | null>(null)
   const isImporting = importCsv.isPending
@@ -47,6 +49,7 @@ export function ImportCsvAction({ importCsv, disabled }: ImportCsvActionProps) {
     importCsv.reset()
     setFile(null)
     setFileError(null)
+    pickerRef.current?.focus()
   }
 
   return (
@@ -62,11 +65,14 @@ export function ImportCsvAction({ importCsv, disabled }: ImportCsvActionProps) {
       />
       <div className="flex flex-wrap items-center gap-2">
         <McButton
+          ref={pickerRef}
           variant="secondary"
           size="sm"
           icon="leading"
           iconDefinition={<Upload aria-hidden="true" />}
           disabled={disabled || isImporting}
+          // Focusable while disabled, so focus can land here as the import settles.
+          focusableWhenDisabled
           onClick={() => inputRef.current?.click()}
           className="min-h-11"
         >
@@ -81,11 +87,15 @@ export function ImportCsvAction({ importCsv, disabled }: ImportCsvActionProps) {
               variant="primary"
               size="sm"
               isLoading={isImporting}
+              // A pull is running: importing now would be refused with 409.
+              disabled={disabled}
+              focusableWhenDisabled
               onClick={() => {
                 importCsv.mutate(file, {
                   onSuccess: (result) => {
                     setFile(null)
                     setFileError(null)
+                    pickerRef.current?.focus()
                     toast.success(formatPullResult('Imported', result))
                   },
                 })

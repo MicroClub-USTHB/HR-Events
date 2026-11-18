@@ -121,9 +121,15 @@ describe('SubmissionStatusCard', () => {
     const pullButton = await screen.findByRole('button', { name: 'Pull now' })
     await user.click(pullButton)
 
-    await waitFor(() => expect(pullButton).toBeDisabled())
+    // Focusable while pending, so it reports aria-disabled instead of the disabled attribute.
+    await waitFor(() =>
+      expect(pullButton).toHaveAttribute('aria-disabled', 'true'),
+    )
     expect(pullButton).toHaveAttribute('aria-busy', 'true')
-    expect(screen.getByRole('button', { name: 'Import CSV' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Import CSV' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    )
 
     release()
 
@@ -180,10 +186,11 @@ describe('SubmissionStatusCard', () => {
 
   it('imports a chosen CSV export and reports the new submissions', async () => {
     serveStatus()
-    let called = false
+    let sent: FormDataEntryValue | null = null
     server.use(
-      http.post(importPath, () => {
-        called = true
+      http.post(importPath, async ({ request }) => {
+        // Multipart, not the client's JSON default: the API reads the `file` field.
+        sent = (await request.formData()).get('file')
         return HttpResponse.json(
           {
             data: { ...pullResult, newSubmissions: 2, skipped: 0, unlinked: 0 },
@@ -204,7 +211,59 @@ describe('SubmissionStatusCard', () => {
     await user.click(screen.getByRole('button', { name: 'Import' }))
 
     expect(await screen.findByText('Imported 2 new submissions.')).toBeVisible()
-    expect(called).toBe(true)
+    // A File from another realm (the request side), so compare its name, not its class.
+    expect((sent as File | null)?.name).toBe('export.csv')
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Import CSV' })).toHaveFocus(),
+    )
+  })
+
+  it('returns focus to the picker when a chosen file is cancelled', async () => {
+    serveStatus()
+    const user = userEvent.setup()
+    await renderCard(['events.create'])
+
+    const file = new File(['id\n1'], 'export.csv', { type: 'text/csv' })
+    await user.upload(screen.getByLabelText('CSV export file'), file)
+    await user.click(await screen.findByRole('button', { name: 'Cancel' }))
+
+    expect(screen.queryByText(/export\.csv/)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Import CSV' })).toHaveFocus()
+  })
+
+  it('does not import a chosen file while a pull is running', async () => {
+    serveStatus()
+    let release = () => {}
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    let imports = 0
+    server.use(
+      http.post(pullPath, async () => {
+        await gate
+        return HttpResponse.json({ data: pullResult }, { headers: corsHeaders })
+      }),
+      http.post(importPath, () => {
+        imports += 1
+        return HttpResponse.json({ data: pullResult }, { headers: corsHeaders })
+      }),
+    )
+    const user = userEvent.setup()
+    await renderCard(['events.create'])
+
+    const file = new File(['id\n1'], 'export.csv', { type: 'text/csv' })
+    await user.upload(screen.getByLabelText('CSV export file'), file)
+    await user.click(await screen.findByRole('button', { name: 'Pull now' }))
+
+    const importButton = screen.getByRole('button', { name: 'Import' })
+    await waitFor(() =>
+      expect(importButton).toHaveAttribute('aria-disabled', 'true'),
+    )
+    await user.click(importButton)
+    expect(imports).toBe(0)
+
+    release()
+    expect(await screen.findByText(/^Pulled 12 new submissions/)).toBeVisible()
   })
 
   it('refuses a file that is not a CSV before sending it', async () => {

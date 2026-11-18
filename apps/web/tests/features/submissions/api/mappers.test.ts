@@ -26,6 +26,18 @@ describe('toSubmissionStatus', () => {
     })
   })
 
+  it('words the stored failure for HR', () => {
+    expect(
+      toSubmissionStatus({
+        formId: '5e0a1b2c-0000-4000-8000-000000000001',
+        waitingCount: 0,
+        lastError: 'McidUnavailableException',
+        webhookInactive: false,
+        lastPulledAt: null,
+      }).lastError,
+    ).toBe('Micro Club ID did not answer.')
+  })
+
   it('keeps a form that was never pulled as null', () => {
     expect(
       toSubmissionStatus({
@@ -79,6 +91,15 @@ describe('toLastErrorText', () => {
 
 describe('toSubmissionActionError', () => {
   const fallback = 'The request failed. Try again.'
+
+  it('explains a webhook MCID answered 410 Gone for', () => {
+    expect(
+      toSubmissionActionError(
+        new ApiError(410, 'MCID responded with status 410'),
+        fallback,
+      ).message,
+    ).toMatch(/webhook no longer exists/)
+  })
 
   it('explains a form without a linked webhook', () => {
     expect(

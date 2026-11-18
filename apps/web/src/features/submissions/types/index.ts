@@ -4,7 +4,7 @@ export interface SubmissionStatus {
   formId: string
   /** Registrations stored and not yet accepted by MCID. */
   waitingCount: number
-  /** The last pull or outbox failure the API recorded; null once a pull succeeds. */
+  /** The last pull or outbox failure the API recorded, worded for HR; null once a pull succeeds. */
   lastError: string | null
   /** The MCID webhook answered 410: nothing can be sent until it works again. */
   webhookInactive: boolean
