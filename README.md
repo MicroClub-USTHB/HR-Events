@@ -12,7 +12,7 @@ The staff-only tool HR uses to run a Micro Club event from registration to check
 | `packages/typescript-config` | Shared tsconfig presets |
 | `docs/` | Specification (read-only) |
 
-pnpm workspaces + Turborepo. Node 22+.
+pnpm workspaces + Turborepo. Node 24+ (version in `.nvmrc`).
 
 ## Getting started
 
