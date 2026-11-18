@@ -3,6 +3,7 @@ import {
     FormDescriptionMaxLength,
     FormNameMaxLength,
     FormSlugMaxLength,
+    FormSlugMinLength,
     FormSlugPattern,
 } from '@modules/form/constants/form.constant';
 
@@ -22,7 +23,7 @@ export const FormUpdateRequestSchema = z.object({
     slug: z
         .string()
         .trim()
-        .min(1)
+        .min(FormSlugMinLength)
         .max(FormSlugMaxLength)
         .regex(
             FormSlugPattern,

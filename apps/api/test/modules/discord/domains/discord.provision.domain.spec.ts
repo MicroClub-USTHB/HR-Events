@@ -430,6 +430,24 @@ describe('DiscordProvisionDomain', () => {
             });
         });
 
+        it('cuts the name, description and location to what MCID accepts', async () => {
+            mcid.createScheduledEvent.mockResolvedValue({ id: 'sched-1' });
+            eventDomain.getOneById.mockResolvedValue({
+                ...event,
+                name: 'n'.repeat(120),
+                description: 'd'.repeat(4000),
+                location: 'l'.repeat(200),
+            });
+
+            await domain.createScheduledEvent(eventId);
+
+            expect(mcid.createScheduledEvent.mock.calls[0]?.[1]).toMatchObject({
+                name: 'n'.repeat(100),
+                description: 'd'.repeat(1000),
+                location: 'l'.repeat(100),
+            });
+        });
+
         it('creates nothing twice when the Discord event already exists', async () => {
             stored = { ...linked, scheduledEventId: 'sched-1' };
 

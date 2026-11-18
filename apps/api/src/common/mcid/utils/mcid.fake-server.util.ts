@@ -26,6 +26,8 @@ export class FakeMcidServer {
     private requestCount = 0;
     private createdCount = 0;
     private replays = new Map<string, unknown>();
+    /** Project webhooks created through the fake: slug to id. */
+    private webhookSlugs = new Map<string, string>();
     private webhookSecret =
         'whsec_0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
     private readonly initialScopes: string[];
@@ -378,13 +380,63 @@ export class FakeMcidServer {
                 );
                 return;
             }
+            // MCID keeps one webhook per slug in a project.
+            const slug = typeof body.slug === 'string' ? body.slug : 'new-slug';
+            if (this.webhookSlugs.has(slug)) {
+                res.writeHead(409, { 'Content-Type': 'application/json' });
+                res.end(
+                    JSON.stringify({ message: 'Slug already used in project' }),
+                );
+                return;
+            }
+            const id = `wh_new_${this.webhookSlugs.size + 1}`;
+            this.webhookSlugs.set(slug, id);
             res.writeHead(201, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ id, slug, secret: 'whsec_new_secret' }));
+            return;
+        }
+
+        // Route: PATCH /api/project/inbound-webhooks/:id
+        const patched = /^\/api\/project\/inbound-webhooks\/([^/]+)$/.exec(
+            pathname,
+        );
+        if (method === 'PATCH' && patched) {
+            if (!serverId) {
+                res.writeHead(400, { 'Content-Type': 'application/json' });
+                res.end(
+                    JSON.stringify({
+                        error: 'Missing serverId query parameter',
+                    }),
+                );
+                return;
+            }
+            if (!this.scopes.has('manage_inbound_webhooks')) {
+                res.writeHead(403, { 'Content-Type': 'application/json' });
+                res.end(
+                    JSON.stringify({
+                        error: 'Missing manage_inbound_webhooks scope',
+                    }),
+                );
+                return;
+            }
+            const id = patched[1];
+            const slug = [...this.webhookSlugs].find(
+                ([, webhookId]) => webhookId === id,
+            )?.[0];
+            if (!slug) {
+                res.writeHead(404, { 'Content-Type': 'application/json' });
+                res.end(JSON.stringify({ message: 'Webhook not found' }));
+                return;
+            }
+            res.writeHead(200, { 'Content-Type': 'application/json' });
             res.end(
                 JSON.stringify({
-                    id: 'wh_new_1',
-                    name: body.name ?? 'New Webhook',
-                    slug: body.slug ?? 'new-slug',
-                    signingSecret: 'whsec_new_secret',
+                    id,
+                    name: body.name ?? slug,
+                    slug,
+                    schema: body.schema ?? {},
+                    active: true,
+                    createdAt: '2026-11-18T00:00:00.000Z',
                 }),
             );
             return;
@@ -517,6 +569,7 @@ export class FakeMcidServer {
         this.overrideQueue = [];
         this.requestCount = 0;
         this.scopes = new Set(this.initialScopes);
+        this.webhookSlugs.clear();
     }
 
     async start(): Promise<string> {

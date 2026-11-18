@@ -1,7 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { McidResponseException } from '@common/mcid/exceptions/mcid.response.exception';
 import { McidDiscordService } from '@common/mcid/services/mcid.discord.service';
-import { DiscordMcidMissingStatuses } from '@modules/discord/constants/discord.constant';
+import {
+    DiscordMcidMissingStatuses,
+    DiscordNameMaxLength,
+    DiscordScheduledEventDescriptionMaxLength,
+    DiscordScheduledEventLocationMaxLength,
+} from '@modules/discord/constants/discord.constant';
 import { DiscordAlreadyProvisionedException } from '@modules/discord/exceptions/discord.already-provisioned.exception';
 import { DiscordLayoutNotFoundException } from '@modules/discord/exceptions/discord.layout.not-found.exception';
 import { DiscordMcidUnavailableException } from '@modules/discord/exceptions/discord.mcid-unavailable.exception';
@@ -291,9 +296,17 @@ export class DiscordProvisionDomain {
         );
         const created = await this.callMcid(() =>
             this.mcidDiscordService.createScheduledEvent(linked.guildId, {
-                name: event.name,
-                description: event.description || undefined,
-                location: event.location,
+                // Our event limits are longer than MCID's: cut to what it accepts.
+                name: event.name.slice(0, DiscordNameMaxLength),
+                description:
+                    event.description.slice(
+                        0,
+                        DiscordScheduledEventDescriptionMaxLength,
+                    ) || undefined,
+                location: event.location.slice(
+                    0,
+                    DiscordScheduledEventLocationMaxLength,
+                ),
                 startsAt: event.startsAt.toISOString(),
                 endsAt: event.endsAt.toISOString(),
                 idempotencyKey,

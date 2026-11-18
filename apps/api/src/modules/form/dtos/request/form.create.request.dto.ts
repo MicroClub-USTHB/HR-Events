@@ -3,6 +3,7 @@ import {
     FormDescriptionMaxLength,
     FormNameMaxLength,
     FormSlugMaxLength,
+    FormSlugMinLength,
     FormSlugPattern,
 } from '@modules/form/constants/form.constant';
 import { EnumFormPurpose } from '@modules/form/enums/form.purpose.enum';
@@ -19,7 +20,7 @@ export const FormCreateRequestSchema = z.object({
     slug: z
         .string()
         .trim()
-        .min(1)
+        .min(FormSlugMinLength)
         .max(FormSlugMaxLength)
         .regex(
             FormSlugPattern,

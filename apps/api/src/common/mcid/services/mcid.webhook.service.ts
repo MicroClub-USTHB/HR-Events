@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type {
     McidCreatedWebhookDto,
+    McidProjectWebhookDto,
     McidProjectWebhookListDto,
     McidRotatedSecretDto,
     McidSubmissionDto,
@@ -9,6 +10,7 @@ import type {
 import {
     McidCreatedWebhookSchema,
     McidProjectWebhookListSchema,
+    McidProjectWebhookSchema,
     McidRotatedSecretSchema,
     McidSubmissionListSchema,
     McidSubmissionSchema,
@@ -144,6 +146,22 @@ export class McidWebhookService {
         const path = `/api/project/inbound-webhooks${qs ? `?${qs}` : ''}`;
 
         return this.mcidHttpService.post(path, dto, McidCreatedWebhookSchema);
+    }
+
+    /**
+     * Updates the name and schema of a project inbound webhook; its slug and secret stay.
+     */
+    async updateProjectWebhook(
+        webhookId: string,
+        dto: { name?: string; schema?: Record<string, unknown> },
+        serverId?: string,
+    ): Promise<McidProjectWebhookDto> {
+        const targetServerId =
+            serverId ?? this.mcidHttpService.getConfig().serverId;
+        const params = new URLSearchParams({ serverId: targetServerId });
+        const path = `/api/project/inbound-webhooks/${webhookId}?${params.toString()}`;
+
+        return this.mcidHttpService.patch(path, dto, McidProjectWebhookSchema);
     }
 
     /**
