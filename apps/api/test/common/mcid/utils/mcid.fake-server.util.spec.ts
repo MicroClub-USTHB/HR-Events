@@ -45,7 +45,7 @@ describe('FakeMcidServer', () => {
         const create = async (name: string) => {
             const res = await fetch(`${baseUrl}/api/servers/s1/channels`, {
                 method: 'POST',
-                headers: { 'X-API-Key': 'key' },
+                headers: { 'X-API-Key': 'key', 'Idempotency-Key': name },
                 body: JSON.stringify({ name }),
             });
 
@@ -57,6 +57,16 @@ describe('FakeMcidServer', () => {
 
         expect(first.id).not.toBe(second.id);
         expect(second.name).toBe('help');
+    });
+
+    it('refuses a channel create without an idempotency key, as MCID does', async () => {
+        const res = await fetch(`${baseUrl}/api/servers/s1/channels`, {
+            method: 'POST',
+            headers: { 'X-API-Key': 'key' },
+            body: JSON.stringify({ name: 'general' }),
+        });
+
+        expect(res.status).toBe(400);
     });
 
     it('replays the stored answer for a repeated idempotency key', async () => {
