@@ -9,6 +9,8 @@ export interface IFakeMcidOptions {
     webhookSecret?: string;
     /** Fixed port for local development; 0 (default) picks a free one. */
     port?: number;
+    /** Granted project scopes for testing (defaults to standard project scopes). */
+    scopes?: string[];
 }
 
 export class FakeMcidServer {
@@ -26,12 +28,20 @@ export class FakeMcidServer {
     private replays = new Map<string, unknown>();
     private webhookSecret =
         'whsec_0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+    private readonly initialScopes: string[];
+    private scopes: Set<string>;
 
     constructor(options?: IFakeMcidOptions) {
         this.listenPort = options?.port ?? 0;
         if (options?.webhookSecret) {
             this.webhookSecret = options.webhookSecret;
         }
+        this.initialScopes = options?.scopes ?? [
+            'manage_inbound_webhooks',
+            'read_inbound_submissions',
+            'check_permissions',
+        ];
+        this.scopes = new Set(this.initialScopes);
     }
 
     private respondCreated(
@@ -55,6 +65,10 @@ export class FakeMcidServer {
 
     private async handleRequest(req: IncomingMessage, res: ServerResponse) {
         const url = req.url ?? '';
+        const parsedUrl = new URL(url, 'http://127.0.0.1');
+        const pathname = parsedUrl.pathname;
+        const query = parsedUrl.searchParams;
+        const serverId = query.get('serverId');
         const method = req.method ?? 'GET';
 
         // Read raw body
@@ -240,17 +254,20 @@ export class FakeMcidServer {
         }
 
         // Route: GET /api/project/inbound-webhooks
-        if (method === 'GET' && url === '/api/project/inbound-webhooks') {
+        if (method === 'GET' && pathname === '/api/project/inbound-webhooks') {
             res.writeHead(200, { 'Content-Type': 'application/json' });
             res.end(
-                JSON.stringify([
-                    {
-                        id: 'wh_fake_1',
-                        name: 'Registration Form',
-                        slug: 'reg-form',
-                        schema: {},
-                    },
-                ]),
+                JSON.stringify({
+                    items: [
+                        {
+                            id: 'wh_fake_1',
+                            name: 'Registration Form',
+                            slug: 'reg-form',
+                            schema: {},
+                        },
+                    ],
+                    total: 1,
+                }),
             );
             return;
         }
@@ -259,10 +276,28 @@ export class FakeMcidServer {
         if (
             method === 'GET' &&
             /^\/api\/project\/inbound-webhooks\/[^/]+\/submissions\/[^/]+$/.test(
-                url,
+                pathname,
             )
         ) {
-            const parts = url.split('/');
+            if (!serverId) {
+                res.writeHead(400, { 'Content-Type': 'application/json' });
+                res.end(
+                    JSON.stringify({
+                        error: 'Missing serverId query parameter',
+                    }),
+                );
+                return;
+            }
+            if (!this.scopes.has('read_inbound_submissions')) {
+                res.writeHead(403, { 'Content-Type': 'application/json' });
+                res.end(
+                    JSON.stringify({
+                        error: 'Missing read_inbound_submissions scope',
+                    }),
+                );
+                return;
+            }
+            const parts = pathname.split('/');
             const subId = parts[parts.length - 1];
             res.writeHead(200, { 'Content-Type': 'application/json' });
             res.end(
@@ -278,13 +313,38 @@ export class FakeMcidServer {
         // Route: GET /api/project/inbound-webhooks/:id/submissions
         if (
             method === 'GET' &&
-            /^\/api\/project\/inbound-webhooks\/[^/]+\/submissions(\?.*)?$/.test(
-                url,
+            /^\/api\/project\/inbound-webhooks\/[^/]+\/submissions$/.test(
+                pathname,
             )
         ) {
+            if (!serverId) {
+                res.writeHead(400, { 'Content-Type': 'application/json' });
+                res.end(
+                    JSON.stringify({
+                        error: 'Missing serverId query parameter',
+                    }),
+                );
+                return;
+            }
+            if (!this.scopes.has('read_inbound_submissions')) {
+                res.writeHead(403, { 'Content-Type': 'application/json' });
+                res.end(
+                    JSON.stringify({
+                        error: 'Missing read_inbound_submissions scope',
+                    }),
+                );
+                return;
+            }
             res.writeHead(200, { 'Content-Type': 'application/json' });
             res.end(
                 JSON.stringify({
+                    items: [
+                        {
+                            id: 'sub_fake_1',
+                            receivedAt: '2026-10-24T00:00:00.000Z',
+                            payload: { email: 'staff@microclub.dz' },
+                        },
+                    ],
                     submissions: [
                         {
                             id: 'sub_fake_1',
@@ -299,7 +359,25 @@ export class FakeMcidServer {
         }
 
         // Route: POST /api/project/inbound-webhooks
-        if (method === 'POST' && url === '/api/project/inbound-webhooks') {
+        if (method === 'POST' && pathname === '/api/project/inbound-webhooks') {
+            if (!serverId) {
+                res.writeHead(400, { 'Content-Type': 'application/json' });
+                res.end(
+                    JSON.stringify({
+                        error: 'Missing serverId query parameter',
+                    }),
+                );
+                return;
+            }
+            if (!this.scopes.has('manage_inbound_webhooks')) {
+                res.writeHead(403, { 'Content-Type': 'application/json' });
+                res.end(
+                    JSON.stringify({
+                        error: 'Missing manage_inbound_webhooks scope',
+                    }),
+                );
+                return;
+            }
             res.writeHead(201, { 'Content-Type': 'application/json' });
             res.end(
                 JSON.stringify({
@@ -315,11 +393,32 @@ export class FakeMcidServer {
         // Route: POST /api/project/inbound-webhooks/:id/rotate-secret
         if (
             method === 'POST' &&
-            /^\/api\/project\/inbound-webhooks\/[^/]+\/rotate-secret$/.test(url)
+            /^\/api\/project\/inbound-webhooks\/[^/]+\/rotate-secret$/.test(
+                pathname,
+            )
         ) {
+            if (!serverId) {
+                res.writeHead(400, { 'Content-Type': 'application/json' });
+                res.end(
+                    JSON.stringify({
+                        error: 'Missing serverId query parameter',
+                    }),
+                );
+                return;
+            }
+            if (!this.scopes.has('manage_inbound_webhooks')) {
+                res.writeHead(403, { 'Content-Type': 'application/json' });
+                res.end(
+                    JSON.stringify({
+                        error: 'Missing manage_inbound_webhooks scope',
+                    }),
+                );
+                return;
+            }
             res.writeHead(200, { 'Content-Type': 'application/json' });
             res.end(
                 JSON.stringify({
+                    secret: 'whsec_rotated_secret',
                     signingSecret: 'whsec_rotated_secret',
                 }),
             );
@@ -404,11 +503,20 @@ export class FakeMcidServer {
         this.requestCount = 0;
     }
 
+    setScopes(scopes: string[]) {
+        this.scopes = new Set(scopes);
+    }
+
+    getScopes(): string[] {
+        return Array.from(this.scopes);
+    }
+
     clearOverride() {
         this.overrideStatus = null;
         this.overrideBody = null;
         this.overrideQueue = [];
         this.requestCount = 0;
+        this.scopes = new Set(this.initialScopes);
     }
 
     async start(): Promise<string> {

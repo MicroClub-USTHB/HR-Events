@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DatabaseService } from '@common/database/services/database.service';
 import { McidResponseException } from '@common/mcid/exceptions/mcid.response.exception';
+import { McidUnauthorizedException } from '@common/mcid/exceptions/mcid.unauthorized.exception';
 import { McidUnavailableException } from '@common/mcid/exceptions/mcid.unavailable.exception';
 import type { McidWebhookService } from '@common/mcid/services/mcid.webhook.service';
 import type { SecretService } from '@common/secret/services/secret.service';
@@ -754,6 +755,31 @@ describe('FormDomain', () => {
 
             await expect(domain.syncWebhook(mockForm.id)).rejects.toThrow(
                 FormWebhookSyncUnavailableException,
+            );
+            expect(formRepository.updateById).not.toHaveBeenCalled();
+        });
+
+        it('maps MCID 400 Bad Request to FormWebhookSyncUnavailableException mentioning serverId', async () => {
+            mcidWebhookService.createProjectWebhook.mockRejectedValueOnce(
+                new McidResponseException(
+                    400,
+                    'Missing serverId query parameter',
+                ),
+            );
+
+            await expect(domain.syncWebhook(mockForm.id)).rejects.toThrow(
+                /missing or invalid serverId/,
+            );
+            expect(formRepository.updateById).not.toHaveBeenCalled();
+        });
+
+        it('maps MCID 403 Forbidden to FormWebhookSyncUnavailableException mentioning scope', async () => {
+            mcidWebhookService.createProjectWebhook.mockRejectedValueOnce(
+                new McidUnauthorizedException(),
+            );
+
+            await expect(domain.syncWebhook(mockForm.id)).rejects.toThrow(
+                /manage_inbound_webhooks scope/,
             );
             expect(formRepository.updateById).not.toHaveBeenCalled();
         });
