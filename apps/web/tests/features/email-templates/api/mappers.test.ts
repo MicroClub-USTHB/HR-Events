@@ -1,10 +1,26 @@
 import { describe, expect, it } from 'vitest'
 import {
+  EnumEmailStatusCodeError,
+  EnumEventStatusCodeError,
+  EnumWorkflowStatusCodeError,
+} from '@hr-event/contracts'
+import {
+  toEmailDelivery,
+  toEmailSendError,
   toEmailTemplate,
   toEmailTemplateError,
+  toResendOutcome,
+  toSendOutcome,
+  toSendPreview,
+  toSendTargetDto,
   toTemplatePreview,
 } from '@/features/email-templates/api/mappers'
 import { ApiError } from '@/shared/types'
+import {
+  failedDeliveryDto,
+  sendPreviewDto,
+  sentDeliveryDto,
+} from '../../../mocks/email-sends'
 import { acceptedOverrideDto } from '../../../mocks/handlers'
 
 const apiError = (status: number, body?: unknown) =>
@@ -100,6 +116,84 @@ describe('toEmailTemplateError', () => {
       'You do not have permission to do this.',
     )
     expect(toEmailTemplateError(new Error('boom')).message).toBe(
+      'Something went wrong. Try again.',
+    )
+  })
+})
+
+describe('toEmailDelivery', () => {
+  it('turns the dates into Dates and keeps the recipient snapshot', () => {
+    expect(toEmailDelivery(sentDeliveryDto)).toEqual({
+      id: sentDeliveryDto.id,
+      eventPersonId: sentDeliveryDto.eventPersonId,
+      kind: 'accepted',
+      status: 'sent',
+      attempts: 1,
+      recipientName: 'Amina K.',
+      recipientEmail: 'amina@example.com',
+      errorSummary: null,
+      sentAt: new Date('2026-12-01T09:30:00.000Z'),
+      createdAt: new Date('2026-12-01T09:29:00.000Z'),
+    })
+  })
+
+  it('keeps a missing send time and the error summary of a failure', () => {
+    expect(toEmailDelivery(failedDeliveryDto)).toMatchObject({
+      status: 'failed',
+      sentAt: null,
+      errorSummary: 'The email provider refused the message',
+    })
+  })
+})
+
+describe('toSendPreview', () => {
+  it('names the recipient count and shows the sample as text lines', () => {
+    expect(toSendPreview(sendPreviewDto)).toEqual({
+      recipientCount: 48,
+      sample: {
+        subject: 'You are in: Hackathon 2026',
+        lines: ['Dear Amina,', 'See you on <Saturday>.'],
+      },
+    })
+  })
+})
+
+describe('send outcomes and target', () => {
+  it('keeps the counts of a send and of a resend', () => {
+    expect(
+      toSendOutcome({ queued: 48, alreadySent: 2, skippedStaff: 1 }),
+    ).toEqual({ queued: 48, alreadySent: 2, skippedStaff: 1 })
+    expect(toResendOutcome({ resent: 3, skipped: 7 })).toEqual({ resent: 3 })
+  })
+
+  it('sends exactly the event, workflow and kind', () => {
+    expect(
+      toSendTargetDto({ eventId: 'e', workflowId: 'w', kind: 'rejected' }),
+    ).toEqual({ eventId: 'e', workflowId: 'w', kind: 'rejected' })
+  })
+})
+
+describe('toEmailSendError', () => {
+  it.each([
+    [0, undefined, 'The server cannot be reached'],
+    [401, undefined, 'Your session has ended'],
+    [403, undefined, 'You do not have permission to send emails.'],
+    [409, EnumEmailStatusCodeError.noRecipients, 'Nobody in this workflow'],
+    [409, EnumEmailStatusCodeError.sendTemplateMissing, 'no template'],
+    [409, EnumEmailStatusCodeError.sendNotFailed, 'not failed any more'],
+    [404, EnumEmailStatusCodeError.sendNotFound, 'no longer exists'],
+    [404, EnumEventStatusCodeError.notFound, 'This event no longer exists.'],
+    [404, EnumWorkflowStatusCodeError.notFound, 'This workflow no longer'],
+    [400, undefined, 'refused as invalid'],
+    [500, undefined, 'Something went wrong'],
+  ])('words a %i (statusCode %s)', (status, statusCode, expected) => {
+    expect(toEmailSendError(apiError(status, { statusCode }))).toContain(
+      expected,
+    )
+  })
+
+  it('falls back for anything that is not an API error', () => {
+    expect(toEmailSendError(new Error('boom'))).toBe(
       'Something went wrong. Try again.',
     )
   })
