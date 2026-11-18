@@ -190,6 +190,7 @@ reference, because MCID's CI fails when they drift.
 | Submission intake | `POST /api/inbound-webhooks/:id/submit` flat object of the webhook's fields, header `X-MCID-Signature: t=<unix>,v1=<hmac-sha256 of "t.<raw body>">` | project key | send a registration. `201` accepted; `401` bad signature, `403` origin not allowed, `404` unknown for this project, `409` signature replayed (so **sign every attempt afresh**), `410` webhook inactive, `422` payload failed the schema, `429` rate limited |
 | Submission pull | `GET /api/project/inbound-webhooks/:id/submissions?serverId=&cursor=&limit=&dateFrom=&dateTo=` returns `{ items, nextCursor }` | `read_inbound_submissions` | the scheduled pull: oldest first, keyset cursor on (`receivedAt`, id) so rows arriving between pages are neither skipped nor repeated; `limit` up to 200 |
 | Webhook creation | `POST /api/project/inbound-webhooks?serverId=` `{ name, slug, schema, allowedRoleIds? }` returns `{ id, slug, secret }` | `manage_inbound_webhooks` | one webhook per form; the secret is returned **once** and stored encrypted |
+| Webhook update | `PATCH /api/project/inbound-webhooks/:id?serverId=` `{ name?, schema? }` | `manage_inbound_webhooks` | syncing a form again: the webhook keeps its id, slug and secret; a `404` makes us create a new one |
 | Discord | `POST /api/servers/:serverId/categories` `{ name }`, `POST /api/servers/:serverId/channels` `{ name, type: text or voice, parentId? }` | `manage_channels` | provisioning (S4); MCID refuses these two without an `Idempotency-Key` |
 | Discord | `POST /api/servers/:serverId/roles` `{ name, color?, mentionable? }` | `manage_roles` | provisioning (S4) |
 | Discord | `POST /api/servers/:serverId/channels/:channelId/invites` `{ maxAgeSeconds?, maxUses? }` returns `{ code, url, expiresAt }` | `manage_channels` | the event invite link |
@@ -204,8 +205,8 @@ channel, role or event. `manage_channels`, `manage_roles` and `manage_events` ar
 - `POST /api/permissions/check` and `POST /api/permissions/check-batch` (`ALL` or `ANY`; `matched` and `missing` come back uppercased).
 - `POST /api/auth/validate` and `POST /api/auth/logout`: our cookie is the session; available if we later need live revocation.
 - `GET /api/servers/:serverId/members` (`search`, `roleId`, `isClubMember`, `page`, `limit`): reviewer search belongs to phase 2.
-- `GET /api/project/inbound-webhooks`, `GET /api/project/inbound-webhooks/:id/submissions/:submissionId`, `PATCH /api/project/inbound-webhooks/:id`
-  and `POST /api/project/inbound-webhooks/:id/rotate-secret`.
+- `GET /api/project/inbound-webhooks`, `GET /api/project/inbound-webhooks/:id/submissions/:submissionId` and
+  `POST /api/project/inbound-webhooks/:id/rotate-secret`.
 - `PUT` and `DELETE /api/servers/:serverId/members/:discordId/roles/:roleId`, `PATCH` and `DELETE /api/servers/:serverId/scheduled-events/:eventId`.
 - `GET /api/servers/:serverId/channels` and channel messages.
 - M5, the ledger batch write and read endpoints (**phase 2**), is not built in MCID.
