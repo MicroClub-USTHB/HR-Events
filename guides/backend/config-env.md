@@ -30,7 +30,7 @@ development; production must set the real value.
 
 | Variable | Dev default | Production | Used by |
 | --- | --- | --- | --- |
-| `MCID_BASE_URL` | `http://localhost:3001` | the real MCID URL | every MCID call |
+| `MCID_BASE_URL` | `http://localhost:3001` | the real MCID URL, **without** `/api` (the client adds it) | every MCID call |
 | `MCID_API_KEY` | `dev_mcid_api_key` | **required**, boot fails with the dev value | `X-API-Key` header of every MCID call |
 | `MCID_PROJECT_ID` | `dev_mcid_project_id` | the registered project id | SSO authorize URL, code exchange |
 | `MCID_SERVER_ID` | `dev_mcid_server_id` | the main server id | permission checks, member lookup |
@@ -54,6 +54,38 @@ pnpm --filter @hr-event/api dev:mcid
 ```
 
 It accepts any non-empty `X-API-Key` and answers every call the client makes.
+
+### Connecting to a real MCID
+
+One MCID project per environment (development, staging, production); never reuse a key between them. An MCID admin does the MCID steps
+in its admin panel or with `mcid-cli`. MCID's own guide is the Event Platform runbook (Integrate section of MCID's docs); where it differs from this list, this list is what our code needs. The endpoints and scopes behind each step:
+[api-endpoints.md](api-endpoints.md#2-mcid-endpoints-we-use).
+
+- [ ] **Project.** Create the project and record its id (a UUID) and its API key, which is shown once. They become `MCID_PROJECT_ID` and
+      `MCID_API_KEY`.
+- [ ] **Redirect URI.** Register the API's callback, character for character: `<API origin>/v1/public/auth/callback`
+      (development: `http://localhost:4000/v1/public/auth/callback`), not the runbook's `/api/auth/callback`. Set `MCID_REDIRECT_URI` to
+      the same string.
+- [ ] **Main server scopes.** Grant the main server `check_permissions`, `read_members`, `read_inbound_submissions` and
+      `manage_inbound_webhooks`. The runbook lists only the first two and a grant replaces the scope list, so without the last two form
+      publishing and the submission pull fail with `403`. Its id becomes `MCID_SERVER_ID`.
+- [ ] **Event permissions.** Assign the six `events.*` permissions to the club's Discord roles on the main server (the matrix is in the
+      runbook). A member who holds `ADMINISTRATOR` gets all six.
+- [ ] **Each event's Discord server (S4, only when an event uses Discord).** Before HR provisions it: the bot is in the server, the server
+      is added to MCID, and the project is granted `manage_channels`, `manage_roles` and `manage_events` on it. These scopes are opt-in and
+      never go on the main server. Without this step provisioning answers `404` or `403`.
+- [ ] **Hand over.** Send the values through a secret vault, never a chat or a commit. The runbook's variable names differ from ours:
+
+  | MCID runbook | Ours | Note |
+  | --- | --- | --- |
+  | `MCID_URL` | `MCID_BASE_URL` | drop the trailing `/api`: the client adds it |
+  | `MCID_CLIENT_ID` | `MCID_PROJECT_ID` | |
+  | `MCID_MAIN_SERVER_ID` | `MCID_SERVER_ID` | |
+  | `MCID_API_KEY`, `MCID_REDIRECT_URI` | the same | |
+
+- [ ] **Verify.** Sign in with one member of each role (Executive, HR, Reviewer, Staff) and one with no event role: the first four reach the
+      dashboard and `/auth/me` lists their permissions, the last is sent to `/no-access`. Then publish a test form, submit it once and see the
+      submission pulled.
 
 ## Rules
 
