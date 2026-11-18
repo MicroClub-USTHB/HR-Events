@@ -9,5 +9,5 @@
 ## Checklist
 
 - [ ] Tests were added or updated
-- [ ] `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` pass
+- [ ] `pnpm check` passes (`check:ai`, `format:check`, lint, typecheck, test, test:int, build)
 - [ ] The docs describe the changed behaviour, or no docs are affected
