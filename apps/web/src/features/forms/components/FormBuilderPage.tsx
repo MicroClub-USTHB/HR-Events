@@ -1,5 +1,5 @@
-import { Link, useNavigate } from '@tanstack/react-router'
-import { Archive, ArrowLeft, Link2, RefreshCw, Settings } from 'lucide-react'
+import { useNavigate } from '@tanstack/react-router'
+import { Archive, Link2, RefreshCw, Settings } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { ConfirmDialog } from '@/shared/components/common/ConfirmDialog'
@@ -52,7 +52,6 @@ export function FormBuilderPage({
   if (form.data === undefined) {
     return form.isError ? (
       <div className="flex flex-col items-start gap-3">
-        <BackLink eventId={eventId} />
         <McAlert
           variant="destructive"
           title="The form could not be loaded"
@@ -97,20 +96,6 @@ export function FormBuilderSkeleton() {
         <McSkeleton rectangle height={320} className="w-full" />
       </div>
     </div>
-  )
-}
-
-function BackLink({ eventId }: { eventId: string }) {
-  return (
-    <Link
-      to="/dashboard/events/$eventId"
-      params={{ eventId }}
-      search={{ tab: 'forms' }}
-      className="paragraph-sm inline-flex min-h-11 items-center gap-1.5 rounded-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
-    >
-      <ArrowLeft aria-hidden="true" className="size-4" />
-      Back to the forms
-    </Link>
   )
 }
 
@@ -182,7 +167,6 @@ function FormBuilder({
 
   return (
     <div className="flex flex-col gap-4">
-      <BackLink eventId={eventId} />
       <PageHeader
         eyebrow="Form"
         title={form.name}

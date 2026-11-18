@@ -58,6 +58,91 @@ describe('submissionsService', () => {
     expect(method).toBe('POST')
   })
 
+  it('lists a page of responses with every filter as a query param', async () => {
+    const params = {
+      formId,
+      page: 2,
+      pageSize: 20,
+      search: 'sara',
+      current: true,
+      linked: false,
+      teamId: '3f2a6c1e-5b7d-4e9f-8a0b-1c2d3e4f5a61',
+      dateFrom: '2026-11-01T00:00:00.000Z',
+      dateTo: '2026-11-20T23:59:59.999Z',
+    }
+    let url = ''
+    const listItem = {
+      id: '5d2e1c3b-0000-4000-8000-000000000002',
+      formId,
+      receivedAt: '2026-11-20T09:58:00.000Z',
+      isCurrent: true,
+      submitterEmail: 'sara@example.com',
+      submitterDiscordId: null,
+      unlinkedReason: null,
+      person: null,
+      eventPerson: null,
+      preview: {},
+      createdAt: '2026-11-20T09:58:00.000Z',
+      updatedAt: '2026-11-20T09:58:00.000Z',
+    }
+    server.use(
+      http.get(`${apiUrl}/v1/staff/submission/list`, ({ request }) => {
+        url = request.url
+        return HttpResponse.json(
+          { data: [listItem], total: 21, page: 2, pageSize: 20 },
+          { headers: corsHeaders },
+        )
+      }),
+    )
+
+    const page = await submissionsService.list(params)
+
+    expect(page.total).toBe(21)
+    expect(page.data[0]?.id).toBe(listItem.id)
+    const query = new URL(url).searchParams
+    expect(query.get('page')).toBe('2')
+    expect(query.get('pageSize')).toBe('20')
+    expect(query.get('search')).toBe('sara')
+    expect(query.get('current')).toBe('true')
+    expect(query.get('linked')).toBe('false')
+    expect(query.get('teamId')).toBe(params.teamId)
+    expect(query.get('dateFrom')).toBe(params.dateFrom)
+    expect(query.get('dateTo')).toBe(params.dateTo)
+  })
+
+  it('reads one submission with its answers and history', async () => {
+    const id = '5d2e1c3b-0000-4000-8000-000000000002'
+    const detail = {
+      id,
+      formId,
+      mcidSubmissionId: 'mcid-1',
+      clientRef: 'ref-1',
+      receivedAt: '2026-11-20T09:58:00.000Z',
+      ingestedAt: '2026-11-20T10:00:00.000Z',
+      submitterEmail: null,
+      submitterDiscordId: null,
+      eventPersonId: null,
+      isCurrent: true,
+      unlinkedReason: null,
+      person: null,
+      eventPerson: null,
+      answers: [],
+      history: [],
+      createdAt: '2026-11-20T09:58:00.000Z',
+      updatedAt: '2026-11-20T09:58:00.000Z',
+    }
+    let url = ''
+    server.use(
+      http.get(`${apiUrl}/v1/staff/submission/get/${id}`, ({ request }) => {
+        url = request.url
+        return HttpResponse.json({ data: detail }, { headers: corsHeaders })
+      }),
+    )
+
+    await expect(submissionsService.get(id)).resolves.toEqual(detail)
+    expect(url).toBe(`${apiUrl}/v1/staff/submission/get/${id}`)
+  })
+
   it('uploads the CSV export as multipart form data', async () => {
     let body = ''
     server.use(

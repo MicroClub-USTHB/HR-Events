@@ -6,16 +6,19 @@ import {
   McSelectTrigger,
   McSelectValue,
 } from '@/shared/components/ui/mc-select'
-import type { PeopleOption } from '../types'
 
 // Select values are strings; this one stands for "no filter".
 const ALL = 'all'
 
-// One list filter of the People tab (type or team), with "All" first.
-interface PeopleOptionFilterProps {
+export interface OptionFilterItem {
+  id: string
+  name: string
+}
+
+interface OptionFilterProps {
   label: string
   allLabel: string
-  options: PeopleOption[] | undefined
+  options: OptionFilterItem[] | undefined
   /** The list failed to load: the filter stays off and says why. */
   failed: boolean
   failedHint: string
@@ -23,7 +26,8 @@ interface PeopleOptionFilterProps {
   onChange: (value: string | undefined) => void
 }
 
-export function PeopleOptionFilter({
+// One list filter (a type, a team, a stage), with "All" first. Shared: several tabs filter by a named option.
+export function OptionFilter({
   label,
   allLabel,
   options,
@@ -31,7 +35,7 @@ export function PeopleOptionFilter({
   failedHint,
   value,
   onChange,
-}: PeopleOptionFilterProps) {
+}: OptionFilterProps) {
   const labelId = useId()
   const hintId = useId()
   const items = [
@@ -72,7 +76,7 @@ export function PeopleOptionFilter({
         <McSelectTrigger
           aria-labelledby={labelId}
           aria-describedby={failed ? hintId : undefined}
-          className="min-h-11 w-full sm:w-48"
+          className="min-h-11 w-full sm:w-40"
         >
           <McSelectValue />
         </McSelectTrigger>
