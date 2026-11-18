@@ -34,7 +34,9 @@ import type {
 // Same limits as the API (apps/api form.constant.ts), so most mistakes are caught before a request.
 const NAME_MAX = 120
 const DESCRIPTION_MAX = 2000
-const SLUG_MAX = 100
+// The link is also the MCID webhook slug, which MCID allows from 2 to 64 characters.
+const SLUG_MIN = 2
+const SLUG_MAX = 64
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
 // Select values are strings; this one stands for "no workflow".
@@ -52,6 +54,7 @@ const formSettingsSchema = z
       .string()
       .trim()
       .min(1, 'Enter the link.')
+      .min(SLUG_MIN, `Use at least ${SLUG_MIN} characters.`)
       .max(SLUG_MAX, `Keep the link under ${SLUG_MAX} characters.`)
       .regex(
         SLUG_PATTERN,

@@ -172,50 +172,44 @@ Event staff records: a club member on one event's staff with a free-text departm
 
 ## 2. MCID endpoints we use
 
-Checked against the MCID repository (`apps/api`) on 24 Oct 2026. All paths are under `/api`; server-to-server calls send the project key in the
-`X-API-Key` header and need the project to have access to the server with the `check_permissions` scope. **Exists** means present in MCID's code
-today; **Missing** means it has to be built in MCID, and the shape given is our proposal to settle with the MCID maintainers. Every MCID API change
-also needs its docs page and a regenerated OpenAPI reference, because MCID's CI fails when they drift.
+Checked against the MCID repository (`dev` at `2baf7cb`, its generated OpenAPI reference) on 18 Nov 2026. Every endpoint we need exists: the gaps M1-M4
+were built in MCID as EP-01 to EP-13 (MicroClub-USTHB/MCDI#238 to #250). All paths are under `/api`. Server-to-server calls send the project
+key in the `X-API-Key` header, and the project needs access to the call's server with the scope in the table; MCID answers `403` when the
+scope is missing and `404` for a webhook or server the project cannot reach. Setting up a real MCID per environment:
+[config-env.md](config-env.md#connecting-to-a-real-mcid). Every MCID API change also needs its docs page and a regenerated OpenAPI
+reference, because MCID's CI fails when they drift.
 
-### Contracts that exist
+### Contracts we call
 
-| # | Contract | Method and path | Auth | Our use |
-| --- | --- | --- | --- | --- |
-| 1 | Sign-in | `GET /api/auth/sso/authorize` (`client_id`, `redirect_uri`, `server_id`, `state`) | browser redirect | the login redirect |
-| 1 | Sign-in | `POST /api/auth/token` `{ clientId, code, redirectUri }` | project key | exchange the one-time code; returns `token`, `refreshToken`, `expiresAt`, `member`, `roles` |
-| 1 | Sign-in | `POST /api/auth/validate`, `POST /api/auth/logout` | project key | **not used in phase 1** (our cookie is the session); available if we later need live revocation |
-| 2 | Authorisation | `POST /api/permissions/check` `{ discordId, serverId, permission }` | project key | one permission, live |
-| 2 | Authorisation | `POST /api/permissions/check-batch` `{ discordId, serverId, permissions[], mode: ALL or ANY }` | project key | dashboard access at login (`ANY` of the six), and several permissions at once |
-| 2 | Authorisation | `GET /api/permissions/:serverId/:discordId` | project key | the full permission list for `/auth/me` |
-| 3 | Member lookup | `GET /api/servers/:serverId/members/:discordId` | project key | member check (`isClubMember`) for event staff records and `staff` event persons, and the display name |
-| 3 | Member lookup | `GET /api/servers/:serverId/members` (`search`, `roleId`, `isClubMember`, `page`, `limit`) | project key | **unused in phase 1** (reviewer search belongs to phase 2) |
-| 7 | Submission intake | `POST /api/inbound-webhooks/:id/submit` flat object of the webhook's fields, header `X-MCID-Signature: t=<unix>,v1=<hmac-sha256 of "t.<raw body>">` | project key | send a registration. `201` accepted; `401` bad signature, `403` origin not allowed, `404` unknown for this project, `409` signature replayed (so **sign every attempt afresh**), `410` webhook inactive, `422` payload failed the schema, `429` rate limited |
-| 4 | Discord actions | `GET /api/servers/:serverId/channels`, `POST /api/servers/:serverId/channels/:channelId/messages` | project key | **unused in phase 1** |
-
-### Contracts that exist but cannot serve us as they are
-
-| # | Contract | Method and path | Why it is not enough |
+| Contract | Method and path | Scope | Our use |
 | --- | --- | --- | --- |
-| 7 | Reading submissions | `GET /api/inbound-webhooks`, `GET /api/inbound-webhooks/:id/submissions`, `GET /api/inbound-webhooks/:id/submissions/:submissionId` | they need a **member session** with a reader role (a project key is refused) and page by `limit`/`offset`, newest first, which skips or repeats rows when new submissions arrive. A scheduled incremental pull needs a project key and a stable cursor |
-| 7 | Creating webhooks | `POST /api/admin/inbound-webhooks` (`projectId`, `name`, `slug`, `schema`, `allowedRoleIds`), `PATCH /:id`, `POST /:id/rotate-secret`, `PUT /:id/roles` | admin session only; a project key cannot create or edit a webhook |
+| Sign-in | `GET /api/auth/sso/authorize` (`client_id` = the project's UUID, `redirect_uri`, `server_id`, `state`) | browser redirect | the login redirect |
+| Sign-in | `POST /api/auth/token` `{ clientId, code, redirectUri }` | project key | exchange the one-time code; returns `token`, `refreshToken`, `expiresAt`, `member`, `roles` |
+| Authorisation | `GET /api/permissions/:serverId/:discordId` | `check_permissions` | the permission list behind every guard, the login check and `/auth/me`. MCID returns the names uppercased (`EVENTS.CREATE`) and leaves `ADMINISTRATOR` unexpanded; the client lowercases them and expands `administrator` ([module-map.md](module-map.md)) |
+| Member lookup | `GET /api/servers/:serverId/members/:discordId` | `read_members` | member check (`isClubMember`) for event staff records and `staff` event persons, and the display name |
+| Submission intake | `POST /api/inbound-webhooks/:id/submit` flat object of the webhook's fields, header `X-MCID-Signature: t=<unix>,v1=<hmac-sha256 of "t.<raw body>">` | project key | send a registration. `201` accepted; `401` bad signature, `403` origin not allowed, `404` unknown for this project, `409` signature replayed (so **sign every attempt afresh**), `410` webhook inactive, `422` payload failed the schema, `429` rate limited |
+| Submission pull | `GET /api/project/inbound-webhooks/:id/submissions?serverId=&cursor=&limit=&dateFrom=&dateTo=` returns `{ items, nextCursor }` | `read_inbound_submissions` | the scheduled pull: oldest first, keyset cursor on (`receivedAt`, id) so rows arriving between pages are neither skipped nor repeated; `limit` up to 200 |
+| Webhook creation | `POST /api/project/inbound-webhooks?serverId=` `{ name, slug, schema, allowedRoleIds? }` returns `{ id, slug, secret }` | `manage_inbound_webhooks` | one webhook per form; the secret is returned **once** and stored encrypted |
+| Webhook update | `PATCH /api/project/inbound-webhooks/:id?serverId=` `{ name?, schema? }` | `manage_inbound_webhooks` | syncing a form again: the webhook keeps its id, slug and secret; a `404` makes us create a new one |
+| Discord | `POST /api/servers/:serverId/categories` `{ name }`, `POST /api/servers/:serverId/channels` `{ name, type: text or voice, parentId? }` | `manage_channels` | provisioning (S4); MCID refuses these two without an `Idempotency-Key` |
+| Discord | `POST /api/servers/:serverId/roles` `{ name, color?, mentionable? }` | `manage_roles` | provisioning (S4) |
+| Discord | `POST /api/servers/:serverId/channels/:channelId/invites` `{ maxAgeSeconds?, maxUses? }` returns `{ code, url, expiresAt }` | `manage_channels` | the event invite link |
+| Discord | `POST /api/servers/:serverId/scheduled-events` `{ name, startsAt, endsAt?, description?, location? or channelId? }` | `manage_events` | the Discord scheduled event |
 
-### Contracts that are missing (to build in MCID)
+`serverId` in the query of the project webhook calls is the main server (`MCID_SERVER_ID`). Every Discord create sends an `Idempotency-Key`
+derived from the event, the template item and the kind; a retry with the same key returns the first result, so a retry never creates a second
+channel, role or event. `manage_channels`, `manage_roles` and `manage_events` are opt-in scopes, granted on each event's Discord server.
 
-| ID | Proposed endpoint | Needed for | Interim bridge |
-| --- | --- | --- | --- |
-| M1 | `GET /api/project/inbound-webhooks` (the project's own webhooks: id, name, slug, schema) | finding the right webhook | HR pastes the id on the form |
-| M1 | `GET /api/project/inbound-webhooks/:id/submissions?cursor=&limit=` (project key; oldest first; opaque cursor built from `receivedAt` and id; `limit` up to 200; `dateFrom`, `dateTo`; same objects as the member endpoint) | the submission pull (contract 7, **the one change the MVP cannot start without**) | CSV export from MCID's admin panel, imported by HR |
-| M1 | `GET /api/project/inbound-webhooks/:id/submissions/:submissionId` | re-fetching one submission | none |
-| M2 | `POST /api/project/inbound-webhooks` (`name`, `slug`, `schema`, `allowedRoleIds?`), `PATCH /:id` (schema), `POST /:id/rotate-secret`; the signing secret is returned **once** | one webhook per form, created automatically | an admin creates it in the admin panel and HR pastes id and secret |
-| M3 | `POST /api/servers/:serverId/categories`, `POST /api/servers/:serverId/channels` (with parent category), `POST /api/servers/:serverId/roles` | Discord provisioning (S4) | none |
-| M3 | `PUT` and `DELETE /api/servers/:serverId/members/:discordId/roles/:roleId` | granting or removing a role | none |
-| M3 | `POST /api/servers/:serverId/channels/:channelId/invites` | the event invite link | HR pastes the link |
-| M3 | `POST /api/servers/:serverId/scheduled-events` (and `PATCH`, `DELETE`) | the Discord scheduled event | none |
-| M4 | the six `events.*` permission names in MCID's catalog, assigned to Discord roles; the platform registered as a project (API key, redirect URI, access to the main server with the `check_permissions` scope) | real sign-in and every permission | a fake MCID for local development and tests |
-| M5 | ledger batch write and read endpoints (**phase 2**, not used now) | the activity ledger | none |
+### Available in MCID, unused in phase 1
 
-All M3 writes must accept an idempotency key so a retry never creates a second channel, role or event. M1 and M2 answer `404` for a webhook
-that belongs to another project, as ingest does today.
+- `POST /api/permissions/check` and `POST /api/permissions/check-batch` (`ALL` or `ANY`; `matched` and `missing` come back uppercased).
+- `POST /api/auth/validate` and `POST /api/auth/logout`: our cookie is the session; available if we later need live revocation.
+- `GET /api/servers/:serverId/members` (`search`, `roleId`, `isClubMember`, `page`, `limit`): reviewer search belongs to phase 2.
+- `GET /api/project/inbound-webhooks`, `GET /api/project/inbound-webhooks/:id/submissions/:submissionId` and
+  `POST /api/project/inbound-webhooks/:id/rotate-secret`.
+- `PUT` and `DELETE /api/servers/:serverId/members/:discordId/roles/:roleId`, `PATCH` and `DELETE /api/servers/:serverId/scheduled-events/:eventId`.
+- `GET /api/servers/:serverId/channels` and channel messages.
+- M5, the ledger batch write and read endpoints (**phase 2**), is not built in MCID.
 
 ## 3. How our fields map to an MCID webhook schema
 
