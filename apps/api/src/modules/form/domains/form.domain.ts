@@ -3,6 +3,7 @@ import { DatabaseService } from '@common/database/services/database.service';
 import { DatabaseUtil } from '@common/database/utils/database.util';
 import type { McidCreatedWebhookDto } from '@common/mcid/dtos/mcid.dto';
 import { McidResponseException } from '@common/mcid/exceptions/mcid.response.exception';
+import { McidUnauthorizedException } from '@common/mcid/exceptions/mcid.unauthorized.exception';
 import { McidWebhookService } from '@common/mcid/services/mcid.webhook.service';
 import type { IPaginationOffsetParams } from '@common/pagination/interfaces/pagination.interface';
 import type { IResponsePaginationReturn } from '@common/response/interfaces/response.interface';
@@ -734,6 +735,23 @@ export class FormDomain {
                 error.responseStatus === 404
             ) {
                 throw new FormWebhookSyncUnavailableException();
+            }
+            if (
+                error instanceof McidResponseException &&
+                error.responseStatus === 400
+            ) {
+                throw new FormWebhookSyncUnavailableException(
+                    `MCID rejected webhook creation: missing or invalid serverId (${error.message})`,
+                );
+            }
+            if (
+                error instanceof McidUnauthorizedException ||
+                (error instanceof McidResponseException &&
+                    error.responseStatus === 403)
+            ) {
+                throw new FormWebhookSyncUnavailableException(
+                    'MCID rejected webhook creation: project lacks manage_inbound_webhooks scope on this server',
+                );
             }
             throw error;
         }

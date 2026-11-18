@@ -272,6 +272,7 @@ const FORM_ERRORS: Partial<Record<number, FormErrorText>> = {
   [EnumFormStatusCodeError.webhookSyncUnavailable]: {
     message:
       'Micro Club ID cannot create webhooks yet. Ask an admin to create one, then link it with its id and secret.',
+    useApiMessage: true,
   },
 }
 
