@@ -71,4 +71,21 @@ describe('McidPermissionService', () => {
 
         expect(permissions).toEqual(['events.checkin', 'manage_guild']);
     });
+
+    it('grants every event permission to an MCID administrator, as MCID checks do', async () => {
+        server.setOverride(200, { permissions: ['ADMINISTRATOR'] });
+
+        const permissions =
+            await permissionService.getMemberPermissions('123456789012345678');
+
+        expect(permissions).toEqual([
+            'administrator',
+            'events.create',
+            'events.responses.read',
+            'events.email.send',
+            'events.review',
+            'events.checkin',
+            'events.templates.manage',
+        ]);
+    });
 });

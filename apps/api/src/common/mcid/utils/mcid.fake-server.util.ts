@@ -157,7 +157,9 @@ export class FakeMcidServer {
                 res.end(
                     JSON.stringify({
                         allowed: true,
-                        matched: body.permissions ?? [],
+                        matched: (
+                            (body.permissions as string[] | undefined) ?? []
+                        ).map(permission => permission.toUpperCase()),
                     }),
                 );
             }
@@ -179,11 +181,12 @@ export class FakeMcidServer {
             res.writeHead(200, { 'Content-Type': 'application/json' });
             res.end(
                 JSON.stringify({
+                    // MCID uppercases permission names.
                     permissions: [
-                        'events.create',
-                        'events.review',
-                        'events.checkin',
-                        'events.responses.read',
+                        'EVENTS.CREATE',
+                        'EVENTS.REVIEW',
+                        'EVENTS.CHECKIN',
+                        'EVENTS.RESPONSES.READ',
                     ],
                 }),
             );
@@ -428,6 +431,17 @@ export class FakeMcidServer {
                 url,
             );
         if (method === 'POST' && created) {
+            // MCID refuses a category or channel create without the key.
+            if (
+                (created[1] === 'categories' || created[1] === 'channels') &&
+                typeof req.headers['idempotency-key'] !== 'string'
+            ) {
+                res.writeHead(400, { 'Content-Type': 'application/json' });
+                res.end(
+                    JSON.stringify({ message: 'Idempotency-Key is required' }),
+                );
+                return;
+            }
             this.respondCreated(req, res, id => ({
                 id,
                 name: body.name ?? created[1],
@@ -453,8 +467,8 @@ export class FakeMcidServer {
             method === 'PUT' &&
             /^\/api\/servers\/[^/]+\/members\/[^/]+\/roles\/[^/]+$/.test(url)
         ) {
-            res.writeHead(200, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ success: true }));
+            res.writeHead(204);
+            res.end();
             return;
         }
 
@@ -463,8 +477,8 @@ export class FakeMcidServer {
             method === 'DELETE' &&
             /^\/api\/servers\/[^/]+\/members\/[^/]+\/roles\/[^/]+$/.test(url)
         ) {
-            res.writeHead(200, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ success: true }));
+            res.writeHead(204);
+            res.end();
             return;
         }
 

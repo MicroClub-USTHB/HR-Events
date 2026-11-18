@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { EVENT_PERMISSIONS } from '@hr-event/contracts';
 import type {
     McidPermissionBatchCheckDto,
     McidPermissionCheckDto,
@@ -48,16 +49,23 @@ export class McidPermissionService {
     ): Promise<McidPermissionBatchCheckDto> {
         const targetServerId =
             serverId ?? this.mcidHttpService.getConfig().serverId;
-        return this.mcidHttpService.post<McidPermissionBatchCheckDto>(
-            '/api/permissions/check-batch',
-            {
-                discordId,
-                serverId: targetServerId,
-                permissions,
-                mode,
-            },
-            McidPermissionBatchCheckSchema,
-        );
+        const result =
+            await this.mcidHttpService.post<McidPermissionBatchCheckDto>(
+                '/api/permissions/check-batch',
+                {
+                    discordId,
+                    serverId: targetServerId,
+                    permissions,
+                    mode,
+                },
+                McidPermissionBatchCheckSchema,
+            );
+
+        return {
+            allowed: result.allowed,
+            matched: result.matched?.map(toHrPermissionName),
+            missing: result.missing?.map(toHrPermissionName),
+        };
     }
 
     /**
@@ -74,7 +82,19 @@ export class McidPermissionService {
             McidMemberPermissionsSchema,
         );
 
-        // MCID returns permission names uppercased (EVENTS.CHECKIN); HR compares lowercase (events.checkin).
-        return result.permissions.map(permission => permission.toLowerCase());
+        const permissions = result.permissions.map(toHrPermissionName);
+
+        // MCID's own checks treat ADMINISTRATOR as every permission; the list
+        // endpoint does not expand it, so grant the event permissions here.
+        if (!permissions.includes('administrator')) {
+            return permissions;
+        }
+
+        return [...new Set([...permissions, ...EVENT_PERMISSIONS])];
     }
+}
+
+// MCID returns permission names uppercased (EVENTS.CHECKIN); HR compares lowercase (events.checkin).
+function toHrPermissionName(permission: string): string {
+    return permission.toLowerCase();
 }
