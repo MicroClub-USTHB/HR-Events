@@ -1,4 +1,6 @@
 import type { ConfigService } from '@nestjs/config';
+import { McidResponseException } from '@common/mcid/exceptions/mcid.response.exception';
+import { McidUnauthorizedException } from '@common/mcid/exceptions/mcid.unauthorized.exception';
 import { McidHttpService } from '@common/mcid/services/mcid.http.service';
 import { McidWebhookService } from '@common/mcid/services/mcid.webhook.service';
 import { FakeMcidServer } from '@common/mcid/utils/mcid.fake-server.util';
@@ -56,19 +58,23 @@ describe('McidWebhookService', () => {
         ).rejects.toThrow();
     });
 
-    it('lists project webhooks', async () => {
-        const webhooks = await webhookService.listProjectWebhooks();
-        expect(webhooks).toHaveLength(1);
-        expect(webhooks[0]?.id).toBe('wh_fake_1');
+    it('lists project webhooks as paginated { items, total }', async () => {
+        const result = await webhookService.listProjectWebhooks({
+            limit: 10,
+            offset: 0,
+        });
+        expect(result.items).toHaveLength(1);
+        expect(result.total).toBe(1);
+        expect(result.items[0]?.id).toBe('wh_fake_1');
     });
 
-    it('lists submissions for a webhook', async () => {
+    it('lists submissions for a webhook with serverId query param', async () => {
         const result = await webhookService.listSubmissions('wh_fake_1');
         expect(result.submissions).toHaveLength(1);
         expect(result.submissions[0]?.id).toBe('sub_fake_1');
     });
 
-    it('retrieves a single submission', async () => {
+    it('retrieves a single submission with serverId query param', async () => {
         const sub = await webhookService.getSubmission(
             'wh_fake_1',
             'sub_exact_9',
@@ -90,5 +96,86 @@ describe('McidWebhookService', () => {
     it('rotates a webhook secret', async () => {
         const rotated = await webhookService.rotateSecret('wh_fake_1');
         expect(rotated.signingSecret).toBe('whsec_rotated_secret');
+    });
+
+    describe('serverId validation drift guard (rejects with 400 when serverId is missing)', () => {
+        let noServerService: McidWebhookService;
+
+        beforeEach(() => {
+            const noServerConfig = {
+                getOrThrow: vi.fn().mockReturnValue({
+                    baseUrl,
+                    apiKey: 'test_api_key',
+                    projectId: 'proj_123',
+                    serverId: '',
+                    redirectUri: 'http://localhost:3000/callback',
+                    timeoutMs: 2000,
+                }),
+            } as unknown as ConfigService;
+            const httpService = new McidHttpService(noServerConfig);
+            noServerService = new McidWebhookService(httpService);
+        });
+
+        it('rejects createProjectWebhook when serverId is missing', async () => {
+            await expect(
+                noServerService.createProjectWebhook({
+                    name: 'Form',
+                    slug: 'form',
+                    schema: {},
+                }),
+            ).rejects.toThrow(McidResponseException);
+        });
+
+        it('rejects rotateSecret when serverId is missing', async () => {
+            await expect(
+                noServerService.rotateSecret('wh_fake_1'),
+            ).rejects.toThrow(McidResponseException);
+        });
+
+        it('rejects listSubmissions when serverId is missing', async () => {
+            await expect(
+                noServerService.listSubmissions('wh_fake_1'),
+            ).rejects.toThrow(McidResponseException);
+        });
+
+        it('rejects getSubmission when serverId is missing', async () => {
+            await expect(
+                noServerService.getSubmission('wh_fake_1', 'sub_1'),
+            ).rejects.toThrow(McidResponseException);
+        });
+    });
+
+    describe('scope enforcement drift guard (rejects with 403 when scope is missing)', () => {
+        it('rejects createProjectWebhook when lacking manage_inbound_webhooks scope', async () => {
+            server.setScopes(['read_inbound_submissions']);
+            await expect(
+                webhookService.createProjectWebhook({
+                    name: 'Form',
+                    slug: 'form',
+                    schema: {},
+                }),
+            ).rejects.toThrow(McidUnauthorizedException);
+        });
+
+        it('rejects rotateSecret when lacking manage_inbound_webhooks scope', async () => {
+            server.setScopes(['read_inbound_submissions']);
+            await expect(
+                webhookService.rotateSecret('wh_fake_1'),
+            ).rejects.toThrow(McidUnauthorizedException);
+        });
+
+        it('rejects listSubmissions when lacking read_inbound_submissions scope', async () => {
+            server.setScopes(['manage_inbound_webhooks']);
+            await expect(
+                webhookService.listSubmissions('wh_fake_1'),
+            ).rejects.toThrow(McidUnauthorizedException);
+        });
+
+        it('rejects getSubmission when lacking read_inbound_submissions scope', async () => {
+            server.setScopes(['manage_inbound_webhooks']);
+            await expect(
+                webhookService.getSubmission('wh_fake_1', 'sub_1'),
+            ).rejects.toThrow(McidUnauthorizedException);
+        });
     });
 });
