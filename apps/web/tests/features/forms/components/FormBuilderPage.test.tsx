@@ -270,4 +270,24 @@ describe('FormBuilderPage', () => {
       await screen.findByText('Link the webhook by hand for now'),
     ).toBeVisible()
   })
+
+  it('links an open form to its public page, even for a read-only member', async () => {
+    answerForm({ ...draftFormDto, status: 'open' })
+    await renderBuilder(['events.review'])
+
+    const link = await screen.findByRole('link', { name: 'Open public form' })
+    expect(link).toHaveAttribute('href', '/f/hackathon-2026')
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(screen.getByRole('button', { name: 'Copy link' })).toBeVisible()
+  })
+
+  it('has no public link while the form is a draft', async () => {
+    answerForm(draftFormDto)
+    await renderBuilder()
+
+    await screen.findByRole('region', { name: 'Fields' })
+    expect(
+      screen.queryByRole('link', { name: 'Open public form' }),
+    ).not.toBeInTheDocument()
+  })
 })
