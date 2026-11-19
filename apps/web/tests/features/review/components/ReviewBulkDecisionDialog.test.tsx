@@ -66,7 +66,7 @@ describe('ReviewBulkDecisionDialog', () => {
       { permissions: ['events.review'] },
     )
 
-    const rejectRadio = screen.getByLabelText(/Reject/i)
+    const rejectRadio = screen.getByRole('radio', { name: 'Reject' })
     await user.click(rejectRadio)
 
     const submitButton = screen.getByRole('button', {
@@ -75,9 +75,7 @@ describe('ReviewBulkDecisionDialog', () => {
     await user.click(submitButton)
 
     expect(
-      await screen.findByText(
-        'A reason is required when rejecting people in bulk.',
-      ),
+      await screen.findByText('A reason is required when rejecting a person.'),
     ).toBeInTheDocument()
     expect(apiCalled).toBe(false)
   })
@@ -138,6 +136,6 @@ describe('ReviewBulkDecisionDialog', () => {
     // Done button closes and calls onComplete
     const doneButton = screen.getByRole('button', { name: 'Done' })
     await user.click(doneButton)
-    expect(onComplete).toHaveBeenCalled()
+    expect(onComplete).toHaveBeenCalledTimes(1)
   })
 })

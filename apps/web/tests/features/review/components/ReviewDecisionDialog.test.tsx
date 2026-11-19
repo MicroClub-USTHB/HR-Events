@@ -102,7 +102,7 @@ describe('ReviewDecisionDialog', () => {
     )
 
     // Select Reject
-    const rejectRadio = screen.getByLabelText(/Reject/i)
+    const rejectRadio = screen.getByRole('radio', { name: 'Reject' })
     await user.click(rejectRadio)
 
     // Try to confirm without typing reason
@@ -149,7 +149,7 @@ describe('ReviewDecisionDialog', () => {
     )
 
     // Select Reject
-    const rejectRadio = screen.getByLabelText(/Reject/i)
+    const rejectRadio = screen.getByRole('radio', { name: 'Reject' })
     await user.click(rejectRadio)
 
     // Type reason

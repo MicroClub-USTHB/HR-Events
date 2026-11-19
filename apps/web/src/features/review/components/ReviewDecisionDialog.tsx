@@ -1,6 +1,6 @@
-import { useState, useId } from 'react'
+import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { Check, Clock, X, ChevronDown, ChevronUp } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import type { DecisionOutcome } from '@hr-event/contracts'
 import { McAlert } from '@/shared/components/ui/mc-alert'
 import { McBadge } from '@/shared/components/ui/mc-badge'
@@ -15,21 +15,18 @@ import {
   McDialogTitle,
 } from '@/shared/components/ui/mc-dialog'
 import {
-  McSelect,
-  McSelectContent,
-  McSelectItem,
-  McSelectTrigger,
-  McSelectValue,
-} from '@/shared/components/ui/mc-select'
-import { McTextarea } from '@/shared/components/ui/mc-textarea'
+  McCollapsible,
+  McCollapsibleContent,
+  McCollapsibleTrigger,
+} from '@/shared/components/ui/mc-collapsible'
 import { toast } from '@/shared/components/ui/mc-sonner'
 import { useCan } from '@/shared/hooks/use-can'
 import { toReviewError } from '../api/mappers'
 import { useDecideMutation } from '../api/mutations'
 import type { ReviewQueueItem, ReviewWorkflowOption } from '../types'
+import { DecisionFields, validateDecision } from './DecisionFields'
+import type { DecisionErrors } from './DecisionFields'
 import { SubmissionAnswersView } from './SubmissionAnswersView'
-
-const MAX_REASON_LENGTH = 1000
 
 interface ReviewDecisionDialogProps {
   open: boolean
@@ -77,49 +74,32 @@ function DecisionForm({ person, workflow, onDone }: DecisionFormProps) {
   const [outcome, setOutcome] = useState<DecisionOutcome>('accepted')
   const [reason, setReason] = useState('')
   const [targetStageId, setTargetStageId] = useState<string>('')
-  const [showAnswers, setShowAnswers] = useState(false)
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+  const [fieldErrors, setFieldErrors] = useState<DecisionErrors>({})
   const [formError, setFormError] = useState<string>()
 
-  const targetStageLabelId = useId()
   const decideMutation = useDecideMutation(person.eventId)
 
   // Find candidate stages for this outcome
   const matchingStages = (workflow?.stages ?? []).filter(
     (s) => s.kind === outcome,
   )
-  const hasMultipleTargetStages = matchingStages.length > 1
 
   function handleOutcomeChange(newOutcome: DecisionOutcome) {
     setOutcome(newOutcome)
     setTargetStageId('')
-    setFieldErrors((prev) => {
-      const next = { ...prev }
-      delete next.reason
-      delete next.targetStageId
-      return next
-    })
+    setFieldErrors({})
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setFormError(undefined)
-    const errors: Record<string, string> = {}
-
-    // Validation: reason is mandatory for rejection
-    if (outcome === 'rejected' && !reason.trim()) {
-      errors.reason = 'A reason is required when rejecting a person.'
-    }
-
-    if (reason.length > MAX_REASON_LENGTH) {
-      errors.reason = `Reason must not exceed ${MAX_REASON_LENGTH} characters.`
-    }
-
-    if (hasMultipleTargetStages && !targetStageId) {
-      errors.targetStageId = 'Please select a target stage for this outcome.'
-    }
-
-    if (Object.keys(errors).length > 0) {
+    const errors = validateDecision(
+      outcome,
+      reason,
+      matchingStages,
+      targetStageId,
+    )
+    if (errors.reason || errors.targetStageId) {
       setFieldErrors(errors)
       return
     }
@@ -138,7 +118,7 @@ function DecisionForm({ person, workflow, onDone }: DecisionFormProps) {
     } catch (error) {
       const { message, fields } = toReviewError(error)
       setFormError(message)
-      setFieldErrors(fields as Record<string, string>)
+      setFieldErrors(fields)
     }
   }
 
@@ -177,211 +157,34 @@ function DecisionForm({ person, workflow, onDone }: DecisionFormProps) {
         )}
       </div>
 
-      {/* Submission answers collapsible */}
       {person.sourceSubmissionId && canReadAnswers && (
-        <div className="flex flex-col gap-2">
-          <button
-            type="button"
-            onClick={() => setShowAnswers(!showAnswers)}
-            className="paragraph-sm flex min-h-11 items-center justify-between rounded-md border border-border px-3 py-2 text-foreground transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            aria-expanded={showAnswers}
-          >
-            <span className="font-medium">View application answers</span>
-            {showAnswers ? (
-              <ChevronUp className="size-4 text-muted-foreground" />
-            ) : (
-              <ChevronDown className="size-4 text-muted-foreground" />
-            )}
-          </button>
-          {showAnswers && (
+        <McCollapsible className="flex flex-col gap-2">
+          <McCollapsibleTrigger className="paragraph-sm flex min-h-11 items-center justify-between rounded-md border border-border px-3 py-2 font-medium text-foreground outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring [&[data-panel-open]>svg]:rotate-180">
+            View application answers
+            <ChevronDown
+              className="size-4 text-muted-foreground transition-transform motion-reduce:transition-none"
+              aria-hidden="true"
+            />
+          </McCollapsibleTrigger>
+          <McCollapsibleContent>
             <SubmissionAnswersView submissionId={person.sourceSubmissionId} />
-          )}
-        </div>
+          </McCollapsibleContent>
+        </McCollapsible>
       )}
 
-      {/* Outcome Radio Options */}
-      <fieldset className="flex flex-col gap-2">
-        <legend className="paragraph-sm font-medium text-foreground">
-          Decision outcome <span className="text-destructive">*</span>
-        </legend>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-          <label
-            className={`flex min-h-11 cursor-pointer items-center gap-2.5 rounded-md border p-3 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${
-              outcome === 'accepted'
-                ? 'border-primary bg-primary/5 text-foreground'
-                : 'border-border bg-card text-muted-foreground hover:bg-muted/50'
-            }`}
-          >
-            <input
-              type="radio"
-              name="outcome"
-              value="accepted"
-              checked={outcome === 'accepted'}
-              onChange={() => handleOutcomeChange('accepted')}
-              className="sr-only"
-            />
-            <div
-              className={`flex size-5 shrink-0 items-center justify-center rounded-full border ${
-                outcome === 'accepted'
-                  ? 'border-primary bg-primary text-primary-foreground'
-                  : 'border-border'
-              }`}
-            >
-              {outcome === 'accepted' && <Check className="size-3.5" />}
-            </div>
-            <div className="flex flex-col">
-              <span className="paragraph-sm font-medium">Accept</span>
-              <span className="paragraph-xs text-muted-foreground">
-                Issues QR
-              </span>
-            </div>
-          </label>
-
-          <label
-            className={`flex min-h-11 cursor-pointer items-center gap-2.5 rounded-md border p-3 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${
-              outcome === 'waitlisted'
-                ? 'border-primary bg-primary/5 text-foreground'
-                : 'border-border bg-card text-muted-foreground hover:bg-muted/50'
-            }`}
-          >
-            <input
-              type="radio"
-              name="outcome"
-              value="waitlisted"
-              checked={outcome === 'waitlisted'}
-              onChange={() => handleOutcomeChange('waitlisted')}
-              className="sr-only"
-            />
-            <div
-              className={`flex size-5 shrink-0 items-center justify-center rounded-full border ${
-                outcome === 'waitlisted'
-                  ? 'border-primary bg-primary text-primary-foreground'
-                  : 'border-border'
-              }`}
-            >
-              {outcome === 'waitlisted' && <Clock className="size-3.5" />}
-            </div>
-            <div className="flex flex-col">
-              <span className="paragraph-sm font-medium">Waitlist</span>
-              <span className="paragraph-xs text-muted-foreground">
-                Reserve pool
-              </span>
-            </div>
-          </label>
-
-          <label
-            className={`flex min-h-11 cursor-pointer items-center gap-2.5 rounded-md border p-3 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${
-              outcome === 'rejected'
-                ? 'border-destructive bg-destructive/5 text-foreground'
-                : 'border-border bg-card text-muted-foreground hover:bg-muted/50'
-            }`}
-          >
-            <input
-              type="radio"
-              name="outcome"
-              value="rejected"
-              checked={outcome === 'rejected'}
-              onChange={() => handleOutcomeChange('rejected')}
-              className="sr-only"
-            />
-            <div
-              className={`flex size-5 shrink-0 items-center justify-center rounded-full border ${
-                outcome === 'rejected'
-                  ? 'border-destructive bg-destructive text-destructive-foreground'
-                  : 'border-border'
-              }`}
-            >
-              {outcome === 'rejected' && <X className="size-3.5" />}
-            </div>
-            <div className="flex flex-col">
-              <span className="paragraph-sm font-medium">Reject</span>
-              <span className="paragraph-xs text-muted-foreground">
-                Reason req.
-              </span>
-            </div>
-          </label>
-        </div>
-      </fieldset>
-
-      {/* Target Stage selector when multiple stages exist for that kind */}
-      {hasMultipleTargetStages && (
-        <div className="flex flex-col gap-1.5">
-          <span
-            id={targetStageLabelId}
-            className="paragraph-sm font-medium text-foreground"
-          >
-            Target stage <span className="text-destructive">*</span>
-          </span>
-          <McSelect
-            items={matchingStages.map((s) => ({
-              value: s.id,
-              label: s.name,
-            }))}
-            value={targetStageId}
-            onValueChange={(val) => setTargetStageId(val ?? '')}
-          >
-            <McSelectTrigger
-              aria-labelledby={targetStageLabelId}
-              className="min-h-11 w-full"
-            >
-              <McSelectValue placeholder="Select target stage" />
-            </McSelectTrigger>
-            <McSelectContent>
-              {matchingStages.map((s) => (
-                <McSelectItem key={s.id} value={s.id}>
-                  {s.name}
-                </McSelectItem>
-              ))}
-            </McSelectContent>
-          </McSelect>
-          {fieldErrors.targetStageId && (
-            <p className="paragraph-xs text-destructive">
-              {fieldErrors.targetStageId}
-            </p>
-          )}
-        </div>
-      )}
-
-      {/* Reason textarea */}
-      <div className="flex flex-col gap-1.5">
-        <McTextarea
-          id="decision-reason"
-          label={
-            <span>
-              Reason{' '}
-              {outcome === 'rejected' ? (
-                <span className="text-destructive">* (required)</span>
-              ) : (
-                <span className="text-muted-foreground">(optional)</span>
-              )}
-            </span>
-          }
-          placeholder={
-            outcome === 'rejected'
-              ? 'Provide a reason for the rejection...'
-              : 'Add an optional note explaining the decision...'
-          }
-          value={reason}
-          onChange={(e) => {
-            setReason(e.target.value)
-            if (fieldErrors.reason) {
-              setFieldErrors((prev) => {
-                const next = { ...prev }
-                delete next.reason
-                return next
-              })
-            }
-          }}
-          error={fieldErrors.reason}
-          maxLength={MAX_REASON_LENGTH}
-          rows={3}
-          addonBottom={
-            <span className="paragraph-xs text-muted-foreground">
-              {reason.length}/{MAX_REASON_LENGTH}
-            </span>
-          }
-        />
-      </div>
+      <DecisionFields
+        outcome={outcome}
+        onOutcomeChange={handleOutcomeChange}
+        targetStages={matchingStages}
+        targetStageId={targetStageId}
+        onTargetStageChange={setTargetStageId}
+        reason={reason}
+        onReasonChange={(next) => {
+          setReason(next)
+          setFieldErrors((prev) => ({ ...prev, reason: undefined }))
+        }}
+        errors={fieldErrors}
+      />
 
       <McDialogFooter className="pb-0">
         <McDialogClose

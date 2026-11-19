@@ -1,6 +1,8 @@
 import { FileText } from 'lucide-react'
 import { McBadge } from '@/shared/components/ui/mc-badge'
 import { McButton } from '@/shared/components/ui/mc-button'
+import { McCheckbox } from '@/shared/components/ui/mc-checkbox'
+import { cn } from '@/shared/lib/utils'
 import type { ReviewQueueItem } from '../types'
 
 interface ReviewQueueTableProps {
@@ -49,18 +51,13 @@ export function ReviewQueueTable({
         <thead className="bg-muted text-muted-foreground">
           <tr>
             {canReview && (
-              <th className="w-12 px-4 py-2">
-                <input
-                  type="checkbox"
+              <th className="w-12 px-2 py-1">
+                <McCheckbox
                   aria-label="Select all people on this page"
                   checked={allSelected}
-                  ref={(input) => {
-                    if (input) {
-                      input.indeterminate = someSelected
-                    }
-                  }}
-                  onChange={toggleAll}
-                  className="size-4 rounded border-border text-primary focus:ring-ring"
+                  indeterminate={someSelected}
+                  onCheckedChange={toggleAll}
+                  className="min-h-11 min-w-11 justify-center"
                 />
               </th>
             )}
@@ -86,18 +83,18 @@ export function ReviewQueueTable({
             return (
               <tr
                 key={person.id}
-                className={`border-t border-border transition-colors duration-75 hover:bg-primary/5 ${
-                  isSelected ? 'bg-primary/5' : ''
-                }`}
+                className={cn(
+                  'border-t border-border transition-colors duration-75 hover:bg-primary/5',
+                  isSelected && 'bg-primary/5',
+                )}
               >
                 {canReview && (
-                  <td className="px-4 py-2">
-                    <input
-                      type="checkbox"
+                  <td className="px-2 py-1">
+                    <McCheckbox
                       aria-label={`Select ${person.name}`}
                       checked={isSelected}
-                      onChange={() => toggleOne(person.id)}
-                      className="size-4 rounded border-border text-primary focus:ring-ring"
+                      onCheckedChange={() => toggleOne(person.id)}
+                      className="min-h-11 min-w-11 justify-center"
                     />
                   </td>
                 )}

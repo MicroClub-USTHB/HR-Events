@@ -41,7 +41,7 @@ const columns = column.columns([
     header: 'Person ID',
     cell: (info) => (
       <span
-        className="font-mono text-xs text-muted-foreground"
+        className="paragraph-xs font-mono text-muted-foreground"
         title={info.getValue()}
       >
         {info.getValue().slice(0, 8)}…
@@ -70,7 +70,7 @@ const columns = column.columns([
   column.accessor('decidedBy', {
     header: 'Decided by',
     cell: (info) => (
-      <span className="font-mono text-xs text-muted-foreground">
+      <span className="paragraph-xs font-mono text-muted-foreground">
         {info.getValue()}
       </span>
     ),
