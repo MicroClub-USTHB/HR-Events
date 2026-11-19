@@ -102,6 +102,8 @@ export function useEmailDeliveries(eventId: string, filters: DeliveryFilters) {
 export interface DeliveryCountsResult {
   /** Undefined until every count has been read once. */
   counts: DeliveryCounts | undefined
+  /** Some count could not be read. */
+  isError: boolean
   isFetching: boolean
   refetch: () => void
 }
@@ -131,6 +133,7 @@ export function useDeliveryCounts(
               failed: totalOf('failed') ?? 0,
             }
           : undefined,
+        isError: results.some((result) => result.isError),
         isFetching: results.some((result) => result.isFetching),
         refetch: () => {
           for (const result of results) {

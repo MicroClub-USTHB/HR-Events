@@ -179,6 +179,43 @@ describe('DeliveriesSection', () => {
     expect(await screen.findByText('Amina K.')).toBeVisible()
   })
 
+  it('says when the progress could not be loaded, and retries it', async () => {
+    let failing = true
+    server.use(
+      http.get(`${apiUrl}/v1/staff/email/list`, ({ request }) => {
+        const pageSize = new URL(request.url).searchParams.get('pageSize')
+        // The counts are one-row pages; only they fail.
+        if (failing && pageSize === '1') {
+          return sendError(500)
+        }
+        return HttpResponse.json(
+          {
+            data: [failedDeliveryDto],
+            total: 1,
+            page: 1,
+            pageSize: Number(pageSize),
+          },
+          { headers: corsHeaders },
+        )
+      }),
+    )
+    await renderWithRouter(<Harness />, { permissions: ['events.email.send'] })
+
+    expect(
+      await screen.findByText('The delivery progress could not be loaded'),
+    ).toBeVisible()
+    expect(screen.getByText('Yanis B.')).toBeVisible()
+
+    failing = false
+    await userEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    expect(
+      await screen.findByRole('button', { name: 'Resend 1 failed email' }),
+    ).toBeVisible()
+    expect(
+      screen.queryByText('The delivery progress could not be loaded'),
+    ).not.toBeInTheDocument()
+  })
+
   it('says the permission is missing when the API refuses the list (403)', async () => {
     server.use(http.get(`${apiUrl}/v1/staff/email/list`, () => sendError(403)))
     await renderWithRouter(<Harness />, { permissions: ['events.email.send'] })

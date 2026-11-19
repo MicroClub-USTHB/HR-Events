@@ -127,6 +127,15 @@ export function DeliveriesSection({
         />
       )}
 
+      {/* Without counts the progress and "Resend failed" are hidden: say why. A failed list already says it. */}
+      {counts.counts === undefined && counts.isError && !list.isError && (
+        <McAlert
+          variant="destructive"
+          title="The delivery progress could not be loaded"
+          description="The failures cannot be resent all at once until it loads. Press Refresh to try again."
+        />
+      )}
+
       {resend.isError && (
         <McAlert
           variant="destructive"
