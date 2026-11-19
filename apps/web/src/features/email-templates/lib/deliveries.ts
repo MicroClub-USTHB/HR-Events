@@ -14,17 +14,7 @@ export const STATUS_LABELS: Record<SendStatus, string> = {
   failed: 'Failed',
 }
 
-// Fixed locale and time zone, like the other features: the server render and the browser print the same text.
-const dateTimeFormat = new Intl.DateTimeFormat('en-GB', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-  timeZone: 'Africa/Algiers',
-})
-
-/** "5 Dec 2026, 08:41". */
-export function formatDateTime(date: Date): string {
-  return dateTimeFormat.format(date)
-}
+export { formatDateTime } from '@/shared/lib/date'
 
 /** "1 email", "3 emails". */
 export function countOf(count: number, one: string, other: string): string {
