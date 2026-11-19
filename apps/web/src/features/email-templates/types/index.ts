@@ -1,4 +1,5 @@
 import {
+  EMAIL_SEND_STATUSES,
   EMAIL_TEMPLATE_KINDS,
   EMAIL_TEMPLATE_VARIABLES,
 } from '@hr-event/contracts'
@@ -78,3 +79,69 @@ export type EditorTarget =
       initialFor?: (personTypeId: string | null) => TemplateText | undefined
     }
   | { mode: 'edit' | 'view'; template: EmailTemplate }
+
+// UI shapes of the email sends (S14). The wire shapes (EmailDeliveryDto, ...) live in @hr-event/contracts.
+
+/** Previewing, sending, listing and resending all need this one permission (the API's guard). */
+export const SEND_PERMISSION = 'events.email.send' satisfies EventPermission
+
+/** A delivery's life: queued, being handed to the sender, delivered, or out of attempts. */
+export const SEND_STATUSES = EMAIL_SEND_STATUSES
+export type SendStatus = (typeof SEND_STATUSES)[number]
+
+/** One recipient's delivery of one email kind. Name and email are snapshots taken when it was queued. */
+export interface EmailDelivery {
+  id: string
+  eventPersonId: string
+  kind: TemplateKind
+  status: SendStatus
+  attempts: number
+  recipientName: string
+  recipientEmail: string
+  /** Why the last attempt failed, without the message itself. */
+  errorSummary: string | null
+  /** null until the sender accepts it. */
+  sentAt: Date | null
+  createdAt: Date
+}
+
+/** What HR checks before sending: how many people get the email, and how it reads for one of them. */
+export interface SendPreview {
+  recipientCount: number
+  sample: TemplatePreview
+}
+
+/** The outcome of a send: queued now, skipped because already sent, and staff left out of a waitlist or rejection. */
+export interface SendOutcome {
+  queued: number
+  alreadySent: number
+  skippedStaff: number
+}
+
+/** The outcome of resending every failure of a kind. */
+export interface ResendOutcome {
+  resent: number
+}
+
+/** What a send targets: the people of one workflow, at the stage matching the email kind. */
+export interface SendTarget {
+  eventId: string
+  workflowId: string
+  kind: TemplateKind
+}
+
+/** A workflow as the composer offers it; the route hands the event's workflows in (route-level composition). */
+export interface SendWorkflowOption {
+  id: string
+  name: string
+}
+
+/** The deliveries on screen: one email kind, optionally one status, one page. Kept in the URL by the route. */
+export interface DeliveryFilters {
+  kind: TemplateKind
+  status?: SendStatus
+  page: number
+}
+
+/** Per status, how many deliveries of an event and kind there are. */
+export type DeliveryCounts = Record<SendStatus, number>

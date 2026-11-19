@@ -20,7 +20,10 @@ import { meOptions } from '@/features/auth'
 import { DiscordPanel, eventDiscordOptions } from '@/features/discord'
 import { FormsPanel, formListOptions } from '@/features/forms'
 import {
+  EmailSendingPanel,
   EventEmailsPanel,
+  SEND_PERMISSION,
+  SEND_STATUSES,
   TEMPLATE_KINDS,
   TEMPLATE_READ_PERMISSIONS,
   emailTemplateListOptions,
@@ -51,10 +54,13 @@ const defaultSearch = {
   pageSize: 20,
   mismatchPage: 1,
   template: TEMPLATE_KINDS[0],
+  deliveryKind: TEMPLATE_KINDS[0],
+  deliveryPage: 1,
 }
 
 // The open tab lives in the URL, so a link can point at it; an unknown tab falls back to the first.
-// The People tab's list state and open person live there too, and so does the Emails tab's template kind.
+// The People tab's list state and open person live there too, and so do the Emails tab's template kind and
+// its delivery filters.
 // Changing tab drops them (see onTabChange). A broken value falls back instead of failing.
 const eventSearchSchema = z.object({
   tab: z.enum(EVENT_TABS).default(defaultSearch.tab).catch(defaultSearch.tab),
@@ -80,6 +86,17 @@ const eventSearchSchema = z.object({
     .enum(TEMPLATE_KINDS)
     .default(defaultSearch.template)
     .catch(defaultSearch.template),
+  deliveryKind: z
+    .enum(TEMPLATE_KINDS)
+    .default(defaultSearch.deliveryKind)
+    .catch(defaultSearch.deliveryKind),
+  deliveryStatus: z.enum(SEND_STATUSES).optional().catch(undefined),
+  deliveryPage: z
+    .number()
+    .int()
+    .min(1)
+    .default(defaultSearch.deliveryPage)
+    .catch(defaultSearch.deliveryPage),
   reviewTab: z.enum(['queue', 'history']).optional().catch(undefined),
   reviewWorkflowId: z.string().optional().catch(undefined),
   reviewStageId: z.string().optional().catch(undefined),
@@ -141,6 +158,12 @@ export const Route = createFileRoute('/dashboard/events/$eventId')({
     ) {
       void context.queryClient.prefetchQuery(
         emailTemplateListOptions(params.eventId),
+      )
+    }
+    // The sending composer picks one of the event's workflows; only a member who may send sees it.
+    if (deps.tab === 'emails' && me?.permissions.includes(SEND_PERMISSION)) {
+      void context.queryClient.prefetchQuery(
+        workflowListOptions(params.eventId),
       )
     }
     try {
@@ -330,7 +353,8 @@ function FormsTab({ event }: { event: HrEvent }) {
   )
 }
 
-// The email templates name person types: the route composes both features.
+// The email templates name person types and a send targets one of the event's workflows: the route composes
+// those features.
 function EmailsTab({
   eventId,
   eventArchived,
@@ -339,22 +363,48 @@ function EmailsTab({
   eventArchived: boolean
 }) {
   const personTypes = usePersonTypes()
-  const { template } = Route.useSearch()
+  const workflows = useWorkflows(eventId)
+  const { template, deliveryKind, deliveryStatus, deliveryPage } =
+    Route.useSearch()
   const navigate = Route.useNavigate()
   return (
-    <EventEmailsPanel
-      eventId={eventId}
-      eventArchived={eventArchived}
-      personTypes={personTypes.data}
-      kind={template}
-      onKindChange={(next) =>
-        void navigate({
-          search: (prev) => ({ ...prev, template: next }),
-          replace: true,
-          resetScroll: false,
-        })
-      }
-    />
+    <div className="flex flex-col gap-8">
+      <EventEmailsPanel
+        eventId={eventId}
+        eventArchived={eventArchived}
+        personTypes={personTypes.data}
+        kind={template}
+        onKindChange={(next) =>
+          void navigate({
+            search: (prev) => ({ ...prev, template: next }),
+            replace: true,
+            resetScroll: false,
+          })
+        }
+      />
+      <EmailSendingPanel
+        eventId={eventId}
+        workflows={workflows.data}
+        workflowsFailed={workflows.isError}
+        filters={{
+          kind: deliveryKind,
+          status: deliveryStatus,
+          page: deliveryPage,
+        }}
+        onFiltersChange={(filters) =>
+          void navigate({
+            search: (prev) => ({
+              ...prev,
+              deliveryKind: filters.kind,
+              deliveryStatus: filters.status,
+              deliveryPage: filters.page,
+            }),
+            replace: true,
+            resetScroll: false,
+          })
+        }
+      />
+    </div>
   )
 }
 
@@ -414,11 +464,12 @@ function EventRoute() {
       eventId={eventId}
       tab={tab}
       onTabChange={(next) =>
-        // Template kind carries over; People tab's list state is dropped. Review params are preserved when staying on or returning to reviews.
+        // Template kind and delivery kind carry over; the delivery status and page and the People tab's list state are dropped. Review params are preserved when staying on or returning to reviews.
         void navigate({
           search: (prev) => ({
             tab: next,
             template: prev.template,
+            deliveryKind: prev.deliveryKind,
             reviewTab: prev.reviewTab,
             reviewWorkflowId: prev.reviewWorkflowId,
             reviewStageId: prev.reviewStageId,
