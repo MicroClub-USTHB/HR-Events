@@ -47,3 +47,5 @@ Per package: `pnpm --filter @hr-event/web check:arch`, `pnpm --filter @hr-event/
 `.github/workflows/ci.yml`: install (frozen lockfile), `check:ai`, `format:check`, then `turbo run lint typecheck test build`
 with `VITE_API_URL` set, then `turbo run test:int` against a `postgres:17-alpine` service container (health-checked,
 `DATABASE_URL_TEST` in env). The API e2e spec needs no database (the pool is lazy).
+Node comes from `.nvmrc`. A new push to a PR cancels that PR's older run; pushes to `main` and `dev` are never
+cancelled. `.github/dependabot.yml` opens weekly npm and GitHub Actions update PRs against `dev`.

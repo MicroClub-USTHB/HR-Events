@@ -23,7 +23,7 @@ export function toSubmissionStatus(dto: SubmissionStatusDto): SubmissionStatus {
   return {
     formId: dto.formId,
     waitingCount: dto.waitingCount,
-    lastError: dto.lastError,
+    lastError: toLastErrorText(dto.lastError),
     webhookInactive: dto.webhookInactive,
     lastPulledAt: dto.lastPulledAt === null ? null : new Date(dto.lastPulledAt),
   }
@@ -200,6 +200,10 @@ export function toSubmissionActionError(
   }
   if (error.status === 404) {
     return { message: 'This form no longer exists.' }
+  }
+  // MCID's own 410 on a pull: the API marks the webhook gone and passes the status through.
+  if (error.status === 410) {
+    return { message: LAST_ERROR_TEXT['MCID webhook 410 Gone'] }
   }
   if (error.status === 503) {
     return {

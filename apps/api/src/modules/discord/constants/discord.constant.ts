@@ -5,6 +5,18 @@
 export const DiscordNameMaxLength = 100;
 
 /**
+ * Longest scheduled-event location MCID accepts.
+ * @public
+ */
+export const DiscordScheduledEventLocationMaxLength = 100;
+
+/**
+ * Longest scheduled-event description MCID accepts.
+ * @public
+ */
+export const DiscordScheduledEventDescriptionMaxLength = 1000;
+
+/**
  * Most categories one layout template may create.
  * @public
  */

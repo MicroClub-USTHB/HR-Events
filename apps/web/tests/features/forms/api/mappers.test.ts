@@ -208,6 +208,11 @@ describe('toSlug', () => {
     )
     expect(toSlug('Été  -- Feedback')).toBe('ete-feedback')
   })
+
+  it("stays within MCID's 64-character webhook slug, without a trailing dash", () => {
+    expect(toSlug(`${'a'.repeat(63)} b`)).toBe('a'.repeat(63))
+    expect(toSlug('word '.repeat(30)).length).toBeLessThanOrEqual(64)
+  })
 })
 
 describe('toFormError', () => {

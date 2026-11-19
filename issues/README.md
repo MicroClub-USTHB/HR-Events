@@ -2,7 +2,7 @@
 
 The phase-1 project cut into issues, in build order, **separated into backend and frontend**. Each file follows the same template (context, user story, functional
 requirements, user flow, frontend, backend, API contract, acceptance criteria, out of scope, dependencies, definition of Done) and is ready to paste into the issue tracker.
-Nothing here is created on GitHub yet.
+These files are the original plan: the issues now live on GitHub, and [GitHub Issues](https://github.com/MicroClub-USTHB/HR-Events/issues) is the source of truth.
 
 - [`backend/`](backend): the API, rules, data and background work (`apps/api`, `packages/contracts`).
 - [`frontend/`](frontend): screens and client code (`apps/web`).
@@ -81,7 +81,7 @@ Each frontend issue needs its backend counterpart (or MSW mocks) and the earlier
 
 | # | Issue | Scope | Notes |
 | --- | --- | --- | --- |
-| 18 | [MCID changes (tracking issue, MCID repository)](shared/18-mcid-changes.md) | M1-M4 | start on day one: longest lead time |
+| 18 | [MCID changes (tracking issue, MCID repository)](shared/18-mcid-changes.md) | M1-M4 | built in MCID (EP-01 to EP-13); per-environment setup left, see [config-env](../guides/backend/config-env.md#connecting-to-a-real-mcid) |
 | 19 | [MVP gate: one event end to end](shared/19-mvp-gate.md) | all | needs backend 01-16 and frontend 03-16 |
 
 Issues 04 to 08, 13 and 15 can overlap on each side once their dependencies are in. Issue 17 is last and is not an MVP blocker.

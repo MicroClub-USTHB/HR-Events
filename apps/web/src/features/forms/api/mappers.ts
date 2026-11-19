@@ -188,7 +188,7 @@ export function toFieldKey(label: string): string {
   return /^[0-9]/.test(key) ? `f_${key}`.slice(0, 50) : key
 }
 
-// A slug made from a form name: lowercase letters, digits and single dashes.
+// A slug made from a form name: lowercase letters, digits and single dashes, at most MCID's 64 characters.
 export function toSlug(name: string): string {
   return name
     .normalize('NFKD')
@@ -196,7 +196,7 @@ export function toSlug(name: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
-    .slice(0, 100)
+    .slice(0, 64)
     .replace(/-+$/, '')
 }
 
@@ -272,6 +272,7 @@ const FORM_ERRORS: Partial<Record<number, FormErrorText>> = {
   [EnumFormStatusCodeError.webhookSyncUnavailable]: {
     message:
       'Micro Club ID cannot create webhooks yet. Ask an admin to create one, then link it with its id and secret.',
+    useApiMessage: true,
   },
 }
 

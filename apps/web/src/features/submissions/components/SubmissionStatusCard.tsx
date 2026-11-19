@@ -1,13 +1,14 @@
 import { CloudDownload, RefreshCw } from 'lucide-react'
 import { McAlert } from '@/shared/components/ui/mc-alert'
 import { McButton } from '@/shared/components/ui/mc-button'
+import { McSkeleton } from '@/shared/components/ui/mc-skeleton'
 import { toast } from '@/shared/components/ui/mc-sonner'
 import { useCan } from '@/shared/hooks/use-can'
+import { formatDateTime } from '@/shared/lib/date'
 import { ApiError } from '@/shared/types'
-import { toLastErrorText, toSubmissionActionError } from '../api/mappers'
+import { toSubmissionActionError } from '../api/mappers'
 import { useImportSubmissionsCsv, usePullSubmissions } from '../api/mutations'
 import { useSubmissionStatus } from '../api/queries'
-import { formatDateTime } from '../lib/format'
 import { formatPullResult } from '../lib/pull'
 import { ImportCsvAction } from './ImportCsvAction'
 
@@ -47,7 +48,7 @@ export function SubmissionStatusCard({ formId }: SubmissionStatusCardProps) {
       )
     : undefined
   // The API keeps the reason of the last failure; it is the card's error state until the next attempt succeeds.
-  const lastErrorText = toLastErrorText(data?.lastError ?? null)
+  const lastErrorText = data?.lastError ?? null
   const showsStoredError =
     pullError === undefined &&
     lastErrorText !== null &&
@@ -78,6 +79,8 @@ export function SubmissionStatusCard({ formId }: SubmissionStatusCardProps) {
             iconDefinition={<CloudDownload aria-hidden="true" />}
             isLoading={isPulling}
             disabled={isImporting}
+            // Keeps focus on the button while it is pending, so aria-busy is announced.
+            focusableWhenDisabled
             aria-busy={isPulling || undefined}
             onClick={pullNow}
             className="min-h-11"
@@ -101,9 +104,14 @@ export function SubmissionStatusCard({ formId }: SubmissionStatusCardProps) {
       <ImportCsvAction importCsv={importCsv} disabled={isPulling} />
 
       {status.isPending ? (
-        <p aria-busy="true" className="paragraph-sm text-muted-foreground">
-          Reading the registration status…
-        </p>
+        // The two status lines, at their final height, while the status is read.
+        <McSkeleton
+          rectangle
+          height={44}
+          className="w-full"
+          aria-busy="true"
+          aria-label="Reading the registration status"
+        />
       ) : status.isError && data === undefined ? (
         <div className="flex flex-col items-start gap-2">
           <p role="alert" className="paragraph-sm text-destructive">

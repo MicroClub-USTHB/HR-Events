@@ -6,6 +6,7 @@ const dateTimeFormat = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Africa/Algiers',
 })
 
+/** "5 Dec 2026, 10:00" in Algiers time. */
 export function formatDateTime(date: Date): string {
   return dateTimeFormat.format(date)
 }

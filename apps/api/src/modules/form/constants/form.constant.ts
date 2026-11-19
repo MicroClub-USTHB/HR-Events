@@ -11,10 +11,16 @@ export const FormNameMaxLength = 120;
 export const FormDescriptionMaxLength = 2000;
 
 /**
- * Longest form slug accepted.
+ * Shortest form slug accepted: the slug is also the MCID webhook slug, 2 to 64 characters there.
  * @public
  */
-export const FormSlugMaxLength = 100;
+export const FormSlugMinLength = 2;
+
+/**
+ * Longest form slug accepted (the MCID webhook slug limit).
+ * @public
+ */
+export const FormSlugMaxLength = 64;
 
 /**
  * Regex pattern for form slug.

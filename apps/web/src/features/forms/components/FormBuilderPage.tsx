@@ -260,7 +260,7 @@ function FormBuilder({
           onLink={() => setIsLinkOpen(true)}
           onSync={() =>
             syncWebhook.mutate(undefined, {
-              onSuccess: () => toast.success('The webhook is created.'),
+              onSuccess: () => toast.success('The webhook is synced.'),
             })
           }
           isSyncing={syncWebhook.isPending}
