@@ -51,7 +51,8 @@ export const useSubmissions = (
   enabled = true,
 ) => useQuery({ ...submissionListOptions(formId, filters), enabled })
 
-// Every answer of one submission with the person's history. Answers never change once ingested.
+// Every answer of one submission with the person's history. Answers never change once ingested; a pull or an
+// import marks it stale, since a new submission changes the history and which one is current.
 export const submissionDetailOptions = (id: string) =>
   queryOptions({
     queryKey: submissionKeys.detail(id),
