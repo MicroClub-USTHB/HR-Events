@@ -464,7 +464,7 @@ function EventRoute() {
       eventId={eventId}
       tab={tab}
       onTabChange={(next) =>
-        // Template kind and delivery carry over; People tab's list state is dropped. Review params are preserved when staying on or returning to reviews.
+        // Template kind and delivery kind carry over; the delivery status and page and the People tab's list state are dropped. Review params are preserved when staying on or returning to reviews.
         void navigate({
           search: (prev) => ({
             tab: next,
