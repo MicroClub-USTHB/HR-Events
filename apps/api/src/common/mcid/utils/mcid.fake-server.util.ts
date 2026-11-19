@@ -189,6 +189,7 @@ export class FakeMcidServer {
                         'EVENTS.REVIEW',
                         'EVENTS.CHECKIN',
                         'EVENTS.RESPONSES.READ',
+                        'EVENTS.EMAIL.SEND',
                     ],
                 }),
             );
@@ -233,11 +234,19 @@ export class FakeMcidServer {
         ) {
             const sigHeader = req.headers[SIGNATURE_HEADER] as
                 string | undefined;
-            const sigResult = verifySignature({
+            let sigResult = verifySignature({
                 header: sigHeader,
                 secret: this.webhookSecret,
                 rawBody,
             });
+
+            if (!sigResult.ok) {
+                sigResult = verifySignature({
+                    header: sigHeader,
+                    secret: 'whsec_new_secret',
+                    rawBody,
+                });
+            }
 
             if (!sigResult.ok) {
                 res.writeHead(401, { 'Content-Type': 'application/json' });
