@@ -11,10 +11,33 @@ import {
   toReviewDecision,
   toReviewError,
   toReviewQueueItem,
+  toSubmissionAnswer,
 } from '@/features/review/api/mappers'
 import { ApiError } from '@/shared/types'
 
 describe('review mappers', () => {
+  describe('toSubmissionAnswer', () => {
+    it.each([
+      [null, '—'],
+      ['', '—'],
+      [['a', 'b'], 'a, b'],
+      [true, 'Yes'],
+      [false, 'No'],
+      [3, '3'],
+      [{ x: 1 }, '{"x":1}'],
+    ])('words %j as %s', (value, expected) => {
+      expect(
+        toSubmissionAnswer({
+          id: 'a1',
+          fieldKey: 'k',
+          label: 'Label',
+          type: 'text',
+          value,
+        }),
+      ).toEqual({ id: 'a1', label: 'Label', value: expected })
+    })
+  })
+
   describe('toReviewDecision', () => {
     it('maps wire decision DTO to domain model with Date', () => {
       const dto: ReviewDecisionDto = {

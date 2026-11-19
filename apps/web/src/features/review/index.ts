@@ -20,7 +20,6 @@ export type {
   BulkItemResult,
   DecisionOutcome,
   DecisionSource,
-  EnumReviewStatusCodeError,
   ReviewDecision,
   ReviewError,
   ReviewHistoryFilters,
@@ -29,4 +28,5 @@ export type {
   ReviewStageOption,
   ReviewTeamOption,
   ReviewWorkflowOption,
+  SubmissionAnswer,
 } from './types'

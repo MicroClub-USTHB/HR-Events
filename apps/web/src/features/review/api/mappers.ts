@@ -5,6 +5,7 @@ import type {
   ReviewBulkResultDto,
   ReviewDecideBulkRequestDto,
   ReviewDecisionDto,
+  SubmissionDetailAnswerDto,
 } from '@hr-event/contracts'
 import { ApiError } from '@/shared/types'
 import type {
@@ -12,6 +13,7 @@ import type {
   ReviewDecision,
   ReviewError,
   ReviewQueueItem,
+  SubmissionAnswer,
 } from '../types'
 
 export function toReviewDecision(dto: ReviewDecisionDto): ReviewDecision {
@@ -45,6 +47,28 @@ export function toReviewQueueItem(dto: EventPersonDto): ReviewQueueItem {
     phone: dto.phone,
     hasUnresolvedMismatch: dto.hasUnresolvedMismatch,
   }
+}
+
+export function toSubmissionAnswer(
+  dto: SubmissionDetailAnswerDto,
+): SubmissionAnswer {
+  return { id: dto.id, label: dto.label, value: formatAnswerValue(dto.value) }
+}
+
+function formatAnswerValue(value: unknown): string {
+  if (value === null || value === undefined || value === '') {
+    return '—'
+  }
+  if (Array.isArray(value)) {
+    return value.map(String).join(', ')
+  }
+  if (typeof value === 'boolean') {
+    return value ? 'Yes' : 'No'
+  }
+  if (typeof value === 'string' || typeof value === 'number') {
+    return String(value)
+  }
+  return JSON.stringify(value)
 }
 
 const errorBodySchema = z.object({

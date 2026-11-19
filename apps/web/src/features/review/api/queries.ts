@@ -1,6 +1,10 @@
-import { queryOptions, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, queryOptions, useQuery } from '@tanstack/react-query'
 import { reviewKeys } from './keys'
-import { toReviewDecision, toReviewQueueItem } from './mappers'
+import {
+  toReviewDecision,
+  toReviewQueueItem,
+  toSubmissionAnswer,
+} from './mappers'
 import { reviewService } from './service'
 import type { ReviewHistoryFilters, ReviewQueueFilters } from '../types'
 
@@ -11,6 +15,7 @@ export const reviewQueueOptions = (
   queryOptions({
     queryKey: reviewKeys.queue(eventId, filters),
     queryFn: () => reviewService.queue(eventId, filters),
+    placeholderData: keepPreviousData,
     select: (page) => ({
       ...page,
       data: page.data.map(toReviewQueueItem),
@@ -27,6 +32,7 @@ export const reviewHistoryOptions = (
   queryOptions({
     queryKey: reviewKeys.history(eventId, filters),
     queryFn: () => reviewService.history(eventId, filters),
+    placeholderData: keepPreviousData,
     select: (page) => ({
       ...page,
       data: page.data.map(toReviewDecision),
@@ -38,15 +44,12 @@ export const useReviewHistory = (
   filters: ReviewHistoryFilters,
 ) => useQuery(reviewHistoryOptions(eventId, filters))
 
-export const submissionAnswersOptions = (submissionId: string | null) =>
+export const submissionAnswersOptions = (submissionId: string) =>
   queryOptions({
-    queryKey: submissionId
-      ? reviewKeys.submission(submissionId)
-      : (['submissions', 'none'] as const),
-    queryFn: () =>
-      submissionId ? reviewService.submission(submissionId) : null,
-    enabled: Boolean(submissionId),
+    queryKey: reviewKeys.submission(submissionId),
+    queryFn: () => reviewService.submission(submissionId),
+    select: (dto) => dto.answers.map(toSubmissionAnswer),
   })
 
-export const useSubmissionAnswers = (submissionId: string | null) =>
+export const useSubmissionAnswers = (submissionId: string) =>
   useQuery(submissionAnswersOptions(submissionId))

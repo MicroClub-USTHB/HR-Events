@@ -1,30 +1,6 @@
-import type {
-  DecisionOutcome,
-  DecisionSource,
-  EnumReviewStatusCodeError,
-  ReviewAddDirectlyRequestDto,
-  ReviewBulkItemErrorDto,
-  ReviewBulkItemResultDto,
-  ReviewBulkResultDto,
-  ReviewDecideBulkRequestDto,
-  ReviewDecideRequestDto,
-  ReviewDecideResponseDto,
-  ReviewDecisionDto,
-} from '@hr-event/contracts'
+import type { DecisionOutcome, DecisionSource } from '@hr-event/contracts'
 
-export type {
-  DecisionOutcome,
-  DecisionSource,
-  EnumReviewStatusCodeError,
-  ReviewAddDirectlyRequestDto,
-  ReviewBulkItemErrorDto,
-  ReviewBulkItemResultDto,
-  ReviewBulkResultDto,
-  ReviewDecideBulkRequestDto,
-  ReviewDecideRequestDto,
-  ReviewDecideResponseDto,
-  ReviewDecisionDto,
-}
+export type { DecisionOutcome, DecisionSource }
 
 // UI domain model for a recorded human decision.
 export interface ReviewDecision {
@@ -93,6 +69,13 @@ export interface ReviewHistoryFilters {
   page: number
   pageSize: number
   eventPersonId?: string
+}
+
+// One answer of a submission, its value worded for display.
+export interface SubmissionAnswer {
+  id: string
+  label: string
+  value: string
 }
 
 // Formatted error for display.
