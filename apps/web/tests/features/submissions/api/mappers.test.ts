@@ -167,7 +167,7 @@ describe('toSubmissionActionError', () => {
 })
 
 describe('toSubmissionListParams', () => {
-  it('sends the calendar days as UTC instants and leaves unset filters out', () => {
+  it('sends the calendar days as Algiers-day instants and leaves unset filters out', () => {
     expect(
       toSubmissionListParams('5e0a1b2c-0000-4000-8000-000000000001', {
         page: 2,
@@ -184,8 +184,8 @@ describe('toSubmissionListParams', () => {
       linked: undefined,
       stageId: undefined,
       teamId: undefined,
-      dateFrom: '2026-11-01T00:00:00.000Z',
-      dateTo: '2026-11-20T23:59:59.999Z',
+      dateFrom: '2026-10-31T23:00:00.000Z',
+      dateTo: '2026-11-20T22:59:59.999Z',
     })
   })
 

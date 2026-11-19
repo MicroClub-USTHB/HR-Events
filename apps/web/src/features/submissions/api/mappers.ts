@@ -56,10 +56,12 @@ export function toLastErrorText(lastError: string | null): string | null {
   return LAST_ERROR_TEXT[lastError] ?? lastError
 }
 
-// The API wants instants; HR picks calendar days. UTC bounds keep the same day meaning wherever the page
-// renders (the server and the browser build the same cache key and the same request).
-const startOfDay = (day: string) => `${day}T00:00:00.000Z`
-const endOfDay = (day: string) => `${day}T23:59:59.999Z`
+// The API wants instants; HR picks calendar days in Algiers time, the time the table prints. Algiers keeps
+// UTC+1 all year, so a fixed offset is exact and the server and the browser build the same request.
+const startOfDay = (day: string) =>
+  new Date(`${day}T00:00:00.000+01:00`).toISOString()
+const endOfDay = (day: string) =>
+  new Date(`${day}T23:59:59.999+01:00`).toISOString()
 
 /** The request (and cache key) of one page of responses: unset filters are left out, days become instants. */
 export function toSubmissionListParams(
