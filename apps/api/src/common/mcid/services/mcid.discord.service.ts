@@ -15,17 +15,13 @@ export class McidDiscordService {
 
     private async createEntity(
         path: string,
-        { idempotencyKey, ...body }: { idempotencyKey?: string },
+        { idempotencyKey, ...body }: { idempotencyKey: string },
     ): Promise<McidDiscordCreatedEntityDto> {
-        const headers = idempotencyKey
-            ? { 'Idempotency-Key': idempotencyKey }
-            : undefined;
-
         return this.mcidHttpService.post(
             path,
             body,
             McidDiscordCreatedEntitySchema,
-            headers,
+            { 'Idempotency-Key': idempotencyKey },
         );
     }
 
@@ -34,7 +30,7 @@ export class McidDiscordService {
      */
     async createCategory(
         serverId: string,
-        dto: { name: string; idempotencyKey?: string },
+        dto: { name: string; idempotencyKey: string },
     ): Promise<McidDiscordCreatedEntityDto> {
         return this.createEntity(`/api/servers/${serverId}/categories`, dto);
     }
@@ -48,7 +44,7 @@ export class McidDiscordService {
             name: string;
             type?: 'text' | 'voice';
             parentId?: string;
-            idempotencyKey?: string;
+            idempotencyKey: string;
         },
     ): Promise<McidDiscordCreatedEntityDto> {
         return this.createEntity(`/api/servers/${serverId}/channels`, dto);
@@ -63,7 +59,7 @@ export class McidDiscordService {
             name: string;
             color?: number;
             mentionable?: boolean;
-            idempotencyKey?: string;
+            idempotencyKey: string;
         },
     ): Promise<McidDiscordCreatedEntityDto> {
         return this.createEntity(`/api/servers/${serverId}/roles`, dto);
@@ -81,18 +77,14 @@ export class McidDiscordService {
         }: {
             maxAgeSeconds?: number;
             maxUses?: number;
-            idempotencyKey?: string;
+            idempotencyKey: string;
         },
     ): Promise<McidDiscordInviteDto> {
-        const headers = idempotencyKey
-            ? { 'Idempotency-Key': idempotencyKey }
-            : undefined;
-
         return this.mcidHttpService.post(
             `/api/servers/${serverId}/channels/${channelId}/invites`,
             body,
             McidDiscordInviteSchema,
-            headers,
+            { 'Idempotency-Key': idempotencyKey },
         );
     }
 
@@ -107,7 +99,7 @@ export class McidDiscordService {
             endsAt?: string;
             description?: string;
             location?: string;
-            idempotencyKey?: string;
+            idempotencyKey: string;
         },
     ): Promise<McidDiscordCreatedEntityDto> {
         return this.createEntity(

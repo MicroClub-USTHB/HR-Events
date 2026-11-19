@@ -21,6 +21,10 @@ apiClient.interceptors.request.use((config) => {
   if (cookie) {
     config.headers.set('Cookie', cookie)
   }
+  // Multipart uploads: the browser writes the boundary itself, so the JSON default must not be sent.
+  if (typeof FormData !== 'undefined' && config.data instanceof FormData) {
+    config.headers.delete('Content-Type')
+  }
   return config
 })
 

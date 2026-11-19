@@ -1,14 +1,4 @@
-// Fixed locale and time zone: the server render and the browser must print the same text (no hydration
-// mismatch), and club events happen in Algiers whatever the viewer's device says.
-const dateTimeFormat = new Intl.DateTimeFormat('en-GB', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-  timeZone: 'Africa/Algiers',
-})
-
-export function formatDateTime(date: Date): string {
-  return dateTimeFormat.format(date)
-}
+export { formatDateTime } from '@/shared/lib/date'
 
 // Algiers keeps UTC+1 all year (no daylight saving since 1981), so a fixed offset is exact.
 const ALGIERS_OFFSET_MS = 60 * 60 * 1000

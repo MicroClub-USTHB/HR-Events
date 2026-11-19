@@ -56,20 +56,7 @@ describe('McidDiscordService', () => {
         );
     });
 
-    it('sends no idempotency header when no key is given', async () => {
-        mockHttp.post.mockResolvedValue({ id: 'cat_1' });
-
-        await service.createCategory('server_1', { name: 'Events' });
-
-        expect(mockHttp.post).toHaveBeenCalledWith(
-            '/api/servers/server_1/categories',
-            { name: 'Events' },
-            expect.anything(),
-            undefined,
-        );
-    });
-
-    it('creates a role', async () => {
+    it('creates a role with idempotency key', async () => {
         mockHttp.post.mockResolvedValue({
             id: 'role_123',
             name: 'Participant',
@@ -78,9 +65,16 @@ describe('McidDiscordService', () => {
         const result = await service.createRole('server_1', {
             name: 'Participant',
             color: 0xff0000,
+            idempotencyKey: 'idem_key_role',
         });
 
         expect(result.id).toBe('role_123');
+        expect(mockHttp.post).toHaveBeenCalledWith(
+            '/api/servers/server_1/roles',
+            { name: 'Participant', color: 0xff0000 },
+            expect.anything(),
+            { 'Idempotency-Key': 'idem_key_role' },
+        );
     });
 
     it('creates a scheduled event', async () => {

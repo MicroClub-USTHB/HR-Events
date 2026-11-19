@@ -164,6 +164,7 @@ describe('EventDetailPage', () => {
       'Overview',
       'People',
       'Teams',
+      'Review',
       'Workflows',
       'Forms',
       'Emails',

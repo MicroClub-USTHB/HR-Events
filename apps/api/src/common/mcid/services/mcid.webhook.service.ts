@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type {
     McidCreatedWebhookDto,
     McidProjectWebhookDto,
+    McidProjectWebhookListDto,
     McidRotatedSecretDto,
     McidSubmissionDto,
     McidSubmissionListDto,
@@ -9,6 +10,7 @@ import type {
 import {
     McidCreatedWebhookSchema,
     McidProjectWebhookListSchema,
+    McidProjectWebhookSchema,
     McidRotatedSecretSchema,
     McidSubmissionListSchema,
     McidSubmissionSchema,
@@ -47,11 +49,21 @@ export class McidWebhookService {
     /**
      * Lists the project's own inbound webhooks.
      */
-    async listProjectWebhooks(): Promise<McidProjectWebhookDto[]> {
-        return this.mcidHttpService.get(
-            '/api/project/inbound-webhooks',
-            McidProjectWebhookListSchema,
-        );
+    async listProjectWebhooks(query?: {
+        limit?: number;
+        offset?: number;
+    }): Promise<McidProjectWebhookListDto> {
+        const params = new URLSearchParams();
+        if (query?.limit !== undefined) {
+            params.set('limit', String(query.limit));
+        }
+        if (query?.offset !== undefined) {
+            params.set('offset', String(query.offset));
+        }
+        const qs = params.toString();
+        const path = `/api/project/inbound-webhooks${qs ? `?${qs}` : ''}`;
+
+        return this.mcidHttpService.get(path, McidProjectWebhookListSchema);
     }
 
     /**
@@ -64,9 +76,15 @@ export class McidWebhookService {
             limit?: number;
             dateFrom?: string;
             dateTo?: string;
+            serverId?: string;
         },
     ): Promise<McidSubmissionListDto> {
+        const targetServerId =
+            query?.serverId ?? this.mcidHttpService.getConfig().serverId;
         const params = new URLSearchParams();
+        if (targetServerId) {
+            params.set('serverId', targetServerId);
+        }
         if (query?.cursor) {
             params.set('cursor', query.cursor);
         }
@@ -92,37 +110,76 @@ export class McidWebhookService {
     async getSubmission(
         webhookId: string,
         submissionId: string,
+        serverId?: string,
     ): Promise<McidSubmissionDto> {
-        return this.mcidHttpService.get(
-            `/api/project/inbound-webhooks/${webhookId}/submissions/${submissionId}`,
-            McidSubmissionSchema,
-        );
+        const targetServerId =
+            serverId ?? this.mcidHttpService.getConfig().serverId;
+        const params = new URLSearchParams();
+        if (targetServerId) {
+            params.set('serverId', targetServerId);
+        }
+        const qs = params.toString();
+        const path = `/api/project/inbound-webhooks/${webhookId}/submissions/${submissionId}${qs ? `?${qs}` : ''}`;
+
+        return this.mcidHttpService.get(path, McidSubmissionSchema);
     }
 
     /**
      * Creates a new project inbound webhook.
      */
-    async createProjectWebhook(dto: {
-        name: string;
-        slug: string;
-        schema: Record<string, unknown>;
-        allowedRoleIds?: string[];
-    }): Promise<McidCreatedWebhookDto> {
-        return this.mcidHttpService.post(
-            '/api/project/inbound-webhooks',
-            dto,
-            McidCreatedWebhookSchema,
-        );
+    async createProjectWebhook(
+        dto: {
+            name: string;
+            slug: string;
+            schema: Record<string, unknown>;
+            allowedRoleIds?: string[];
+        },
+        serverId?: string,
+    ): Promise<McidCreatedWebhookDto> {
+        const targetServerId =
+            serverId ?? this.mcidHttpService.getConfig().serverId;
+        const params = new URLSearchParams();
+        if (targetServerId) {
+            params.set('serverId', targetServerId);
+        }
+        const qs = params.toString();
+        const path = `/api/project/inbound-webhooks${qs ? `?${qs}` : ''}`;
+
+        return this.mcidHttpService.post(path, dto, McidCreatedWebhookSchema);
+    }
+
+    /**
+     * Updates the name and schema of a project inbound webhook; its slug and secret stay.
+     */
+    async updateProjectWebhook(
+        webhookId: string,
+        dto: { name?: string; schema?: Record<string, unknown> },
+        serverId?: string,
+    ): Promise<McidProjectWebhookDto> {
+        const targetServerId =
+            serverId ?? this.mcidHttpService.getConfig().serverId;
+        const params = new URLSearchParams({ serverId: targetServerId });
+        const path = `/api/project/inbound-webhooks/${webhookId}?${params.toString()}`;
+
+        return this.mcidHttpService.patch(path, dto, McidProjectWebhookSchema);
     }
 
     /**
      * Rotates the signing secret of a project inbound webhook.
      */
-    async rotateSecret(webhookId: string): Promise<McidRotatedSecretDto> {
-        return this.mcidHttpService.post(
-            `/api/project/inbound-webhooks/${webhookId}/rotate-secret`,
-            {},
-            McidRotatedSecretSchema,
-        );
+    async rotateSecret(
+        webhookId: string,
+        serverId?: string,
+    ): Promise<McidRotatedSecretDto> {
+        const targetServerId =
+            serverId ?? this.mcidHttpService.getConfig().serverId;
+        const params = new URLSearchParams();
+        if (targetServerId) {
+            params.set('serverId', targetServerId);
+        }
+        const qs = params.toString();
+        const path = `/api/project/inbound-webhooks/${webhookId}/rotate-secret${qs ? `?${qs}` : ''}`;
+
+        return this.mcidHttpService.post(path, {}, McidRotatedSecretSchema);
     }
 }

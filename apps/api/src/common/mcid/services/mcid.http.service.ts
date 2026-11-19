@@ -165,6 +165,37 @@ export class McidHttpService {
         return parseResult.data;
     }
 
+    private async sendWithBody<T>(
+        method: 'POST' | 'PUT' | 'PATCH',
+        path: string,
+        body: unknown,
+        schema?: z.ZodType<T>,
+        customHeaders?: Record<string, string>,
+    ): Promise<T> {
+        const url = `${this.config.baseUrl}${path}`;
+        const rawBody =
+            typeof body === 'string' ? body : JSON.stringify(body ?? {});
+
+        const headers: Record<string, string> = {
+            'X-API-Key': this.config.apiKey,
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+            ...customHeaders,
+        };
+
+        const response = await this.executeFetch(url, {
+            method,
+            headers,
+            body: rawBody,
+        });
+
+        if (!schema) {
+            return undefined as T;
+        }
+
+        return this.parseResponse(response, schema);
+    }
+
     getConfig(): IMcidConfig {
         return this.config;
     }
@@ -188,28 +219,7 @@ export class McidHttpService {
         schema?: z.ZodType<T>,
         customHeaders?: Record<string, string>,
     ): Promise<T> {
-        const url = `${this.config.baseUrl}${path}`;
-        const rawBody =
-            typeof body === 'string' ? body : JSON.stringify(body ?? {});
-
-        const headers: Record<string, string> = {
-            'X-API-Key': this.config.apiKey,
-            'Content-Type': 'application/json',
-            Accept: 'application/json',
-            ...customHeaders,
-        };
-
-        const response = await this.executeFetch(url, {
-            method: 'POST',
-            headers,
-            body: rawBody,
-        });
-
-        if (!schema) {
-            return undefined as T;
-        }
-
-        return this.parseResponse(response, schema);
+        return this.sendWithBody('POST', path, body, schema, customHeaders);
     }
 
     async put<T>(
@@ -218,28 +228,16 @@ export class McidHttpService {
         schema?: z.ZodType<T>,
         customHeaders?: Record<string, string>,
     ): Promise<T> {
-        const url = `${this.config.baseUrl}${path}`;
-        const rawBody =
-            typeof body === 'string' ? body : JSON.stringify(body ?? {});
+        return this.sendWithBody('PUT', path, body, schema, customHeaders);
+    }
 
-        const headers: Record<string, string> = {
-            'X-API-Key': this.config.apiKey,
-            'Content-Type': 'application/json',
-            Accept: 'application/json',
-            ...customHeaders,
-        };
-
-        const response = await this.executeFetch(url, {
-            method: 'PUT',
-            headers,
-            body: rawBody,
-        });
-
-        if (!schema) {
-            return undefined as T;
-        }
-
-        return this.parseResponse(response, schema);
+    async patch<T>(
+        path: string,
+        body: unknown,
+        schema?: z.ZodType<T>,
+        customHeaders?: Record<string, string>,
+    ): Promise<T> {
+        return this.sendWithBody('PATCH', path, body, schema, customHeaders);
     }
 
     async delete<T>(

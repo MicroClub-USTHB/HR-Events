@@ -12,9 +12,9 @@ export class FormWebhookSyncUnavailableException extends AppBaseException {
     readonly statusCodeKey = EnumFormStatusCodeError[this.statusCode];
     readonly httpStatus = HttpStatus.CONFLICT;
 
-    constructor() {
-        super(
-            'MCID cannot create webhooks for this project yet: link a webhook manually',
-        );
+    constructor(
+        message = 'MCID cannot create webhooks for this project yet: link a webhook manually',
+    ) {
+        super(message);
     }
 }

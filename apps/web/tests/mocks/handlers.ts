@@ -24,6 +24,12 @@ import type {
   UpdateEventPhaseDto,
 } from '@hr-event/contracts'
 
+import {
+  mockDecideResponseDto,
+  mockReviewDecisionDto,
+  mockSubmissionDetailDto,
+} from './review'
+
 export const apiUrl = 'http://localhost:4000'
 
 // The API allows the web origin with credentials; jsdom enforces CORS, so mocked responses must carry the same headers.
@@ -630,6 +636,45 @@ export const handlers = [
   http.get(`${apiUrl}/v1/staff/discord-layout/list`, () =>
     HttpResponse.json(
       { data: [discordLayoutDto], total: 1, page: 1, pageSize: 100 },
+      { headers: corsHeaders },
+    ),
+  ),
+  http.get(`${apiUrl}/v1/staff/review/list`, () =>
+    HttpResponse.json(
+      {
+        data: [mockReviewDecisionDto],
+        total: 1,
+        page: 1,
+        pageSize: 20,
+      },
+      { headers: corsHeaders },
+    ),
+  ),
+  http.post(`${apiUrl}/v1/staff/review/decide`, () =>
+    HttpResponse.json(
+      { data: mockDecideResponseDto },
+      { headers: corsHeaders },
+    ),
+  ),
+  http.post(`${apiUrl}/v1/staff/review/decide-bulk`, () =>
+    HttpResponse.json(
+      {
+        data: {
+          results: [{ ok: true, decision: mockDecideResponseDto }],
+        },
+      },
+      { headers: corsHeaders },
+    ),
+  ),
+  http.post(`${apiUrl}/v1/staff/review/add-directly`, () =>
+    HttpResponse.json(
+      { data: mockDecideResponseDto },
+      { status: 201, headers: corsHeaders },
+    ),
+  ),
+  http.get(`${apiUrl}/v1/staff/submission/get/:id`, () =>
+    HttpResponse.json(
+      { data: mockSubmissionDetailDto },
       { headers: corsHeaders },
     ),
   ),
