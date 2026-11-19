@@ -1,10 +1,10 @@
 import { Search, X } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
+import { OptionFilter } from '@/shared/components/common/OptionFilter'
 import { McButton } from '@/shared/components/ui/mc-button'
 import { McInput } from '@/shared/components/ui/mc-input'
 import type { PeopleFilters, PeopleOption } from '../types'
-import { PeopleOptionFilter } from './PeopleOptionFilter'
 
 // Same limit as the API (PersonSearchMaxLength).
 const SEARCH_MAX = 120
@@ -96,7 +96,7 @@ export function PeopleToolbar({
 
       {/* Stacked on phones; side by side from sm up. */}
       <div className="flex flex-col gap-3 sm:flex-row">
-        <PeopleOptionFilter
+        <OptionFilter
           label="Type"
           allLabel="All types"
           options={personTypes}
@@ -105,7 +105,7 @@ export function PeopleToolbar({
           value={filters.personTypeId}
           onChange={(personTypeId) => onChange({ personTypeId })}
         />
-        <PeopleOptionFilter
+        <OptionFilter
           label="Team"
           allLabel="All teams"
           options={teams}

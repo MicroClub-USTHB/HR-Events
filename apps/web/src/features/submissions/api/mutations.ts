@@ -5,9 +5,14 @@ import { toPullResult } from './mappers'
 import { submissionsService } from './service'
 
 // A pull changes the queue, the cursor and the last error, so the card reads the status again whatever the
-// outcome: a failure records its reason on the API too.
+// outcome: a failure records its reason on the API too. New submissions also change the responses list and
+// which submission is current, so the lists and the details are read again.
 const invalidateStatus = (queryClient: QueryClient, formId: string) =>
-  queryClient.invalidateQueries({ queryKey: submissionKeys.status(formId) })
+  Promise.all([
+    queryClient.invalidateQueries({ queryKey: submissionKeys.status(formId) }),
+    queryClient.invalidateQueries({ queryKey: submissionKeys.lists() }),
+    queryClient.invalidateQueries({ queryKey: submissionKeys.details() }),
+  ])
 
 export function usePullSubmissions(formId: string) {
   const queryClient = useQueryClient()

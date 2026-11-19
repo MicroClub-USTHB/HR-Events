@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest'
 import {
   toLastErrorText,
   toPullResult,
+  toResponsesError,
   toSubmissionActionError,
+  toSubmissionDetail,
+  toSubmissionListItem,
+  toSubmissionListParams,
   toSubmissionStatus,
 } from '@/features/submissions/api/mappers'
 import { ApiError } from '@/shared/types'
@@ -159,5 +163,177 @@ describe('toSubmissionActionError', () => {
     expect(toSubmissionActionError(new Error('boom'), fallback).message).toBe(
       fallback,
     )
+  })
+})
+
+describe('toSubmissionListParams', () => {
+  it('sends the calendar days as Algiers-day instants and leaves unset filters out', () => {
+    expect(
+      toSubmissionListParams('5e0a1b2c-0000-4000-8000-000000000001', {
+        page: 2,
+        pageSize: 50,
+        dateFrom: '2026-11-01',
+        dateTo: '2026-11-20',
+      }),
+    ).toEqual({
+      formId: '5e0a1b2c-0000-4000-8000-000000000001',
+      page: 2,
+      pageSize: 50,
+      search: undefined,
+      current: undefined,
+      linked: undefined,
+      stageId: undefined,
+      teamId: undefined,
+      dateFrom: '2026-10-31T23:00:00.000Z',
+      dateTo: '2026-11-20T22:59:59.999Z',
+    })
+  })
+
+  it('keeps both booleans and the ids the filters set', () => {
+    const params = toSubmissionListParams(
+      '5e0a1b2c-0000-4000-8000-000000000001',
+      {
+        page: 1,
+        pageSize: 20,
+        current: false,
+        linked: true,
+        search: 'sara',
+        stageId: '6b1f0b0e-2a56-4a54-9b0f-0c1d9f3a7a10',
+        teamId: '3f2a6c1e-5b7d-4e9f-8a0b-1c2d3e4f5a61',
+      },
+    )
+
+    expect(params.current).toBe(false)
+    expect(params.linked).toBe(true)
+    expect(params.search).toBe('sara')
+    expect(params.stageId).toBe('6b1f0b0e-2a56-4a54-9b0f-0c1d9f3a7a10')
+    expect(params.teamId).toBe('3f2a6c1e-5b7d-4e9f-8a0b-1c2d3e4f5a61')
+  })
+})
+
+describe('toSubmissionListItem', () => {
+  it('turns the received time into a Date and keeps the person and the preview', () => {
+    expect(
+      toSubmissionListItem({
+        id: '5d2e1c3b-0000-4000-8000-000000000002',
+        formId: '5e0a1b2c-0000-4000-8000-000000000001',
+        receivedAt: '2026-11-20T09:58:00.000Z',
+        isCurrent: true,
+        submitterEmail: 'sara@example.com',
+        submitterDiscordId: null,
+        unlinkedReason: null,
+        person: {
+          id: '55e0a1b2-0000-4000-8000-000000000003',
+          name: 'Sara B.',
+          email: 'sara@example.com',
+          discordId: '123456789012345678',
+        },
+        eventPerson: {
+          id: 'b7c1a1b2-0000-4000-8000-000000000004',
+          stageName: 'Screening',
+          teamName: 'Les Codeurs',
+        },
+        preview: { name: 'Sara B.' },
+        createdAt: '2026-11-20T09:58:00.000Z',
+        updatedAt: '2026-11-20T09:58:00.000Z',
+      }),
+    ).toEqual({
+      id: '5d2e1c3b-0000-4000-8000-000000000002',
+      receivedAt: new Date('2026-11-20T09:58:00.000Z'),
+      isCurrent: true,
+      submitterEmail: 'sara@example.com',
+      submitterDiscordId: null,
+      person: {
+        id: '55e0a1b2-0000-4000-8000-000000000003',
+        name: 'Sara B.',
+        email: 'sara@example.com',
+        discordId: '123456789012345678',
+      },
+      eventPerson: {
+        id: 'b7c1a1b2-0000-4000-8000-000000000004',
+        stageName: 'Screening',
+        teamName: 'Les Codeurs',
+      },
+      preview: { name: 'Sara B.' },
+    })
+  })
+})
+
+describe('toSubmissionDetail', () => {
+  it('maps every answer and the history dates', () => {
+    const detail = toSubmissionDetail({
+      id: '5d2e1c3b-0000-4000-8000-000000000002',
+      formId: '5e0a1b2c-0000-4000-8000-000000000001',
+      mcidSubmissionId: 'mcid-1',
+      clientRef: 'ref-1',
+      receivedAt: '2026-11-20T09:58:00.000Z',
+      ingestedAt: '2026-11-20T10:00:00.000Z',
+      submitterEmail: 'sara@example.com',
+      submitterDiscordId: null,
+      eventPersonId: 'b7c1a1b2-0000-4000-8000-000000000004',
+      isCurrent: true,
+      unlinkedReason: null,
+      person: null,
+      eventPerson: null,
+      answers: [
+        {
+          id: 'a1',
+          fieldKey: 'name',
+          label: 'Your name',
+          type: 'short_text',
+          value: 'Sara B.',
+        },
+      ],
+      history: [
+        {
+          id: '5d2e1c3b-0000-4000-8000-000000000002',
+          receivedAt: '2026-11-20T09:58:00.000Z',
+          isCurrent: true,
+          mcidSubmissionId: 'mcid-1',
+        },
+      ],
+      createdAt: '2026-11-20T09:58:00.000Z',
+      updatedAt: '2026-11-20T09:58:00.000Z',
+    })
+
+    expect(detail.receivedAt).toEqual(new Date('2026-11-20T09:58:00.000Z'))
+    expect(detail.answers).toEqual([
+      {
+        id: 'a1',
+        fieldKey: 'name',
+        label: 'Your name',
+        type: 'short_text',
+        value: 'Sara B.',
+      },
+    ])
+    expect(detail.history[0]?.receivedAt).toEqual(
+      new Date('2026-11-20T09:58:00.000Z'),
+    )
+  })
+})
+
+describe('toResponsesError', () => {
+  const fallback = 'The responses could not be read.'
+
+  it('words the statuses HR can meet', () => {
+    expect(
+      toResponsesError(new ApiError(0, 'Network'), fallback).message,
+    ).toMatch(/cannot be reached/)
+    expect(
+      toResponsesError(new ApiError(401, 'Unauthorized'), fallback).message,
+    ).toMatch(/session has ended/)
+    expect(
+      toResponsesError(new ApiError(403, 'Forbidden'), fallback).message,
+    ).toMatch(/permission/)
+    expect(
+      toResponsesError(new ApiError(400, 'Bad request'), fallback).message,
+    ).toMatch(/filters are not valid/)
+  })
+
+  it('falls back for an unexpected status and an unknown error', () => {
+    expect(
+      toResponsesError(new ApiError(409, 'Conflict'), fallback).message,
+    ).toBe(fallback)
+    expect(toResponsesError(new Error('boom'), fallback).message).toBe(fallback)
   })
 })

@@ -1,9 +1,12 @@
 import type {
+  SubmissionDetailDto,
+  SubmissionListItemDto,
   SubmissionPullResponseDto,
   SubmissionStatusDto,
 } from '@hr-event/contracts'
 import { apiClient } from '@/shared/lib/api-client'
-import type { ApiResponse } from '@/shared/types'
+import type { ApiResponse, PaginatedResponse } from '@/shared/types'
+import type { SubmissionListParams } from '../types'
 
 const formPath = (formId: string) => encodeURIComponent(formId)
 
@@ -35,4 +38,21 @@ export const submissionsService = {
       )
       .then((res) => res.data.data)
   },
+
+  // A page of a form's responses; the API filters, searches and pages it (events.responses.read).
+  list: (params: SubmissionListParams) =>
+    apiClient
+      .get<PaginatedResponse<SubmissionListItemDto>>(
+        '/v1/staff/submission/list',
+        { params },
+      )
+      .then((res) => res.data),
+
+  // Every answer of one submission, with the person's other submissions (events.responses.read).
+  get: (id: string) =>
+    apiClient
+      .get<ApiResponse<SubmissionDetailDto>>(
+        `/v1/staff/submission/get/${encodeURIComponent(id)}`,
+      )
+      .then((res) => res.data.data),
 }

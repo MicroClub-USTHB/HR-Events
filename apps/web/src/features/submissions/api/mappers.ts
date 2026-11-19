@@ -1,5 +1,7 @@
 import { EnumSubmissionStatusCodeError } from '@hr-event/contracts'
 import type {
+  SubmissionDetailDto,
+  SubmissionListItemDto,
   SubmissionPullResponseDto,
   SubmissionStatusDto,
 } from '@hr-event/contracts'
@@ -7,6 +9,11 @@ import { z } from 'zod'
 import { ApiError } from '@/shared/types'
 import type {
   SubmissionActionError,
+  SubmissionDetail,
+  SubmissionError,
+  SubmissionFilters,
+  SubmissionListItem,
+  SubmissionListParams,
   SubmissionPullResult,
   SubmissionStatus,
 } from '../types'
@@ -47,6 +54,108 @@ export function toLastErrorText(lastError: string | null): string | null {
     return null
   }
   return LAST_ERROR_TEXT[lastError] ?? lastError
+}
+
+// The API wants instants; HR picks calendar days in Algiers time, the time the table prints. Algiers keeps
+// UTC+1 all year, so a fixed offset is exact and the server and the browser build the same request.
+const startOfDay = (day: string) =>
+  new Date(`${day}T00:00:00.000+01:00`).toISOString()
+const endOfDay = (day: string) =>
+  new Date(`${day}T23:59:59.999+01:00`).toISOString()
+
+/** The request (and cache key) of one page of responses: unset filters are left out, days become instants. */
+export function toSubmissionListParams(
+  formId: string,
+  filters: SubmissionFilters,
+): SubmissionListParams {
+  return {
+    formId,
+    page: filters.page,
+    pageSize: filters.pageSize,
+    search: filters.search,
+    current: filters.current,
+    linked: filters.linked,
+    stageId: filters.stageId,
+    teamId: filters.teamId,
+    dateFrom: filters.dateFrom ? startOfDay(filters.dateFrom) : undefined,
+    dateTo: filters.dateTo ? endOfDay(filters.dateTo) : undefined,
+  }
+}
+
+// Field by field, so a new wire field never reaches the UI type unnoticed.
+export function toSubmissionListItem(
+  dto: SubmissionListItemDto,
+): SubmissionListItem {
+  return {
+    id: dto.id,
+    receivedAt: new Date(dto.receivedAt),
+    isCurrent: dto.isCurrent,
+    submitterEmail: dto.submitterEmail,
+    submitterDiscordId: dto.submitterDiscordId,
+    person: dto.person,
+    eventPerson: dto.eventPerson,
+    preview: dto.preview,
+  }
+}
+
+// One submission with every answer and the person's other submissions.
+export function toSubmissionDetail(dto: SubmissionDetailDto): SubmissionDetail {
+  return {
+    id: dto.id,
+    formId: dto.formId,
+    receivedAt: new Date(dto.receivedAt),
+    submitterEmail: dto.submitterEmail,
+    submitterDiscordId: dto.submitterDiscordId,
+    isCurrent: dto.isCurrent,
+    unlinkedReason: dto.unlinkedReason,
+    person: dto.person,
+    eventPerson: dto.eventPerson,
+    answers: dto.answers.map((answer) => ({
+      id: answer.id,
+      fieldKey: answer.fieldKey,
+      label: answer.label,
+      type: answer.type,
+      value: answer.value,
+    })),
+    history: dto.history.map((item) => ({
+      id: item.id,
+      receivedAt: new Date(item.receivedAt),
+      isCurrent: item.isCurrent,
+    })),
+  }
+}
+
+// A failed responses call, worded for HR. `fallback` names what could not be read.
+export function toResponsesError(
+  error: unknown,
+  fallback: string,
+): SubmissionError {
+  if (!(error instanceof ApiError)) {
+    return { message: fallback }
+  }
+  if (error.status === 0) {
+    return {
+      message:
+        'The server cannot be reached. Check your connection, then try again.',
+    }
+  }
+  if (error.status === 401) {
+    return { message: 'Your session has ended. Sign in again.' }
+  }
+  if (error.status === 403) {
+    return {
+      message: 'You do not have permission to read this form’s responses.',
+    }
+  }
+  if (error.status === 400 || error.status === 422) {
+    return {
+      message: 'These filters are not valid. Change them, then try again.',
+    }
+  }
+  if (error.status >= 500) {
+    return { message: 'The server did not answer. Try again in a moment.' }
+  }
+  return { message: fallback }
 }
 
 const errorBodySchema = z.object({
