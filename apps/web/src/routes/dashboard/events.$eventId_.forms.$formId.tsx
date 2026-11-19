@@ -31,6 +31,7 @@ import { useWorkflows, workflowListOptions } from '@/features/workflows'
 import {
   McTabs,
   McTabsList,
+  McTabsPanel,
   McTabsTrigger,
 } from '@/shared/components/ui/mc-tabs'
 import { useCan } from '@/shared/hooks/use-can'
@@ -64,7 +65,7 @@ const formSearchSchema = z.object({
   linked: z.boolean().optional().catch(undefined),
   stageId: z.uuid().optional().catch(undefined),
   teamId: z.uuid().optional().catch(undefined),
-  // A calendar day. The API reads the range as instants (UTC bounds), so the day means the same everywhere.
+  // A calendar day in Algiers time; the request sends its bounds as instants.
   dateFrom: z.iso.date().optional().catch(undefined),
   dateTo: z.iso.date().optional().catch(undefined),
   groupByTeam: z
@@ -169,9 +170,8 @@ function FormRoute() {
   const form = useForm(formId)
   const canReadResponses = useCan('events.responses.read')
   const tab = search.tab
-  const showResponses = tab === 'responses'
 
-  const tabs = (
+  return (
     <McTabs
       value={tab}
       onValueChange={(value: FormTab) =>
@@ -180,23 +180,8 @@ function FormRoute() {
           search: (prev) => ({ ...prev, tab: value, submission: undefined }),
         })
       }
+      className="flex flex-col gap-4"
     >
-      <McTabsList variant="line">
-        <McTabsTrigger value="builder" className="min-h-11">
-          Builder
-        </McTabsTrigger>
-        {canReadResponses && (
-          <McTabsTrigger value="responses" className="min-h-11">
-            <Rows3 aria-hidden="true" className="size-4" />
-            Responses
-          </McTabsTrigger>
-        )}
-      </McTabsList>
-    </McTabs>
-  )
-
-  return (
-    <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <Link
           to="/dashboard/events/$eventId"
@@ -207,11 +192,30 @@ function FormRoute() {
           <ArrowLeft aria-hidden="true" className="size-4" />
           Back to the forms
         </Link>
-        {tabs}
+        <McTabsList variant="line">
+          <McTabsTrigger value="builder" className="min-h-11">
+            Builder
+          </McTabsTrigger>
+          {canReadResponses && (
+            <McTabsTrigger value="responses" className="min-h-11">
+              <Rows3 aria-hidden="true" className="size-4" />
+              Responses
+            </McTabsTrigger>
+          )}
+        </McTabsList>
       </div>
 
-      {showResponses ? (
-        canReadResponses ? (
+      <McTabsPanel value="builder">
+        <FormBuilderPage
+          eventId={eventId}
+          formId={formId}
+          eventArchived={event.data?.archived === true}
+          workflows={workflows.data}
+          queue={<SubmissionStatusCard formId={formId} />}
+        />
+      </McTabsPanel>
+      <McTabsPanel value="responses">
+        {canReadResponses ? (
           form.data === undefined ? (
             <FormBuilderSkeleton />
           ) : (
@@ -227,17 +231,9 @@ function FormRoute() {
           )
         ) : (
           <ResponsesNoAccess />
-        )
-      ) : (
-        <FormBuilderPage
-          eventId={eventId}
-          formId={formId}
-          eventArchived={event.data?.archived === true}
-          workflows={workflows.data}
-          queue={<SubmissionStatusCard formId={formId} />}
-        />
-      )}
-    </div>
+        )}
+      </McTabsPanel>
+    </McTabs>
   )
 }
 

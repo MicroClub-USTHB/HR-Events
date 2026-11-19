@@ -328,9 +328,9 @@ describe('ResponsesPanel list', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Group by team' }))
 
     expect(
-      await screen.findByRole('columnheader', { name: 'Les Codeurs' }),
+      await screen.findByRole('rowheader', { name: 'Les Codeurs' }),
     ).toBeVisible()
-    expect(screen.getByRole('columnheader', { name: 'No team' })).toBeVisible()
+    expect(screen.getByRole('rowheader', { name: 'No team' })).toBeVisible()
   })
 })
 
@@ -355,10 +355,35 @@ describe('ResponsesPanel drawer', () => {
     ).toBeVisible()
     expect(within(drawer).getByText('Submissions by this person')).toBeVisible()
     expect(
-      within(drawer).getByRole('button', {
-        name: /Open the response received 10 Nov 2026/,
-      }),
+      within(drawer).getByRole('button', { name: /10 Nov 2026/ }),
     ).toBeVisible()
+    // The open one says so to screen readers too, with the current badge in its name.
+    expect(
+      within(drawer).getByRole('button', {
+        name: /20 Nov 2026.*Current.*Open/,
+      }),
+    ).toHaveAttribute('aria-current', 'true')
+  })
+
+  it('does not show a response of another form under this one', async () => {
+    answerList([saraSubmission])
+    answerDetail({
+      ...saraDetail,
+      formId: '5e0a1b2c-0000-4000-8000-0000000000ff',
+    })
+    await renderPanel()
+
+    await userEvent.click(
+      await screen.findByRole('button', {
+        name: 'Open the response from Sara B.',
+      }),
+    )
+
+    const drawer = await screen.findByRole('dialog')
+    expect(
+      await within(drawer).findByText('This response is not in this form'),
+    ).toBeVisible()
+    expect(within(drawer).queryByText('Why us?')).not.toBeInTheDocument()
   })
 
   it('says why a response is not linked to a person', async () => {

@@ -4,7 +4,6 @@ import {
   useTable,
 } from '@tanstack/react-table'
 import type { ColumnDef, RowData } from '@tanstack/react-table'
-import { Fragment } from 'react'
 import type { ReactNode } from 'react'
 
 // Table v9: features, columns and data must be referentially stable.
@@ -39,6 +38,25 @@ export function DataTable<TData extends RowData>({
 }: DataTableProps<TData>) {
   const table = useTable({ features, columns, data, getRowId })
   const rows = table.getRowModel().rows
+  // Consecutive rows of one group share a heading; without getGroup there is a single unlabelled group.
+  const groups: Array<{
+    key: string
+    label: ReactNode | undefined
+    rows: typeof rows
+  }> = []
+  for (const row of rows) {
+    const group = getGroup?.(row.original)
+    const last = groups.at(-1)
+    if (last !== undefined && (group === undefined || last.key === group.key)) {
+      last.rows.push(row)
+    } else {
+      groups.push({
+        key: group?.key ?? 'all',
+        label: group?.label,
+        rows: [row],
+      })
+    }
+  }
 
   return (
     <div className="overflow-x-auto rounded-lg border border-border">
@@ -59,38 +77,34 @@ export function DataTable<TData extends RowData>({
             </tr>
           ))}
         </thead>
-        <tbody>
-          {rows.map((row, index) => {
-            const group = getGroup?.(row.original)
-            const previous =
-              index > 0 ? getGroup?.(rows[index - 1].original) : undefined
-            const startsGroup =
-              group !== undefined && group.key !== previous?.key
-
-            return (
-              <Fragment key={row.id}>
-                {startsGroup && (
-                  <tr className="border-t border-border bg-muted/50">
-                    <th
-                      scope="colgroup"
-                      colSpan={columns.length}
-                      className="paragraph-xs px-4 py-2 text-left font-semibold tracking-wider text-muted-foreground uppercase"
-                    >
-                      {group.label}
-                    </th>
-                  </tr>
-                )}
-                <tr className="border-t border-border transition-colors duration-75 hover:bg-primary/5">
-                  {row.getAllCells().map((cell) => (
-                    <td key={cell.id} className="px-4 py-2">
-                      <table.FlexRender cell={cell} />
-                    </td>
-                  ))}
-                </tr>
-              </Fragment>
-            )
-          })}
-        </tbody>
+        {groups.map((group) => (
+          // One row group per heading, so the heading labels exactly its own rows.
+          <tbody key={group.key}>
+            {group.label !== undefined && (
+              <tr className="border-t border-border bg-muted/50">
+                <th
+                  scope="rowgroup"
+                  colSpan={columns.length}
+                  className="paragraph-xs px-4 py-2 text-left font-semibold tracking-wider text-muted-foreground uppercase"
+                >
+                  {group.label}
+                </th>
+              </tr>
+            )}
+            {group.rows.map((row) => (
+              <tr
+                key={row.id}
+                className="border-t border-border transition-colors duration-75 hover:bg-primary/5"
+              >
+                {row.getAllCells().map((cell) => (
+                  <td key={cell.id} className="px-4 py-2">
+                    <table.FlexRender cell={cell} />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        ))}
       </table>
     </div>
   )

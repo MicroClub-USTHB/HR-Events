@@ -223,6 +223,7 @@ export function ResponsesPanel({
       )}
 
       <SubmissionDrawer
+        formId={formId}
         submissionId={openSubmissionId}
         onClose={() => onOpenSubmission(undefined)}
         onOpen={onOpenSubmission}

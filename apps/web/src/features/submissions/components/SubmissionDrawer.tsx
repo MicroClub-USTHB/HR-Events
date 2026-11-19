@@ -15,11 +15,13 @@ import { McSkeleton } from '@/shared/components/ui/mc-skeleton'
 import { toResponsesError } from '../api/mappers'
 import { useSubmissionDetail } from '../api/queries'
 import { NO_ANSWER, answerText } from '../lib/answers'
-import { formatDateTime } from '../lib/format'
+import { formatDateTime } from '@/shared/lib/date'
 import { submissionLinkSelector } from '../lib/submission-link'
 import type { SubmissionDetail } from '../types'
 
 interface SubmissionDrawerProps {
+  /** The form whose responses are listed; a submission of another form is not shown under it. */
+  formId: string
   /** The open submission; undefined closes the drawer. */
   submissionId: string | undefined
   onClose: () => void
@@ -32,6 +34,7 @@ interface SubmissionDrawerProps {
 // One response with every answer and the person's other submissions, in a panel on the right.
 // It is a Base UI dialog placed as a drawer (mc-drawer is vaul on Radix), so its content keeps dialog focus.
 export function SubmissionDrawer({
+  formId,
   submissionId,
   onClose,
   onOpen,
@@ -81,7 +84,7 @@ export function SubmissionDrawer({
           />
         </div>
         {shownId !== undefined && (
-          <SubmissionDetailPanel id={shownId} onOpen={onOpen} />
+          <SubmissionDetailPanel id={shownId} formId={formId} onOpen={onOpen} />
         )}
       </McDialogContent>
     </McDialog>
@@ -90,9 +93,11 @@ export function SubmissionDrawer({
 
 function SubmissionDetailPanel({
   id,
+  formId,
   onOpen,
 }: {
   id: string
+  formId: string
   onOpen: (submissionId: string) => void
 }) {
   const detail = useSubmissionDetail(id)
@@ -119,6 +124,17 @@ function SubmissionDetailPanel({
       </div>
     ) : (
       <SubmissionDetailSkeleton />
+    )
+  }
+
+  // A link may carry a submission of another form: it is not one of this form's responses.
+  if (detail.data.formId !== formId) {
+    return (
+      <McAlert
+        variant="destructive"
+        title="This response is not in this form"
+        description="The link points at a response to another form. Open it from that form's Responses tab."
+      />
     )
   }
 
@@ -227,7 +243,6 @@ function SubmissionDetailBody({
                     onClick={() => onOpen(item.id)}
                     disabled={isOpen}
                     aria-current={isOpen ? 'true' : undefined}
-                    aria-label={`Open the response received ${formatDateTime(item.receivedAt)}`}
                     className="flex min-h-11 w-full flex-wrap items-center gap-2 rounded-sm px-2 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 disabled:hover:bg-transparent"
                   >
                     <time
