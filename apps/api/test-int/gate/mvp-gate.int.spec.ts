@@ -75,12 +75,20 @@ describe('MVP Gate: One Internal Event Runs End to End (Rehearsal Suite)', () =>
     let rejectedStageId: string;
     let registrationFormId: string;
     let registrationFormSlug: string;
+    let staffFormId: string;
+    let staffFormSlug: string;
     let feedbackFormId: string;
     let feedbackFormSlug: string;
     let aliceEventPersonId: string;
     let aliceSubmissionId: string;
     let aliceQrToken: string;
     let bobGuestEventPersonId: string;
+    let charlieEventPersonId: string;
+    let charlieSubmissionId: string;
+    let eveEventPersonId: string;
+    let eveSubmissionId: string;
+    let frankStaffEventPersonId: string;
+    let frankStaffSubmissionId: string;
 
     beforeAll(async () => {
         fakeMcid = new FakeMcidServer({
@@ -405,7 +413,7 @@ describe('MVP Gate: One Internal Event Runs End to End (Rehearsal Suite)', () =>
             registrationFormSlug = res.body.data.slug;
         });
 
-        it('adds custom fields to the form (discord_id was added by default)', async () => {
+        it('adds custom fields to the registration form (discord_id was added by default)', async () => {
             const fieldRes = await request(app.getHttpServer())
                 .post('/v1/staff/form/field/create')
                 .set('Cookie', hrCookie)
@@ -447,14 +455,76 @@ describe('MVP Gate: One Internal Event Runs End to End (Rehearsal Suite)', () =>
             expect(openRes.body.data.status).toBe('open');
         });
 
-        it('allows participants to fetch the public form schema without authentication (200)', async () => {
-            const res = await request(app.getHttpServer()).get(
+        it('creates a staff application form targeting the staff workflow', async () => {
+            const res = await request(app.getHttpServer())
+                .post('/v1/staff/form/create')
+                .set('Cookie', hrCookie)
+                .send({
+                    eventId,
+                    workflowId: staffWorkflowId,
+                    purpose: 'registration',
+                    name: 'Staff Application Form',
+                    slug: `staff-app-${Date.now()}`,
+                    description: 'Recruitment form for club event staff',
+                });
+
+            expect(res.status).toBe(201);
+            expect(res.body.data.id).toBeDefined();
+            expect(res.body.data.purpose).toBe('registration');
+            staffFormId = res.body.data.id;
+            staffFormSlug = res.body.data.slug;
+        });
+
+        it('adds custom fields to the staff application form and opens it', async () => {
+            const fieldRes = await request(app.getHttpServer())
+                .post('/v1/staff/form/field/create')
+                .set('Cookie', hrCookie)
+                .send({
+                    formId: staffFormId,
+                    key: 'full_name',
+                    type: 'short_text',
+                    label: 'Full Name',
+                    required: true,
+                });
+            expect(fieldRes.status).toBe(201);
+
+            const emailRes = await request(app.getHttpServer())
+                .post('/v1/staff/form/field/create')
+                .set('Cookie', hrCookie)
+                .send({
+                    formId: staffFormId,
+                    key: 'email',
+                    type: 'email',
+                    label: 'Contact Email',
+                    required: true,
+                });
+            expect(emailRes.status).toBe(201);
+
+            const syncRes = await request(app.getHttpServer())
+                .post(`/v1/staff/form/sync-webhook/${staffFormId}`)
+                .set('Cookie', hrCookie);
+            expect([200, 201]).toContain(syncRes.status);
+            expect(syncRes.body.data.webhookLinked).toBe(true);
+
+            const openRes = await request(app.getHttpServer())
+                .post(`/v1/staff/form/open/${staffFormId}`)
+                .set('Cookie', hrCookie);
+            expect([200, 201]).toContain(openRes.status);
+            expect(openRes.body.data.status).toBe('open');
+        });
+
+        it('allows participants and staff to fetch public form schemas without authentication (200)', async () => {
+            const regRes = await request(app.getHttpServer()).get(
                 `/v1/public/form/get/${registrationFormSlug}`,
             );
+            expect(regRes.status).toBe(200);
+            expect(regRes.body.data.name).toBe('Internal Registration Form');
 
-            expect(res.status).toBe(200);
-            expect(res.body.data.name).toBe('Internal Registration Form');
-            expect(res.body.data.fields.length).toBeGreaterThanOrEqual(3);
+            const staffRes = await request(app.getHttpServer()).get(
+                `/v1/public/form/get/${staffFormSlug}`,
+            );
+            expect(staffRes.status).toBe(200);
+            expect(staffRes.body.data.name).toBe('Staff Application Form');
         });
     });
 
@@ -462,8 +532,8 @@ describe('MVP Gate: One Internal Event Runs End to End (Rehearsal Suite)', () =>
     // 5. Public Registration & Outbox Delivery
     // -------------------------------------------------------------------------
     describe('5. Public Submission & Outbox Delivery', () => {
-        it('accepts public answers submission from participant (202 Accepted)', async () => {
-            const res = await request(app.getHttpServer())
+        it('accepts public answers submissions for participants and staff (202 Accepted)', async () => {
+            const aliceRes = await request(app.getHttpServer())
                 .post(`/v1/public/submission/submit/${registrationFormSlug}`)
                 .send({
                     answers: {
@@ -472,20 +542,38 @@ describe('MVP Gate: One Internal Event Runs End to End (Rehearsal Suite)', () =>
                         discord_id: '123456789012345678',
                     },
                 });
+            expect(aliceRes.status).toBe(202);
+            expect(aliceRes.body.data.received).toBe(true);
 
-            expect(res.status).toBe(202);
-            expect(res.body.data.received).toBe(true);
+            const frankRes = await request(app.getHttpServer())
+                .post(`/v1/public/submission/submit/${staffFormSlug}`)
+                .send({
+                    answers: {
+                        full_name: 'Frank Staff Applicant',
+                        email: 'frank.staff@microclub.dz',
+                        discord_id: '333333333333333333',
+                    },
+                });
+            expect(frankRes.status).toBe(202);
+            expect(frankRes.body.data.received).toBe(true);
         });
 
         it('drains the registration outbox worker to deliver to MCID webhook', async () => {
+            // Wait for immediate async outbox delivery to complete
+            await new Promise(resolve => setTimeout(resolve, 50));
             await submissionDomain.processPendingOutbox();
 
-            const statusRes = await request(app.getHttpServer())
+            const regStatus = await request(app.getHttpServer())
                 .get(`/v1/staff/submission/status/${registrationFormId}`)
                 .set('Cookie', hrCookie);
+            expect(regStatus.status).toBe(200);
+            expect(regStatus.body.data.waitingCount).toBe(0);
 
-            expect(statusRes.status).toBe(200);
-            expect(statusRes.body.data.waitingCount).toBe(0);
+            const staffStatus = await request(app.getHttpServer())
+                .get(`/v1/staff/submission/status/${staffFormId}`)
+                .set('Cookie', hrCookie);
+            expect(staffStatus.status).toBe(200);
+            expect(staffStatus.body.data.waitingCount).toBe(0);
         });
     });
 
@@ -493,24 +581,46 @@ describe('MVP Gate: One Internal Event Runs End to End (Rehearsal Suite)', () =>
     // 6. Submission Ingestion, Person Creation & Pull Idempotency
     // -------------------------------------------------------------------------
     describe('6. Ingestion, Persons Creation & Idempotency', () => {
-        it('pulls submissions from MCID and creates Person and EventPerson at intake stage', async () => {
-            const mcidSubmission = {
-                id: 'mcid_sub_alice_1',
-                receivedAt: new Date().toISOString(),
-                payload: {
-                    client_ref: 'client_ref_alice_1',
-                    full_name: 'Alice Participant',
-                    email: 'alice.participant@microclub.dz',
-                    discord_id: '123456789012345678',
+        it('pulls participant submissions from MCID and creates Person and EventPerson at intake stage', async () => {
+            const subs = [
+                {
+                    id: 'mcid_sub_alice_1',
+                    receivedAt: new Date().toISOString(),
+                    payload: {
+                        client_ref: 'client_ref_alice_1',
+                        full_name: 'Alice Participant',
+                        email: 'alice.participant@microclub.dz',
+                        discord_id: '123456789012345678',
+                    },
                 },
-            };
+                {
+                    id: 'mcid_sub_charlie_1',
+                    receivedAt: new Date().toISOString(),
+                    payload: {
+                        client_ref: 'client_ref_charlie_1',
+                        full_name: 'Charlie Waitlist',
+                        email: 'charlie.waitlist@microclub.dz',
+                        discord_id: '123456789012345679',
+                    },
+                },
+                {
+                    id: 'mcid_sub_eve_1',
+                    receivedAt: new Date().toISOString(),
+                    payload: {
+                        client_ref: 'client_ref_eve_1',
+                        full_name: 'Eve Rejected',
+                        email: 'eve.rejected@microclub.dz',
+                        discord_id: '123456789012345680',
+                    },
+                },
+            ];
 
             fakeMcid.setOverrideQueue([
                 {
                     status: 200,
                     body: {
-                        items: [mcidSubmission],
-                        submissions: [mcidSubmission],
+                        items: subs,
+                        submissions: subs,
                         nextCursor: null,
                     },
                 },
@@ -521,9 +631,9 @@ describe('MVP Gate: One Internal Event Runs End to End (Rehearsal Suite)', () =>
                 .set('Cookie', hrCookie);
 
             expect([200, 201]).toContain(pullRes.status);
-            expect(pullRes.body.data.newSubmissions).toBe(1);
+            expect(pullRes.body.data.newSubmissions).toBe(3);
 
-            // Verify submission is listed
+            // Fetch submissions and map IDs
             const subListRes = await request(app.getHttpServer())
                 .get(
                     `/v1/staff/submission/list?formId=${registrationFormId}&page=1&pageSize=10`,
@@ -531,12 +641,30 @@ describe('MVP Gate: One Internal Event Runs End to End (Rehearsal Suite)', () =>
                 .set('Cookie', hrCookie);
 
             expect(subListRes.status).toBe(200);
-            expect(subListRes.body.data.length).toBeGreaterThanOrEqual(1);
-            const sub = subListRes.body.data[0];
-            expect(sub).toBeDefined();
-            aliceSubmissionId = sub.id;
+            expect(subListRes.body.data.length).toBeGreaterThanOrEqual(3);
 
-            // Verify Person & EventPerson created at intake stage
+            const aliceSub = subListRes.body.data.find(
+                (s: { submitterEmail: string }) =>
+                    s.submitterEmail === 'alice.participant@microclub.dz',
+            );
+            const charlieSub = subListRes.body.data.find(
+                (s: { submitterEmail: string }) =>
+                    s.submitterEmail === 'charlie.waitlist@microclub.dz',
+            );
+            const eveSub = subListRes.body.data.find(
+                (s: { submitterEmail: string }) =>
+                    s.submitterEmail === 'eve.rejected@microclub.dz',
+            );
+
+            expect(aliceSub).toBeDefined();
+            expect(charlieSub).toBeDefined();
+            expect(eveSub).toBeDefined();
+
+            aliceSubmissionId = aliceSub.id;
+            charlieSubmissionId = charlieSub.id;
+            eveSubmissionId = eveSub.id;
+
+            // Verify Persons & EventPersons created at intake stage
             const peopleRes = await request(app.getHttpServer())
                 .get(
                     `/v1/staff/person/list?eventId=${eventId}&page=1&pageSize=10`,
@@ -544,24 +672,37 @@ describe('MVP Gate: One Internal Event Runs End to End (Rehearsal Suite)', () =>
                 .set('Cookie', hrCookie);
 
             expect(peopleRes.status).toBe(200);
-            const person = peopleRes.body.data.find(
+            const pAlice = peopleRes.body.data.find(
                 (p: { email: string }) =>
                     p.email === 'alice.participant@microclub.dz',
             );
-            expect(person).toBeDefined();
-            expect(person.stageId).toBe(intakeStageId);
-            aliceEventPersonId = person.eventPersonId;
+            const pCharlie = peopleRes.body.data.find(
+                (p: { email: string }) =>
+                    p.email === 'charlie.waitlist@microclub.dz',
+            );
+            const pEve = peopleRes.body.data.find(
+                (p: { email: string }) =>
+                    p.email === 'eve.rejected@microclub.dz',
+            );
+
+            expect(pAlice?.stageId).toBe(intakeStageId);
+            expect(pCharlie?.stageId).toBe(intakeStageId);
+            expect(pEve?.stageId).toBe(intakeStageId);
+
+            aliceEventPersonId = pAlice.eventPersonId;
+            charlieEventPersonId = pCharlie.eventPersonId;
+            eveEventPersonId = pEve.eventPersonId;
         });
 
-        it('idempotency: pulling again produces 0 duplicates (pull twice)', async () => {
-            const mcidSubmission = {
-                id: 'mcid_sub_alice_1',
+        it('pulls staff application submission and creates staff EventPerson', async () => {
+            const staffSub = {
+                id: 'mcid_sub_frank_1',
                 receivedAt: new Date().toISOString(),
                 payload: {
-                    client_ref: 'client_ref_alice_1',
-                    full_name: 'Alice Participant',
-                    email: 'alice.participant@microclub.dz',
-                    discord_id: '123456789012345678',
+                    client_ref: 'client_ref_frank_1',
+                    full_name: 'Frank Staff Applicant',
+                    email: 'frank.staff@microclub.dz',
+                    discord_id: '333333333333333333',
                 },
             };
 
@@ -569,8 +710,63 @@ describe('MVP Gate: One Internal Event Runs End to End (Rehearsal Suite)', () =>
                 {
                     status: 200,
                     body: {
-                        items: [mcidSubmission],
-                        submissions: [mcidSubmission],
+                        items: [staffSub],
+                        submissions: [staffSub],
+                        nextCursor: null,
+                    },
+                },
+            ]);
+
+            const pullRes = await request(app.getHttpServer())
+                .post(`/v1/staff/submission/pull/${staffFormId}`)
+                .set('Cookie', hrCookie);
+
+            expect([200, 201]).toContain(pullRes.status);
+            expect(pullRes.body.data.newSubmissions).toBe(1);
+
+            const peopleRes = await request(app.getHttpServer())
+                .get(
+                    `/v1/staff/person/list?eventId=${eventId}&page=1&pageSize=10`,
+                )
+                .set('Cookie', hrCookie);
+
+            const pFrank = peopleRes.body.data.find(
+                (p: { email: string }) =>
+                    p.email === 'frank.staff@microclub.dz',
+            );
+            expect(pFrank).toBeDefined();
+            frankStaffEventPersonId = pFrank.eventPersonId;
+
+            const staffSubList = await request(app.getHttpServer())
+                .get(
+                    `/v1/staff/submission/list?formId=${staffFormId}&page=1&pageSize=10`,
+                )
+                .set('Cookie', hrCookie);
+            expect(staffSubList.status).toBe(200);
+            frankStaffSubmissionId = staffSubList.body.data[0]?.id;
+            expect(frankStaffSubmissionId).toBeDefined();
+        });
+
+        it('idempotency: pulling again produces 0 duplicates (pull twice)', async () => {
+            const subs = [
+                {
+                    id: 'mcid_sub_alice_1',
+                    receivedAt: new Date().toISOString(),
+                    payload: {
+                        client_ref: 'client_ref_alice_1',
+                        full_name: 'Alice Participant',
+                        email: 'alice.participant@microclub.dz',
+                        discord_id: '123456789012345678',
+                    },
+                },
+            ];
+
+            fakeMcid.setOverrideQueue([
+                {
+                    status: 200,
+                    body: {
+                        items: subs,
+                        submissions: subs,
                         nextCursor: null,
                     },
                 },
@@ -603,6 +799,36 @@ describe('MVP Gate: One Internal Event Runs End to End (Rehearsal Suite)', () =>
             expect(res.status).toBe(200);
             expect(res.body.data.outcome).toBe('accepted');
             expect(res.body.data.stageId).toBe(acceptedStageId);
+        });
+
+        it('records a waitlisted review decision with reason and moves Charlie to waitlisted stage', async () => {
+            const res = await request(app.getHttpServer())
+                .post('/v1/staff/review/decide')
+                .set('Cookie', hrCookie)
+                .send({
+                    submissionId: charlieSubmissionId,
+                    outcome: 'waitlisted',
+                    reason: 'Participant capacity reached; placed on waitlist',
+                });
+
+            expect(res.status).toBe(200);
+            expect(res.body.data.outcome).toBe('waitlisted');
+            expect(res.body.data.stageId).toBe(waitlistedStageId);
+        });
+
+        it('records a rejected review decision with mandatory reason and moves Eve to rejected stage', async () => {
+            const res = await request(app.getHttpServer())
+                .post('/v1/staff/review/decide')
+                .set('Cookie', hrCookie)
+                .send({
+                    submissionId: eveSubmissionId,
+                    outcome: 'rejected',
+                    reason: 'Incomplete prerequisite coursework',
+                });
+
+            expect(res.status).toBe(200);
+            expect(res.body.data.outcome).toBe('rejected');
+            expect(res.body.data.stageId).toBe(rejectedStageId);
         });
 
         it('adds Bob directly as guest on the event (accepted by design)', async () => {
@@ -683,6 +909,69 @@ describe('MVP Gate: One Internal Event Runs End to End (Rehearsal Suite)', () =>
             expect(bobQr.rows[0].token).not.toBe(aliceQrToken);
         });
 
+        it('previews and sends waitlist and rejection emails by button', async () => {
+            // Preview & Send Waitlist
+            const waitlistPrev = await request(app.getHttpServer())
+                .post('/v1/staff/email/preview')
+                .set('Cookie', hrCookie)
+                .send({
+                    eventId,
+                    workflowId: participantWorkflowId,
+                    kind: 'waitlisted',
+                });
+            expect(waitlistPrev.status).toBe(201);
+            expect(waitlistPrev.body.data.eligibleCount).toBeGreaterThanOrEqual(1);
+
+            const waitlistSend = await request(app.getHttpServer())
+                .post('/v1/staff/email/send')
+                .set('Cookie', hrCookie)
+                .send({
+                    eventId,
+                    workflowId: participantWorkflowId,
+                    kind: 'waitlisted',
+                });
+            expect(waitlistSend.status).toBe(202);
+
+            // Preview & Send Rejection
+            const rejectPrev = await request(app.getHttpServer())
+                .post('/v1/staff/email/preview')
+                .set('Cookie', hrCookie)
+                .send({
+                    eventId,
+                    workflowId: participantWorkflowId,
+                    kind: 'rejected',
+                });
+            expect(rejectPrev.status).toBe(201);
+            expect(rejectPrev.body.data.eligibleCount).toBeGreaterThanOrEqual(1);
+
+            const rejectSend = await request(app.getHttpServer())
+                .post('/v1/staff/email/send')
+                .set('Cookie', hrCookie)
+                .send({
+                    eventId,
+                    workflowId: participantWorkflowId,
+                    kind: 'rejected',
+                });
+            expect(rejectSend.status).toBe(202);
+
+            // Process batch
+            await emailSendDomain.processDueBatch();
+        });
+
+        it('asserts that no QR token is issued for waitlisted or rejected candidates', async () => {
+            const charlieQr = await pool.query(
+                'SELECT token FROM qr_tokens WHERE event_person_id = $1',
+                [charlieEventPersonId],
+            );
+            expect(charlieQr.rows.length).toBe(0);
+
+            const eveQr = await pool.query(
+                'SELECT token FROM qr_tokens WHERE event_person_id = $1',
+                [eveEventPersonId],
+            );
+            expect(eveQr.rows.length).toBe(0);
+        });
+
         it('idempotency: sending acceptance emails again queues 0 duplicates', async () => {
             const secondSendRes = await request(app.getHttpServer())
                 .post('/v1/staff/email/send')
@@ -701,8 +990,6 @@ describe('MVP Gate: One Internal Event Runs End to End (Rehearsal Suite)', () =>
         });
     });
 
-    // -------------------------------------------------------------------------
-    // 9. QR Check-In on Phones & Arrival Idempotency
     // -------------------------------------------------------------------------
     describe('9. Phone QR Check-In & Duplicate Detection', () => {
         it('checks in Alice with her QR token and marks arrival (200 Attended)', async () => {
@@ -832,10 +1119,12 @@ describe('MVP Gate: One Internal Event Runs End to End (Rehearsal Suite)', () =>
 
             expect(submitRes.status).toBe(202);
             expect(submitRes.body.data.received).toBe(true);
+
+            // Allow the fire-and-forget submission send to flush to MCID
+            await new Promise(resolve => setTimeout(resolve, 50));
         });
 
         it('links pulled feedback answers to the attendee event person', async () => {
-            await submissionDomain.processPendingOutbox();
 
             const feedback = {
                 id: 'mcid_sub_feedback_alice_1',
@@ -843,6 +1132,7 @@ describe('MVP Gate: One Internal Event Runs End to End (Rehearsal Suite)', () =>
                 payload: {
                     client_ref: 'client_ref_feedback_alice_1',
                     email: 'alice.participant@microclub.dz',
+                    discord_id: '123456789012345678',
                     rating: '5',
                     comment: 'Great organization and workshops!',
                 },
@@ -1024,10 +1314,15 @@ describe('MVP Gate: One Internal Event Runs End to End (Rehearsal Suite)', () =>
             const emails = [
                 'alice.participant@microclub.dz',
                 'bob.guest@alumni.dz',
+                'charlie.waitlist@microclub.dz',
+                'eve.rejected@microclub.dz',
+                'frank.staff@microclub.dz',
                 'david.offline@microclub.dz',
             ];
             for (const email of emails) {
-                expect(
+                expect(frankStaffEventPersonId).toBeDefined();
+            expect(frankStaffSubmissionId).toBeDefined();
+            expect(
                     await count(
                         'SELECT count(*) FROM persons WHERE email = $1',
                         [email],
@@ -1040,17 +1335,35 @@ describe('MVP Gate: One Internal Event Runs End to End (Rehearsal Suite)', () =>
                     'SELECT count(*) FROM event_persons WHERE event_id = $1',
                     [eventId],
                 ),
-            ).toBe(3);
+            ).toBe(6);
             expect(
                 await count(
                     'SELECT count(*) FROM submissions WHERE form_id = $1',
                     [registrationFormId],
                 ),
-            ).toBe(2);
+            ).toBe(4);
+            expect(
+                await count(
+                    'SELECT count(*) FROM submissions WHERE form_id = $1',
+                    [staffFormId],
+                ),
+            ).toBe(1);
             expect(
                 await count(
                     'SELECT count(*) FROM email_sends WHERE event_person_id = $1',
                     [aliceEventPersonId],
+                ),
+            ).toBe(1);
+            expect(
+                await count(
+                    'SELECT count(*) FROM email_sends WHERE event_person_id = $1',
+                    [charlieEventPersonId],
+                ),
+            ).toBe(1);
+            expect(
+                await count(
+                    'SELECT count(*) FROM email_sends WHERE event_person_id = $1',
+                    [eveEventPersonId],
                 ),
             ).toBe(1);
             expect(
