@@ -48,22 +48,29 @@ interface ReviewPanelProps {
   eventId: string
   eventArchived?: boolean
   workflows?: ReviewWorkflowOption[]
+  workflowsLoading?: boolean
   workflowsFailed?: boolean
   teams?: ReviewTeamOption[]
   onRetryWorkflows?: () => void
+  // A decision or a direct add moved people: the route refreshes the other features that show them.
+  onPeopleChanged?: () => void
 }
 
 export function ReviewPanel({
   eventId,
   eventArchived = false,
   workflows = [],
+  workflowsLoading = false,
   workflowsFailed = false,
   teams = [],
   onRetryWorkflows,
+  onPeopleChanged,
 }: ReviewPanelProps) {
   const canReview = useCan('events.review')
   const canAddDirectly = useCan('events.create') && !eventArchived
   const canReadAnswers = useCan('events.responses.read')
+  // The decision history is readable with either permission (the API's review list).
+  const canReadHistory = canReview || canReadAnswers
 
   const [activeTab, setActiveTab] = useState<ReviewSubTab>('queue')
   const [selectedWorkflowId, setSelectedWorkflowId] = useState<string>(
@@ -137,6 +144,16 @@ export function ReviewPanel({
     () => queueData.filter((p) => selectedIds.includes(p.id)),
     [queueData, selectedIds],
   )
+
+  if (workflowsLoading) {
+    return (
+      <div className="flex flex-col gap-2" aria-busy="true">
+        <McSkeleton rectangle height={44} className="w-full" />
+        <McSkeleton rectangle height={44} className="w-full" />
+        <McSkeleton rectangle height={44} className="w-full" />
+      </div>
+    )
+  }
 
   if (workflowsFailed) {
     return (
@@ -259,8 +276,8 @@ export function ReviewPanel({
           {/* Search Input for Queue */}
           {activeTab === 'queue' && (
             <div className="flex flex-col gap-1.5">
-              <span className="sr-only">Search queue</span>
               <McInput
+                aria-label="Search queue"
                 placeholder="Search candidates..."
                 value={search}
                 onChange={(e) => {
@@ -314,9 +331,11 @@ export function ReviewPanel({
           <McTabsTrigger value="queue" className="min-h-11 gap-2">
             Queue ({queueTotal})
           </McTabsTrigger>
-          <McTabsTrigger value="history" className="min-h-11 gap-2">
-            History
-          </McTabsTrigger>
+          {canReadHistory && (
+            <McTabsTrigger value="history" className="min-h-11 gap-2">
+              History
+            </McTabsTrigger>
+          )}
         </McTabsList>
 
         {/* Queue View */}
@@ -406,13 +425,15 @@ export function ReviewPanel({
         </McTabsPanel>
 
         {/* History View */}
-        <McTabsPanel value="history" className="pt-4">
-          <ReviewHistoryList
-            eventId={eventId}
-            filters={historyFilters}
-            onFiltersChange={setHistoryFilters}
-          />
-        </McTabsPanel>
+        {canReadHistory && (
+          <McTabsPanel value="history" className="pt-4">
+            <ReviewHistoryList
+              eventId={eventId}
+              filters={historyFilters}
+              onFiltersChange={setHistoryFilters}
+            />
+          </McTabsPanel>
+        )}
       </McTabs>
 
       {/* Decision Dialog for Single Review */}
@@ -429,6 +450,7 @@ export function ReviewPanel({
           setSelectedIds((prev) =>
             prev.filter((id) => id !== decidingPerson?.id),
           )
+          onPeopleChanged?.()
         }}
       />
 
@@ -441,7 +463,7 @@ export function ReviewPanel({
         workflow={currentWorkflow}
         onComplete={() => {
           setSelectedIds([])
-          void queueQuery.refetch()
+          onPeopleChanged?.()
         }}
       />
 
@@ -452,9 +474,7 @@ export function ReviewPanel({
         eventId={eventId}
         workflows={workflows}
         teams={teams}
-        onAdded={() => {
-          void queueQuery.refetch()
-        }}
+        onAdded={onPeopleChanged}
       />
 
       {/* Answers Inspection Dialog */}

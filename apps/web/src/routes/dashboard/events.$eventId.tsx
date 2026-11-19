@@ -4,6 +4,7 @@ import {
   stripSearchParams,
   useRouter,
 } from '@tanstack/react-router'
+import { useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import {
   EVENT_TABS,
@@ -24,7 +25,7 @@ import {
   TEMPLATE_READ_PERMISSIONS,
   emailTemplateListOptions,
 } from '@/features/email-templates'
-import { PeoplePanel, peopleListOptions } from '@/features/people'
+import { PeoplePanel, peopleKeys, peopleListOptions } from '@/features/people'
 import type { PeopleFilters } from '@/features/people'
 import { personTypeListOptions, usePersonTypes } from '@/features/person-types'
 import {
@@ -39,6 +40,7 @@ import {
   WorkflowsPanel,
   useWorkflows,
   workflowListOptions,
+  workflowsKeys,
 } from '@/features/workflows'
 import { ReviewPanel } from '@/features/review'
 import { ApiError } from '@/shared/types'
@@ -196,8 +198,10 @@ const panels: EventTabPanels = {
   },
 }
 
-// The workflows and teams are passed to the review tab: the route composes them.
+// The workflows and teams are passed to the review tab, and a decision refreshes the people and
+// stage views it moved someone out of: the route composes the features.
 function ReviewsTab({ event }: { event: HrEvent }) {
+  const queryClient = useQueryClient()
   const workflows = useWorkflows(event.id)
   const teams = useTeams(event.id)
   return (
@@ -205,7 +209,17 @@ function ReviewsTab({ event }: { event: HrEvent }) {
       eventId={event.id}
       eventArchived={event.archived}
       workflows={workflows.data}
+      workflowsLoading={workflows.isPending}
       workflowsFailed={workflows.isError}
+      onPeopleChanged={() => {
+        void queryClient.invalidateQueries({ queryKey: peopleKeys.all })
+        void queryClient.invalidateQueries({
+          queryKey: workflowsKeys.occupancies(),
+        })
+        void queryClient.invalidateQueries({
+          queryKey: workflowsKeys.histories(),
+        })
+      }}
       teams={teams.data}
       onRetryWorkflows={() => void workflows.refetch()}
     />

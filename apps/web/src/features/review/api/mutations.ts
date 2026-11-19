@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import type { QueryClient } from '@tanstack/react-query'
 import type {
   ReviewAddDirectlyRequestDto,
   ReviewDecideBulkRequestDto,
@@ -7,21 +8,20 @@ import type {
 import { reviewKeys } from './keys'
 import { reviewService } from './service'
 
+// A decision moves people out of a queue and adds to the event's history. Other features' caches
+// (people, stage occupancy) are refreshed by the route through ReviewPanel's onPeopleChanged.
+function invalidateReviews(queryClient: QueryClient, eventId: string) {
+  void queryClient.invalidateQueries({ queryKey: reviewKeys.queues() })
+  void queryClient.invalidateQueries({
+    queryKey: reviewKeys.eventHistories(eventId),
+  })
+}
+
 export function useDecideMutation(eventId: string) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (input: ReviewDecideRequestDto) => reviewService.decide(input),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: reviewKeys.queues(),
-      })
-      void queryClient.invalidateQueries({
-        queryKey: reviewKeys.history(eventId),
-      })
-      void queryClient.invalidateQueries({
-        queryKey: ['people'],
-      })
-    },
+    onSuccess: () => invalidateReviews(queryClient, eventId),
   })
 }
 
@@ -30,17 +30,7 @@ export function useDecideBulkMutation(eventId: string) {
   return useMutation({
     mutationFn: (input: ReviewDecideBulkRequestDto) =>
       reviewService.decideBulk(input),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: reviewKeys.queues(),
-      })
-      void queryClient.invalidateQueries({
-        queryKey: reviewKeys.history(eventId),
-      })
-      void queryClient.invalidateQueries({
-        queryKey: ['people'],
-      })
-    },
+    onSuccess: () => invalidateReviews(queryClient, eventId),
   })
 }
 
@@ -49,16 +39,6 @@ export function useAddDirectlyMutation(eventId: string) {
   return useMutation({
     mutationFn: (input: ReviewAddDirectlyRequestDto) =>
       reviewService.addDirectly(input),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: reviewKeys.queues(),
-      })
-      void queryClient.invalidateQueries({
-        queryKey: reviewKeys.history(eventId),
-      })
-      void queryClient.invalidateQueries({
-        queryKey: ['people'],
-      })
-    },
+    onSuccess: () => invalidateReviews(queryClient, eventId),
   })
 }

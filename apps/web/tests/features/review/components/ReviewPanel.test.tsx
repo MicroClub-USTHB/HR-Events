@@ -14,6 +14,30 @@ import {
 import { server } from '../../../mocks/server'
 
 describe('ReviewPanel', () => {
+  it('waits for the workflows instead of saying there are none', async () => {
+    await renderWithRouter(<ReviewPanel eventId="event-1" workflowsLoading />, {
+      permissions: ['events.review'],
+    })
+
+    expect(
+      screen.queryByText('No workflows configured'),
+    ).not.toBeInTheDocument()
+  })
+
+  it('hides the history from a member who may only add people', async () => {
+    await renderWithRouter(
+      <ReviewPanel eventId="event-1" workflows={[mockWorkflow]} />,
+      { permissions: ['events.create'] },
+    )
+
+    expect(
+      await screen.findByRole('tab', { name: /Queue/ }),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('tab', { name: 'History' }),
+    ).not.toBeInTheDocument()
+  })
+
   it('renders empty queue state when no candidates are waiting', async () => {
     server.use(
       http.get(`${apiUrl}/v1/staff/person/list`, () =>
