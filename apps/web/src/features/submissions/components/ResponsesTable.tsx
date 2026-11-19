@@ -5,7 +5,7 @@ import {
 } from '@/shared/components/common/DataTable'
 import { McBadge } from '@/shared/components/ui/mc-badge'
 import { NO_ANSWER, answerText } from '../lib/answers'
-import { formatDateTime } from '../lib/format'
+import { formatDateTime } from '@/shared/lib/date'
 import type { SubmissionColumn, SubmissionListItem } from '../types'
 
 // The row carries the texts the table prints; ids alone would need a lookup per cell.
