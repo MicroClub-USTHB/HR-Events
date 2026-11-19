@@ -4,46 +4,35 @@ This runbook defines production configuration, database lifecycle procedures, op
 
 ---
 
-## 1. Production Environment Variables Matrix
+## 1. Production Environment Variables
 
-All configuration is loaded via NestJS `ConfigModule` and validated strictly at boot using Zod schemas (`apps/api/src/configs/`).
+The single list of variables, with defaults, is the env table in [`AGENTS.md`](../../AGENTS.md#environment-variables)
+and `apps/api/.env.example`; the rules for adding one are in [config-env.md](config-env.md). The schema
+(`apps/api/src/app/dtos/app.env.dto.ts`) validates them at boot. On a production node:
 
-| Variable | Required | Type / Format | Description |
-| --- | --- | --- | --- |
-| `NODE_ENV` | Yes | `'production'` \| `'development'` \| `'test'` | Runtime environment. Must be `production` on production nodes. |
-| `PORT` | No | Number (default `4000`) | TCP port the NestJS HTTP listener binds to. |
-| `DATABASE_URL` | Yes | PostgreSQL URL | Production PostgreSQL connection string (e.g. `postgres://user:pass@host:5432/hr_events?sslmode=require`). |
-| `SESSION_SECRET` | Yes | Hex string (>= 32 chars) | HMAC secret used to sign session cookies (`hr_session`). |
-| `SECRETS_ENCRYPTION_KEY` | Yes | Hex string (64 chars / 32 bytes) | AES-256-GCM symmetric key used for encrypting webhook signing secrets at rest. |
-| `MCID_BASE_URL` | Yes | HTTPS URL | Base URL of the MicroClub Identity (MCID) service. |
-| `MCID_API_KEY` | Yes | String | Service-to-service API key issued by MCID with project permissions. |
-| `MCID_PROJECT_ID` | Yes | UUID string | Identity of the HR-Events project inside MCID. |
-| `MCID_SERVER_ID` | Yes | Snowflake string | Primary Discord guild / server ID in MCID. |
-| `MCID_WEBHOOK_SECRET` | Yes | String (`whsec_...`) | Shared HMAC secret for verifying inbound webhook payloads from MCID. |
-| `WORKERS_ENABLED` | No | `'true'` \| `'false'` (default `'true'`) | Enables background outbox and email dispatch scheduled workers. |
-| `EMAIL_PROVIDER` | No | `'resend'` \| `'smtp'` \| `'log'` | Email delivery backend. Production must use `resend` or `smtp`. |
-| `RESEND_API_KEY` | Conditional | String (`re_...`) | Required if `EMAIL_PROVIDER=resend`. |
-| `CORS_ORIGIN` | Yes | URL / CSV | Allowed CORS origin(s) matching the TanStack Start frontend domain. |
+- `NODE_ENV=production`. Boot then refuses the dev defaults of `MCID_API_KEY`, `SECRETS_ENCRYPTION_KEY` and `SESSION_SECRET`.
+- `DATABASE_URL`, `WEB_ORIGIN` (CORS), `WEB_LOGIN_REDIRECT`, `MCID_BASE_URL`, `MCID_PROJECT_ID`, `MCID_SERVER_ID` and
+  `MCID_REDIRECT_URI` point at the production hosts.
+- `EMAIL_PROVIDER` is `log` or `gmail`; the production provider and sender are open decision #2.
 
 > [!CAUTION]
-> Never commit `SECRETS_ENCRYPTION_KEY` or `MCID_API_KEY` to version control. If `SECRETS_ENCRYPTION_KEY` is lost, previously encrypted webhook secrets cannot be decrypted and webhooks must be resynced with MCID.
+> Never commit `SECRETS_ENCRYPTION_KEY`, `SESSION_SECRET` or `MCID_API_KEY`. If `SECRETS_ENCRYPTION_KEY` is lost, the stored
+> webhook signing secrets cannot be decrypted and every form webhook must be synced with MCID again.
 
 ---
 
 ## 2. Database Migration Runbook
 
-HR-Events uses **Drizzle ORM** with migration snapshots tracked under `apps/api/drizzle/`.
+HR-Events uses **Drizzle ORM**; migrations are committed under `apps/api/drizzle/` ([database-drizzle.md](database-drizzle.md)).
 
 ### Migration Execution Procedure
-1. **Pre-flight Check:** Verify PostgreSQL connectivity and ensure backups are taken.
-2. **Execute Migrations:**
+1. **Pre-flight Check:** Verify PostgreSQL connectivity and take a backup (section 3).
+2. **Execute Migrations, then the idempotent seeds:**
    ```bash
    pnpm --filter @hr-event/api db:migrate
+   pnpm --filter @hr-event/api db:seed
    ```
-3. **Verify Health:** Boot the API and verify that health checks pass:
-   ```bash
-   curl -f http://localhost:4000/v1/health
-   ```
+3. **Verify:** boot the API; it fails fast on an invalid environment or an unreachable database.
 
 ### Zero-Downtime Migration Guidelines
 - **Add Columns:** Add columns as `nullable` or with constant defaults (`defaultNow()`, `default(true)`).
@@ -91,11 +80,13 @@ To restore an environment or drill disaster recovery:
 
 ---
 
-## 4. Status of Open Architectural Decisions
+## 4. Open Decisions Before the First Public Event
 
-| Decision | Area | State | Summary & Operational Handling |
-| --- | --- | --- | --- |
-| **#2** | Outbox Worker Concurrency | Closed / Implemented | Outbox worker processes 10 items per tick with exponential backoff on failure (`OutboxWebhookWaitMs = 60s`). Batch size configurable in `SubmissionDomain`. |
-| **#5** | QR Token Reissue & Revoke | Closed / Implemented | Token rotation preserves audit history. Prior active token marked `revoked_at` to prevent replay; phone scan rejects revoked token with clear 404 / inactive envelope. |
-| **#9** | Feedback & Custom Forms | Closed / Implemented | Feedback forms use purpose `other` with schema mirroring to MCID inbound webhook. Submissions queue locally in outbox and drain reliably. |
-| **#13** | MCID Outage Resilience | Closed / Implemented | **Fail-Closed on Review:** Review actions reject with HTTP 503 when MCID permission service is down. **Local Resilience on Check-In:** Volunteers with cached checkin grants can scan and mark arrivals against local PostgreSQL without MCID. Public form submissions persist to local outbox (HTTP 202) and drain once MCID recovers. |
+These are still open and belong to the owner ([scope-and-spec.md](../general/scope-and-spec.md#open-decisions-not-yours-to-settle-ask)):
+
+| Decision | Subject |
+| --- | --- |
+| **#2** | Email provider and sender setup (Gmail API expected, behind an interface) |
+| **#5** | Offline check-in |
+| **#9** | Retention, deletion and consent wording (including the global person) |
+| **#13** | HR access when MCID is down |

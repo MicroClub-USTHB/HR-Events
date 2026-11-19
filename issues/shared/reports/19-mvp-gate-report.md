@@ -1,79 +1,63 @@
-# Phase 1 MVP Gate Formal Report: One Internal Event Runs End to End
+# Phase 1 MVP Gate Report: One Internal Event Runs End to End
 
-- **Status:** **GO** (Approved for Phase 1 Internal Event Operations)
-- **Target Issue:** [#34](https://github.com/MicroClub-USTHB/HR-Events/issues/34) (`issues/shared/19-mvp-gate.md`)
-- **Execution Date:** 2026-11-19
-- **Automated Rehearsal Suite:** `apps/api/test-int/gate/mvp-gate.int.spec.ts` (33/33 passing tests)
-- **Operational Runbook:** [guides/backend/deployment-and-operations.md](../../guides/backend/deployment-and-operations.md)
+- **Status:** automated rehearsal passing; the manual run with real accounts and the owner's go or no-go are **pending**.
+- **Target issue:** [#34](https://github.com/MicroClub-USTHB/HR-Events/issues/34) (`issues/shared/19-mvp-gate.md`)
+- **Automated rehearsal:** `apps/api/test-int/gate/mvp-gate.int.spec.ts`, run by `pnpm test:int` against PostgreSQL and the fake MCID
+- **Operations runbook:** [guides/backend/deployment-and-operations.md](../../../guides/backend/deployment-and-operations.md)
 
----
-
-## 1. Executive Summary
-
-This report documents the verification and operational gating of Phase 1 of the MicroClub HR-Events Platform. An end-to-end rehearsal was executed across all platform domains, exercising authentication, event creation, workflow configuration, dynamic form builder, inbound webhook schema synchronization with MCID, public registration outbox delivery, pull ingestion, review decisions, direct guest invitations, email dispatch with QR code generation, mobile QR check-in, post-event feedback forms, and MCID fault injection (outage resilience).
-
-All 10 functional criteria and acceptance criteria have passed with 100% compliance.
+The automated rehearsal drives the real API (every module, real PostgreSQL in its own `mvp_gate` schema) through one
+event, with MCID replaced by `FakeMcidServer` and sessions signed by the test. It does **not** replace the run the
+issue asks for: real MCID sign-in, real accounts, phones, the web app, logs and the web bundle.
 
 ---
 
-## 2. Functional Requirements Checklist
+## 1. Functional requirements (issue section 3)
 
-| Requirement | Test Scenario | Result | Evidence / Details |
+| # | Requirement | Automated rehearsal | Still to do in the manual run |
 | --- | --- | --- | --- |
-| **1. Auth & Access** | MCID OAuth login, role permission verification (`events.create`, `events.review`, `events.checkin`, `events.email.send`). Refuses unauthenticated (401) and unauthorized members (403). | **PASSED** | Validated via `mvp-gate.int.spec.ts` Phase 1. |
-| **2. Event Setup** | Creation of event phase, internal event record, participant team, and event staff with department assignments. | **PASSED** | Validated via `mvp-gate.int.spec.ts` Phase 2. |
-| **3. Workflows & Stages** | Identification of builtin person types (`participant`, `staff`) and explicit event workflow definition with intake, accepted, waitlisted, rejected stages. | **PASSED** | Validated via `mvp-gate.int.spec.ts` Phase 3. |
-| **4. Form Builder** | Registration form creation, reserved `discord_id` validation, custom fields (`full_name`, `email`), MCID webhook synchronization, form opening, and public schema access. | **PASSED** | Validated via `mvp-gate.int.spec.ts` Phase 4. |
-| **5. Public Submission & Outbox** | Public submission returns HTTP 202 Accepted, writes to local outbox, and background worker drains payload to MCID webhook with valid HMAC signature. | **PASSED** | Validated via `mvp-gate.int.spec.ts` Phase 5. |
-| **6. Submission Ingestion** | Ingestion worker pulls from MCID, creates `Person` and `EventPerson` at `intake` stage. Pull idempotency verified: pulling twice produces 0 duplicate records. | **PASSED** | Validated via `mvp-gate.int.spec.ts` Phase 6. |
-| **7. Review Decisions & Guests** | HR review decision records accepted outcome with rationale and advances Alice to `accepted` stage. Direct guest addition (`add-directly`) registers Bob as guest speaker. | **PASSED** | Validated via `mvp-gate.int.spec.ts` Phase 7. |
-| **8. Email & QR Generation** | Acceptance email preview (`eligibleCount >= 1`), manual batch send trigger (HTTP 202), email worker dispatch, and unique opaque QR token generation. Repeated send triggers 0 duplicate dispatches (`alreadySent >= 1`). | **PASSED** | Validated via `mvp-gate.int.spec.ts` Phase 8. |
-| **9. Mobile Check-In** | Phone check-in scans QR token and marks arrival (200 Attended). Repeated scan detects duplicate arrival (`alreadyCheckedIn: true`). Corrupted/invalid token is rejected with 404. | **PASSED** | Validated via `mvp-gate.int.spec.ts` Phase 9. |
-| **10. Post-Event Feedback** | Post-event survey form created with purpose `other`, webhook synced and opened, feedback submitted by attendee and associated with event. | **PASSED** | Validated via `mvp-gate.int.spec.ts` Phase 10. |
-| **11. MCID Outage Resilience** | Under MCID 503 outage: public forms accept submissions to local outbox (202); review decisions fail closed (503); check-in functions locally with cached grants (200); outbox drains upon MCID recovery. | **PASSED** | Validated via `mvp-gate.int.spec.ts` Phase 11. |
-| **12. Sanitization Audit** | Error envelopes sanitize stack traces and raw credentials. QR tokens contain only cryptographically random opaque identifiers with zero personal information. | **PASSED** | Validated via `mvp-gate.int.spec.ts` Phase 12. |
+| 1 | Sign-in; a member with no event role is refused | 401 without a session, 403 with no permission, 403 for a check-in-only member on every other protected endpoint tested | Real Login with Micro Club (the suite forges the session cookie) |
+| 2 | Event, phase, teams, staff, workflows | Phase, event, participant team, event staff record, participant and staff workflows | |
+| 3 | Registration form and staff application form, opened, public submissions | Registration form built, synced, opened, submitted publicly (202) | **Staff application form** |
+| 4 | Submissions pulled with the right people, event persons and intake stages | Pull creates the person and event person at the intake stage; a second pull adds nothing | Real MCID |
+| 5 | Decisions (accepted, waitlisted, rejected with reasons); a direct guest | Accepted with reason; guest added directly | **Waitlisted and rejected decisions** |
+| 6 | Acceptance, waitlist and rejection emails; every accepted person gets a QR | Acceptance send (202), worker run, one QR each for the accepted participant and the guest; second send queues 0 | **Waitlist and rejection emails**, a real provider (#2) |
+| 7 | Phone check-in; repeat flagged; invalid rejected | Scan checks in; repeat returns `already_checked_in`; unknown token 404 | Real phones |
+| 8 | Feedback form linked to event persons | Feedback form opened, submitted, pulled and linked to the attendee's event person | |
+| 9 | MCID outage | Registration accepted (202) and pulled after recovery; review 503; check-in with a cached grant 200 | Real MCID switched off |
+| 10 | No secret or personal data in logs or web bundle | Error envelope and QR token contain no secret or personal data | **Logs and the web bundle after the run** |
 
----
+## 2. Endpoints exercised
 
-## 3. Endpoints & Roles Security Matrix
+| Endpoint | Permission | Result in the rehearsal |
+| --- | --- | --- |
+| `GET /v1/staff/auth/me` | session | 200 |
+| `GET /v1/staff/event/list` | any dashboard permission | 401 without session, 403 without permission |
+| `POST /v1/staff/event-phase/create`, `/event/create`, `/team/create`, `/staff/create`, `/workflow/create` | `events.create` | 201; 403 for check-in only (phase, event) |
+| `GET /v1/staff/person-type/list`, `/workflow/get/:id`, `/person/list` | dashboard | 200 |
+| `POST /v1/staff/form/create`, `/form/field/create`, `/form/sync-webhook/:id`, `/form/open/:id` | `events.create` | 201 / 200; 403 for check-in only (create) |
+| `GET /v1/public/form/get/:slug` | public | 200 |
+| `POST /v1/public/submission/submit/:slug` | public | 202, also during the MCID outage |
+| `GET /v1/staff/submission/status/:formId` | `events.create` | 200 |
+| `POST /v1/staff/submission/pull/:formId` | `events.create` | 200 / 201; 403 for check-in only |
+| `GET /v1/staff/submission/list` | `events.responses.read` | 200; 403 for check-in only |
+| `POST /v1/staff/review/decide` | `events.review` | 200; 503 during the outage; 403 for check-in only |
+| `POST /v1/staff/review/add-directly` | `events.create` | 201; 403 for check-in only |
+| `POST /v1/staff/email/preview`, `/email/send` | `events.email.send` | 201 / 202; 403 for check-in only |
+| `POST /v1/staff/checkin/scan` | `events.checkin` | 200, 404 for an unknown token, 200 during the outage with a cached grant |
 
-| Endpoint | Method | Role / Permission | Normal Status | Outage Status | Result |
-| --- | --- | --- | --- | --- | --- |
-| `/v1/staff/event/list` | GET | `events.create` | 200 OK | 200 (cached) | **PASSED** |
-| `/v1/staff/event/create` | POST | `events.create` | 201 Created | 503 Fail-closed | **PASSED** |
-| `/v1/staff/form/create` | POST | `events.create` | 201 Created | 503 Fail-closed | **PASSED** |
-| `/v1/staff/form/sync-webhook/:id` | POST | `events.create` | 201 Created | 503 Fail-closed | **PASSED** |
-| `/v1/staff/form/open/:id` | POST | `events.create` | 201 Created | 200 OK | **PASSED** |
-| `/v1/public/form/get/:slug` | GET | Public / Anonymous | 200 OK | 200 OK | **PASSED** |
-| `/v1/public/submission/submit/:slug` | POST | Public / Anonymous | 202 Accepted | 202 Accepted (buffered) | **PASSED** |
-| `/v1/staff/submission/pull/:formId` | POST | `events.responses.read` | 201 Created | 503 Fail-closed | **PASSED** |
-| `/v1/staff/review/decide` | POST | `events.review` | 200 OK | 503 Fail-closed | **PASSED** |
-| `/v1/staff/review/add-directly` | POST | `events.create` | 201 Created | 503 Fail-closed | **PASSED** |
-| `/v1/staff/email/preview` | POST | `events.email.send` | 201 Created | 503 Fail-closed | **PASSED** |
-| `/v1/staff/email/send` | POST | `events.email.send` | 202 Accepted | 503 Fail-closed | **PASSED** |
-| `/v1/staff/checkin/scan` | POST | `events.checkin` | 200 OK | 200 OK (cached grant) | **PASSED** |
+The rest of the endpoints guide and the role matrix (executive, HR, reviewer, volunteer) are for the manual run.
 
----
+## 3. Idempotency (pull, send, scan twice)
 
-## 4. Resilience & Fault Injection Findings
+After the run there is one person per email, three event persons for the event, two registration submissions, one
+acceptance email and one arrival for the attendee (section 13 of the suite).
 
-1. **Local Buffering during Outage:** When MCID responds with HTTP 503 Service Unavailable, public form submissions are accepted locally into `registration_outbox` with HTTP 202. Once MCID recovers, the outbox worker automatically transmits buffered submissions with fresh HMAC signatures.
-2. **Review Decision Fail-Closed:** If MCID permission verification cannot be reached, review decisions are rejected with HTTP 503 rather than proceeding with unverified privileges.
-3. **Arrival Check-In Continuity:** Mobile scanners with cached check-in permissions validate attendee QR tokens directly against the local PostgreSQL `qr_tokens` table, allowing check-in desks to operate seamlessly during upstream internet or MCID disruptions.
+## 4. Known limits and open decisions
 
----
+- QR tokens are random 32-byte base64url strings with no personal data.
+- Open before the first public event: #2 email provider, #5 offline check-in, #9 retention/deletion/consent, #13 HR
+  access when MCID is down ([runbook section 4](../../../guides/backend/deployment-and-operations.md#4-open-decisions-before-the-first-public-event)).
 
-## 5. Security and Log Sanitization Findings
+## 5. Go or no-go
 
-- Automated inspection confirmed that error responses returned to clients never leak database connection credentials, encryption keys, or internal stack traces.
-- Check-in QR tokens are generated as high-entropy opaque UUID strings (not JWTs or serialized user data), preventing offline tampering or data exfiltration via barcode photography.
-
----
-
-## 6. Formal Go / No-Go Recommendation
-
-### **Recommendation: GO**
-
-The HR-Events platform meets all architectural, functional, security, and operational standards defined for Phase 1. The rehearsal test suite runs deterministically with zero flaky tests, database operations are strictly isolated, and the deployment runbook is documented.
-
-Phase 1 internal event operations are authorized to proceed.
+**Pending.** The owner records it in issue #34 after the manual run.
