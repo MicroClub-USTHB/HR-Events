@@ -31,6 +31,8 @@ describe('MVP Gate: One Internal Event Runs End to End (Rehearsal Suite)', () =>
     const staffDiscordId = '333333333333333333';
     const outageHrDiscordId = '777777777777777777';
     const outageVolunteerDiscordId = '666666666666666666';
+    const checkinOnlyDiscordId = '444444444444444444';
+    const unknownId = '00000000-0000-4000-8000-000000000000';
 
     const makeSessionCookie = (payload: {
         discordId: string;
@@ -58,6 +60,7 @@ describe('MVP Gate: One Internal Event Runs End to End (Rehearsal Suite)', () =>
     let unauthorizedCookie: string;
     let outageHrCookie: string;
     let outageVolunteerCookie: string;
+    let checkinOnlyCookie: string;
 
     // Track shared IDs throughout the full lifecycle
     let phaseId: string;
@@ -151,6 +154,9 @@ describe('MVP Gate: One Internal Event Runs End to End (Rehearsal Suite)', () =>
             discordId: outageVolunteerDiscordId,
             cachedCheckinGrant: true,
         });
+        checkinOnlyCookie = makeSessionCookie({
+            discordId: checkinOnlyDiscordId,
+        });
     });
 
     afterAll(async () => {
@@ -194,6 +200,35 @@ describe('MVP Gate: One Internal Event Runs End to End (Rehearsal Suite)', () =>
             expect(res.status).toBe(200);
             expect(res.body.data.discordId).toBe(hrDiscordId);
             expect(res.body.data.permissions).toContain('events.create');
+        });
+
+        it('refuses a check-in-only volunteer on every other protected endpoint (403)', async () => {
+            fakeMcid.setOverrideQueue([
+                { status: 200, body: { permissions: ['EVENTS.CHECKIN'] } },
+            ]);
+
+            const calls: Array<[method: 'get' | 'post', path: string]> = [
+                ['post', '/v1/staff/event-phase/create'],
+                ['post', '/v1/staff/event/create'],
+                ['post', '/v1/staff/form/create'],
+                ['post', `/v1/staff/submission/pull/${unknownId}`],
+                ['get', `/v1/staff/submission/list?formId=${unknownId}`],
+                ['post', '/v1/staff/review/decide'],
+                ['post', '/v1/staff/review/add-directly'],
+                ['post', '/v1/staff/email/preview'],
+                ['post', '/v1/staff/email/send'],
+            ];
+
+            for (const [method, path] of calls) {
+                const res = await request(app.getHttpServer())
+                    [method](path)
+                    .set('Cookie', checkinOnlyCookie)
+                    .send({});
+                expect({ path, status: res.status }).toEqual({
+                    path,
+                    status: 403,
+                });
+            }
         });
     });
 
@@ -605,7 +640,9 @@ describe('MVP Gate: One Internal Event Runs End to End (Rehearsal Suite)', () =>
                 });
 
             expect(previewRes.status).toBe(201);
-            expect(previewRes.body.data.eligibleCount).toBeGreaterThanOrEqual(1);
+            expect(previewRes.body.data.eligibleCount).toBeGreaterThanOrEqual(
+                1,
+            );
         });
 
         it('triggers manual acceptance email sending with button and generates QR token', async () => {
@@ -634,6 +671,16 @@ describe('MVP Gate: One Internal Event Runs End to End (Rehearsal Suite)', () =>
             aliceQrToken = qrRes.rows[0].token;
             expect(aliceQrToken).toBeDefined();
             expect(typeof aliceQrToken).toBe('string');
+        });
+
+        it('gives every accepted person their own QR code, including the direct guest', async () => {
+            const bobQr = await pool.query(
+                'SELECT token FROM qr_tokens WHERE event_person_id = $1',
+                [bobGuestEventPersonId],
+            );
+
+            expect(bobQr.rows.length).toBe(1);
+            expect(bobQr.rows[0].token).not.toBe(aliceQrToken);
         });
 
         it('idempotency: sending acceptance emails again queues 0 duplicates', async () => {
@@ -687,7 +734,7 @@ describe('MVP Gate: One Internal Event Runs End to End (Rehearsal Suite)', () =>
             expect(secondScanRes.body.data.alreadyCheckedIn).toBe(true);
         });
 
-        it('rejects an invalid or corrupted QR token (400)', async () => {
+        it('rejects an invalid or corrupted QR token (404)', async () => {
             const invalidScanRes = await request(app.getHttpServer())
                 .post('/v1/staff/checkin/scan')
                 .set('Cookie', volunteerCookie)
@@ -786,6 +833,44 @@ describe('MVP Gate: One Internal Event Runs End to End (Rehearsal Suite)', () =>
             expect(submitRes.status).toBe(202);
             expect(submitRes.body.data.received).toBe(true);
         });
+
+        it('links pulled feedback answers to the attendee event person', async () => {
+            await submissionDomain.processPendingOutbox();
+
+            const feedback = {
+                id: 'mcid_sub_feedback_alice_1',
+                receivedAt: new Date().toISOString(),
+                payload: {
+                    client_ref: 'client_ref_feedback_alice_1',
+                    email: 'alice.participant@microclub.dz',
+                    rating: '5',
+                    comment: 'Great organization and workshops!',
+                },
+            };
+            fakeMcid.setOverrideQueue([
+                {
+                    status: 200,
+                    body: {
+                        items: [feedback],
+                        submissions: [feedback],
+                        nextCursor: null,
+                    },
+                },
+            ]);
+
+            const pullRes = await request(app.getHttpServer())
+                .post(`/v1/staff/submission/pull/${feedbackFormId}`)
+                .set('Cookie', hrCookie);
+            expect(pullRes.body.data.newSubmissions).toBe(1);
+
+            const linked = await pool.query(
+                'SELECT event_person_id FROM submissions WHERE form_id = $1',
+                [feedbackFormId],
+            );
+            expect(linked.rows).toEqual([
+                { event_person_id: aliceEventPersonId },
+            ]);
+        });
     });
 
     // -------------------------------------------------------------------------
@@ -864,6 +949,45 @@ describe('MVP Gate: One Internal Event Runs End to End (Rehearsal Suite)', () =>
             expect(statusRes.status).toBe(200);
             expect(statusRes.body.data.waitingCount).toBe(0);
         });
+
+        it('shows the registration made during the outage once it is pulled', async () => {
+            const david = {
+                id: 'mcid_sub_david_1',
+                receivedAt: new Date().toISOString(),
+                payload: {
+                    client_ref: 'client_ref_david_1',
+                    full_name: 'David Offline',
+                    email: 'david.offline@microclub.dz',
+                    discord_id: '888888888888888888',
+                },
+            };
+            fakeMcid.setOverrideQueue([
+                {
+                    status: 200,
+                    body: {
+                        items: [david],
+                        submissions: [david],
+                        nextCursor: null,
+                    },
+                },
+            ]);
+
+            const pullRes = await request(app.getHttpServer())
+                .post(`/v1/staff/submission/pull/${registrationFormId}`)
+                .set('Cookie', hrCookie);
+            expect(pullRes.body.data.newSubmissions).toBe(1);
+
+            const peopleRes = await request(app.getHttpServer())
+                .get(
+                    `/v1/staff/person/list?eventId=${eventId}&page=1&pageSize=10`,
+                )
+                .set('Cookie', hrCookie);
+            const davidPerson = peopleRes.body.data.find(
+                (p: { email: string }) =>
+                    p.email === 'david.offline@microclub.dz',
+            );
+            expect(davidPerson?.stageId).toBe(intakeStageId);
+        });
     });
 
     // -------------------------------------------------------------------------
@@ -886,6 +1010,55 @@ describe('MVP Gate: One Internal Event Runs End to End (Rehearsal Suite)', () =>
             expect(aliceQrToken).toBeDefined();
             expect(aliceQrToken).not.toContain('alice');
             expect(aliceQrToken).not.toContain('@microclub.dz');
+        });
+    });
+
+    // -------------------------------------------------------------------------
+    // 13. No Duplicates After the Full Run
+    // -------------------------------------------------------------------------
+    describe('13. No Duplicates After Replays', () => {
+        it('keeps one person, event person, submission, email and arrival per attendee', async () => {
+            const count = async (sql: string, params: unknown[]) =>
+                Number((await pool.query(sql, params)).rows[0].count);
+
+            const emails = [
+                'alice.participant@microclub.dz',
+                'bob.guest@alumni.dz',
+                'david.offline@microclub.dz',
+            ];
+            for (const email of emails) {
+                expect(
+                    await count(
+                        'SELECT count(*) FROM persons WHERE email = $1',
+                        [email],
+                    ),
+                ).toBe(1);
+            }
+
+            expect(
+                await count(
+                    'SELECT count(*) FROM event_persons WHERE event_id = $1',
+                    [eventId],
+                ),
+            ).toBe(3);
+            expect(
+                await count(
+                    'SELECT count(*) FROM submissions WHERE form_id = $1',
+                    [registrationFormId],
+                ),
+            ).toBe(2);
+            expect(
+                await count(
+                    'SELECT count(*) FROM email_sends WHERE event_person_id = $1',
+                    [aliceEventPersonId],
+                ),
+            ).toBe(1);
+            expect(
+                await count(
+                    'SELECT count(*) FROM qr_tokens WHERE event_person_id = $1 AND checked_in_at IS NOT NULL',
+                    [aliceEventPersonId],
+                ),
+            ).toBe(1);
         });
     });
 });
