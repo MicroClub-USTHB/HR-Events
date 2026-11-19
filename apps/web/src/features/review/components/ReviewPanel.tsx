@@ -29,8 +29,6 @@ import { useCan } from '@/shared/hooks/use-can'
 import { toReviewError } from '../api/mappers'
 import { useReviewQueue } from '../api/queries'
 import type {
-  ReviewHistoryFilters,
-  ReviewQueueFilters,
   ReviewQueueItem,
   ReviewTeamOption,
   ReviewWorkflowOption,
@@ -42,7 +40,7 @@ import { ReviewHistoryList } from './ReviewHistoryList'
 import { ReviewQueueTable } from './ReviewQueueTable'
 import { SubmissionAnswersView } from './SubmissionAnswersView'
 
-type ReviewSubTab = 'queue' | 'history'
+export type ReviewSubTab = 'queue' | 'history'
 
 interface ReviewPanelProps {
   eventId: string
@@ -54,6 +52,19 @@ interface ReviewPanelProps {
   onRetryWorkflows?: () => void
   // A decision or a direct add moved people: the route refreshes the other features that show them.
   onPeopleChanged?: () => void
+  // URL search params composition (data-layer rule 5)
+  activeTab?: ReviewSubTab
+  onActiveTabChange?: (tab: ReviewSubTab) => void
+  selectedWorkflowId?: string
+  onWorkflowChange?: (workflowId: string) => void
+  selectedStageId?: string
+  onStageChange?: (stageId: string) => void
+  search?: string
+  onSearchChange?: (search: string) => void
+  queuePage?: number
+  onQueuePageChange?: (page: number) => void
+  historyPage?: number
+  onHistoryPageChange?: (page: number) => void
 }
 
 export function ReviewPanel({
@@ -65,6 +76,18 @@ export function ReviewPanel({
   teams = [],
   onRetryWorkflows,
   onPeopleChanged,
+  activeTab: controlledActiveTab,
+  onActiveTabChange,
+  selectedWorkflowId: controlledWorkflowId,
+  onWorkflowChange,
+  selectedStageId: controlledStageId,
+  onStageChange,
+  search: controlledSearch,
+  onSearchChange,
+  queuePage: controlledQueuePage,
+  onQueuePageChange,
+  historyPage: controlledHistoryPage,
+  onHistoryPageChange,
 }: ReviewPanelProps) {
   const canReview = useCan('events.review')
   const canAddDirectly = useCan('events.create') && !eventArchived
@@ -72,10 +95,22 @@ export function ReviewPanel({
   // The decision history is readable with either permission (the API's review list).
   const canReadHistory = canReview || canReadAnswers
 
-  const [activeTab, setActiveTab] = useState<ReviewSubTab>('queue')
-  const [selectedWorkflowId, setSelectedWorkflowId] = useState<string>(
-    () => workflows[0]?.id ?? '',
+  const [internalActiveTab, setInternalActiveTab] =
+    useState<ReviewSubTab>('queue')
+  const activeTab = controlledActiveTab ?? internalActiveTab
+  const setActiveTab = (tab: ReviewSubTab) => {
+    onActiveTabChange?.(tab)
+    setInternalActiveTab(tab)
+  }
+
+  const [internalWorkflowId, setInternalWorkflowId] = useState<string>(
+    () => controlledWorkflowId ?? workflows[0]?.id ?? '',
   )
+  const selectedWorkflowId = controlledWorkflowId ?? internalWorkflowId
+  const setSelectedWorkflowId = (id: string) => {
+    onWorkflowChange?.(id)
+    setInternalWorkflowId(id)
+  }
 
   const currentWorkflow = useMemo(
     () => workflows.find((w) => w.id === selectedWorkflowId) ?? workflows[0],
@@ -87,9 +122,14 @@ export function ReviewPanel({
     return (stages.find((s) => s.kind === 'review') ?? stages[0])?.id ?? ''
   }, [currentWorkflow])
 
-  const [selectedStageId, setSelectedStageId] = useState<string>(
-    () => defaultStageForCurrentWorkflow,
+  const [internalStageId, setInternalStageId] = useState<string>(
+    () => controlledStageId ?? defaultStageForCurrentWorkflow,
   )
+  const selectedStageId = controlledStageId ?? internalStageId
+  const setSelectedStageId = (id: string) => {
+    onStageChange?.(id)
+    setInternalStageId(id)
+  }
 
   const effectiveStageId = useMemo(() => {
     const stages = currentWorkflow?.stages ?? []
@@ -99,18 +139,26 @@ export function ReviewPanel({
     return defaultStageForCurrentWorkflow
   }, [currentWorkflow, selectedStageId, defaultStageForCurrentWorkflow])
 
-  const [search, setSearch] = useState('')
+  const [internalSearch, setInternalSearch] = useState('')
+  const search = controlledSearch ?? internalSearch
+  const setSearch = (s: string) => {
+    onSearchChange?.(s)
+    setInternalSearch(s)
+  }
 
-  const [queueFilters, setQueueFilters] = useState<ReviewQueueFilters>({
-    page: 1,
-    pageSize: 20,
-    search: '',
-  })
+  const [internalQueuePage, setInternalQueuePage] = useState(1)
+  const queuePage = controlledQueuePage ?? internalQueuePage
+  const setQueuePage = (page: number) => {
+    onQueuePageChange?.(page)
+    setInternalQueuePage(page)
+  }
 
-  const [historyFilters, setHistoryFilters] = useState<ReviewHistoryFilters>({
-    page: 1,
-    pageSize: 20,
-  })
+  const [internalHistoryPage, setInternalHistoryPage] = useState(1)
+  const historyPage = controlledHistoryPage ?? internalHistoryPage
+  const setHistoryPage = (page: number) => {
+    onHistoryPageChange?.(page)
+    setInternalHistoryPage(page)
+  }
 
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [decidingPerson, setDecidingPerson] = useState<ReviewQueueItem | null>(
@@ -128,12 +176,13 @@ export function ReviewPanel({
   // Synchronize queue filters with current selections
   const effectiveQueueFilters = useMemo(
     () => ({
-      ...queueFilters,
+      page: queuePage,
+      pageSize: 20,
       workflowId: currentWorkflow?.id,
       stageId: effectiveStageId || undefined,
       search: search.trim() || undefined,
     }),
-    [queueFilters, currentWorkflow?.id, effectiveStageId, search],
+    [queuePage, currentWorkflow?.id, effectiveStageId, search],
   )
 
   const queueQuery = useReviewQueue(eventId, effectiveQueueFilters)
@@ -215,7 +264,7 @@ export function ReviewPanel({
                   )?.id ?? ''
                 setSelectedStageId(nextDefaultStage)
                 setSelectedIds([])
-                setQueueFilters((prev) => ({ ...prev, page: 1 }))
+                setQueuePage(1)
               }}
             >
               <McSelectTrigger
@@ -252,7 +301,7 @@ export function ReviewPanel({
                 onValueChange={(id) => {
                   setSelectedStageId(id ?? '')
                   setSelectedIds([])
-                  setQueueFilters((prev) => ({ ...prev, page: 1 }))
+                  setQueuePage(1)
                 }}
               >
                 <McSelectTrigger
@@ -282,7 +331,7 @@ export function ReviewPanel({
                 value={search}
                 onChange={(e) => {
                   setSearch(e.target.value)
-                  setQueueFilters((prev) => ({ ...prev, page: 1 }))
+                  setQueuePage(1)
                 }}
                 addonStart={<Search className="size-4 text-muted-foreground" />}
                 addonEnd={
@@ -296,7 +345,7 @@ export function ReviewPanel({
                       aria-label="Clear the search"
                       onClick={() => {
                         setSearch('')
-                        setQueueFilters((prev) => ({ ...prev, page: 1 }))
+                        setQueuePage(1)
                       }}
                       className="min-h-11 min-w-11"
                     />
@@ -410,13 +459,11 @@ export function ReviewPanel({
                 />
 
                 <Pager
-                  page={queueFilters.page}
-                  pageSize={queueFilters.pageSize}
+                  page={queuePage}
+                  pageSize={20}
                   total={queueTotal}
                   unit={{ one: 'person', other: 'people' }}
-                  onPageChange={(page) =>
-                    setQueueFilters((prev) => ({ ...prev, page }))
-                  }
+                  onPageChange={setQueuePage}
                   label="Review queue pagination"
                 />
               </>
@@ -429,8 +476,8 @@ export function ReviewPanel({
           <McTabsPanel value="history" className="pt-4">
             <ReviewHistoryList
               eventId={eventId}
-              filters={historyFilters}
-              onFiltersChange={setHistoryFilters}
+              filters={{ page: historyPage, pageSize: 20 }}
+              onFiltersChange={(filters) => setHistoryPage(filters.page)}
             />
           </McTabsPanel>
         )}

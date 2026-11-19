@@ -80,6 +80,12 @@ const eventSearchSchema = z.object({
     .enum(TEMPLATE_KINDS)
     .default(defaultSearch.template)
     .catch(defaultSearch.template),
+  reviewTab: z.enum(['queue', 'history']).optional().catch(undefined),
+  reviewWorkflowId: z.string().optional().catch(undefined),
+  reviewStageId: z.string().optional().catch(undefined),
+  reviewSearch: z.string().trim().max(120).optional().catch(undefined),
+  reviewPage: z.number().int().min(1).optional().catch(undefined),
+  reviewHistoryPage: z.number().int().min(1).optional().catch(undefined),
 })
 
 export const Route = createFileRoute('/dashboard/events/$eventId')({
@@ -204,6 +210,9 @@ function ReviewsTab({ event }: { event: HrEvent }) {
   const queryClient = useQueryClient()
   const workflows = useWorkflows(event.id)
   const teams = useTeams(event.id)
+  const search = Route.useSearch()
+  const navigate = Route.useNavigate()
+
   return (
     <ReviewPanel
       eventId={event.id}
@@ -211,6 +220,76 @@ function ReviewsTab({ event }: { event: HrEvent }) {
       workflows={workflows.data}
       workflowsLoading={workflows.isPending}
       workflowsFailed={workflows.isError}
+      activeTab={search.reviewTab}
+      onActiveTabChange={(tab) =>
+        void navigate({
+          search: (prev) => ({
+            ...prev,
+            reviewTab: tab === 'queue' ? undefined : tab,
+          }),
+          replace: true,
+          resetScroll: false,
+        })
+      }
+      selectedWorkflowId={search.reviewWorkflowId}
+      onWorkflowChange={(workflowId) =>
+        void navigate({
+          search: (prev) => ({
+            ...prev,
+            reviewWorkflowId: workflowId || undefined,
+            reviewStageId: undefined,
+            reviewPage: undefined,
+          }),
+          replace: true,
+          resetScroll: false,
+        })
+      }
+      selectedStageId={search.reviewStageId}
+      onStageChange={(stageId) =>
+        void navigate({
+          search: (prev) => ({
+            ...prev,
+            reviewStageId: stageId || undefined,
+            reviewPage: undefined,
+          }),
+          replace: true,
+          resetScroll: false,
+        })
+      }
+      search={search.reviewSearch}
+      onSearchChange={(s) =>
+        void navigate({
+          search: (prev) => ({
+            ...prev,
+            reviewSearch: s || undefined,
+            reviewPage: undefined,
+          }),
+          replace: true,
+          resetScroll: false,
+        })
+      }
+      queuePage={search.reviewPage}
+      onQueuePageChange={(page) =>
+        void navigate({
+          search: (prev) => ({
+            ...prev,
+            reviewPage: page === 1 ? undefined : page,
+          }),
+          replace: true,
+          resetScroll: false,
+        })
+      }
+      historyPage={search.reviewHistoryPage}
+      onHistoryPageChange={(page) =>
+        void navigate({
+          search: (prev) => ({
+            ...prev,
+            reviewHistoryPage: page === 1 ? undefined : page,
+          }),
+          replace: true,
+          resetScroll: false,
+        })
+      }
       onPeopleChanged={() => {
         void queryClient.invalidateQueries({ queryKey: peopleKeys.all })
         void queryClient.invalidateQueries({
@@ -335,9 +414,18 @@ function EventRoute() {
       eventId={eventId}
       tab={tab}
       onTabChange={(next) =>
-        // Only the template kind carries over; the People tab's list state is dropped.
+        // Template kind carries over; People tab's list state is dropped. Review params are preserved when staying on or returning to reviews.
         void navigate({
-          search: (prev) => ({ tab: next, template: prev.template }),
+          search: (prev) => ({
+            tab: next,
+            template: prev.template,
+            reviewTab: prev.reviewTab,
+            reviewWorkflowId: prev.reviewWorkflowId,
+            reviewStageId: prev.reviewStageId,
+            reviewSearch: prev.reviewSearch,
+            reviewPage: prev.reviewPage,
+            reviewHistoryPage: prev.reviewHistoryPage,
+          }),
         })
       }
       panels={panels}
