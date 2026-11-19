@@ -4,6 +4,7 @@ import {
   stripSearchParams,
   useRouter,
 } from '@tanstack/react-router'
+import { useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import {
   EVENT_TABS,
@@ -24,7 +25,7 @@ import {
   TEMPLATE_READ_PERMISSIONS,
   emailTemplateListOptions,
 } from '@/features/email-templates'
-import { PeoplePanel, peopleListOptions } from '@/features/people'
+import { PeoplePanel, peopleKeys, peopleListOptions } from '@/features/people'
 import type { PeopleFilters } from '@/features/people'
 import { personTypeListOptions, usePersonTypes } from '@/features/person-types'
 import {
@@ -39,7 +40,9 @@ import {
   WorkflowsPanel,
   useWorkflows,
   workflowListOptions,
+  workflowsKeys,
 } from '@/features/workflows'
+import { ReviewPanel } from '@/features/review'
 import { ApiError } from '@/shared/types'
 
 const defaultSearch = {
@@ -77,6 +80,12 @@ const eventSearchSchema = z.object({
     .enum(TEMPLATE_KINDS)
     .default(defaultSearch.template)
     .catch(defaultSearch.template),
+  reviewTab: z.enum(['queue', 'history']).optional().catch(undefined),
+  reviewWorkflowId: z.string().optional().catch(undefined),
+  reviewStageId: z.string().optional().catch(undefined),
+  reviewSearch: z.string().trim().max(120).optional().catch(undefined),
+  reviewPage: z.number().int().min(1).optional().catch(undefined),
+  reviewHistoryPage: z.number().int().min(1).optional().catch(undefined),
 })
 
 export const Route = createFileRoute('/dashboard/events/$eventId')({
@@ -98,7 +107,11 @@ export const Route = createFileRoute('/dashboard/events/$eventId')({
     if (deps.tab === 'forms') {
       void context.queryClient.prefetchQuery(formListOptions(params.eventId))
     }
-    if (deps.tab === 'forms' || deps.tab === 'workflows') {
+    if (
+      deps.tab === 'forms' ||
+      deps.tab === 'workflows' ||
+      deps.tab === 'reviews'
+    ) {
       void context.queryClient.prefetchQuery(
         workflowListOptions(params.eventId),
       )
@@ -172,6 +185,9 @@ const panels: EventTabPanels = {
       <TeamsSummary eventId={event.id} onOpen={openTab} />
     ),
   },
+  reviews: {
+    render: (event) => <ReviewsTab event={event} />,
+  },
   forms: {
     render: (event) => <FormsTab event={event} />,
   },
@@ -186,6 +202,107 @@ const panels: EventTabPanels = {
   discord: {
     render: (event) => <DiscordPanel eventId={event.id} />,
   },
+}
+
+// The workflows and teams are passed to the review tab, and a decision refreshes the people and
+// stage views it moved someone out of: the route composes the features.
+function ReviewsTab({ event }: { event: HrEvent }) {
+  const queryClient = useQueryClient()
+  const workflows = useWorkflows(event.id)
+  const teams = useTeams(event.id)
+  const search = Route.useSearch()
+  const navigate = Route.useNavigate()
+
+  return (
+    <ReviewPanel
+      eventId={event.id}
+      eventArchived={event.archived}
+      workflows={workflows.data}
+      workflowsLoading={workflows.isPending}
+      workflowsFailed={workflows.isError}
+      activeTab={search.reviewTab}
+      onActiveTabChange={(tab) =>
+        void navigate({
+          search: (prev) => ({
+            ...prev,
+            reviewTab: tab === 'queue' ? undefined : tab,
+          }),
+          replace: true,
+          resetScroll: false,
+        })
+      }
+      selectedWorkflowId={search.reviewWorkflowId}
+      onWorkflowChange={(workflowId) =>
+        void navigate({
+          search: (prev) => ({
+            ...prev,
+            reviewWorkflowId: workflowId || undefined,
+            reviewStageId: undefined,
+            reviewPage: undefined,
+          }),
+          replace: true,
+          resetScroll: false,
+        })
+      }
+      selectedStageId={search.reviewStageId}
+      onStageChange={(stageId) =>
+        void navigate({
+          search: (prev) => ({
+            ...prev,
+            reviewStageId: stageId || undefined,
+            reviewPage: undefined,
+          }),
+          replace: true,
+          resetScroll: false,
+        })
+      }
+      search={search.reviewSearch}
+      onSearchChange={(s) =>
+        void navigate({
+          search: (prev) => ({
+            ...prev,
+            reviewSearch: s || undefined,
+            reviewPage: undefined,
+          }),
+          replace: true,
+          resetScroll: false,
+        })
+      }
+      queuePage={search.reviewPage}
+      onQueuePageChange={(page) =>
+        void navigate({
+          search: (prev) => ({
+            ...prev,
+            reviewPage: page === 1 ? undefined : page,
+          }),
+          replace: true,
+          resetScroll: false,
+        })
+      }
+      historyPage={search.reviewHistoryPage}
+      onHistoryPageChange={(page) =>
+        void navigate({
+          search: (prev) => ({
+            ...prev,
+            reviewHistoryPage: page === 1 ? undefined : page,
+          }),
+          replace: true,
+          resetScroll: false,
+        })
+      }
+      onPeopleChanged={() => {
+        void queryClient.invalidateQueries({ queryKey: peopleKeys.all })
+        void queryClient.invalidateQueries({
+          queryKey: workflowsKeys.occupancies(),
+        })
+        void queryClient.invalidateQueries({
+          queryKey: workflowsKeys.histories(),
+        })
+      }}
+      teams={teams.data}
+      onRetryWorkflows={() => void workflows.refetch()}
+    />
+  )
 }
 
 // The workflows name person types: the route composes both features.
@@ -297,9 +414,18 @@ function EventRoute() {
       eventId={eventId}
       tab={tab}
       onTabChange={(next) =>
-        // Only the template kind carries over; the People tab's list state is dropped.
+        // Template kind carries over; People tab's list state is dropped. Review params are preserved when staying on or returning to reviews.
         void navigate({
-          search: (prev) => ({ tab: next, template: prev.template }),
+          search: (prev) => ({
+            tab: next,
+            template: prev.template,
+            reviewTab: prev.reviewTab,
+            reviewWorkflowId: prev.reviewWorkflowId,
+            reviewStageId: prev.reviewStageId,
+            reviewSearch: prev.reviewSearch,
+            reviewPage: prev.reviewPage,
+            reviewHistoryPage: prev.reviewHistoryPage,
+          }),
         })
       }
       panels={panels}
