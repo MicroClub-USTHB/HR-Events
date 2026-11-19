@@ -17,10 +17,10 @@ issue asks for: real MCID sign-in, real accounts, phones, the web app, logs and 
 | --- | --- | --- | --- |
 | 1 | Sign-in; a member with no event role is refused | 401 without a session, 403 with no permission, 403 for a check-in-only member on every other protected endpoint tested | Real Login with Micro Club (the suite forges the session cookie) |
 | 2 | Event, phase, teams, staff, workflows | Phase, event, participant team, event staff record, participant and staff workflows | |
-| 3 | Registration form and staff application form, opened, public submissions | Registration form built, synced, opened, submitted publicly (202) | **Staff application form** |
+| 3 | Registration form and staff application form, opened, public submissions | Registration and staff application forms built, synced, opened, submitted publicly (202) | |
 | 4 | Submissions pulled with the right people, event persons and intake stages | Pull creates the person and event person at the intake stage; a second pull adds nothing | Real MCID |
-| 5 | Decisions (accepted, waitlisted, rejected with reasons); a direct guest | Accepted with reason; guest added directly | **Waitlisted and rejected decisions** |
-| 6 | Acceptance, waitlist and rejection emails; every accepted person gets a QR | Acceptance send (202), worker run, one QR each for the accepted participant and the guest; second send queues 0 | **Waitlist and rejection emails**, a real provider (#2) |
+| 5 | Decisions (accepted, waitlisted, rejected with reasons); a direct guest | Accepted, waitlisted and rejected with reasons; guest added directly | |
+| 6 | Acceptance, waitlist and rejection emails; every accepted person gets a QR | Acceptance, waitlist and rejection sends (202), worker run, one QR each for accepted participant and guest, 0 QR for waitlisted/rejected; second send queues 0 | A real provider (#2) |
 | 7 | Phone check-in; repeat flagged; invalid rejected | Scan checks in; repeat returns `already_checked_in`; unknown token 404 | Real phones |
 | 8 | Feedback form linked to event persons | Feedback form opened, submitted, pulled and linked to the attendee's event person | |
 | 9 | MCID outage | Registration accepted (202) and pulled after recovery; review 503; check-in with a cached grant 200 | Real MCID switched off |
@@ -49,8 +49,8 @@ The rest of the endpoints guide and the role matrix (executive, HR, reviewer, vo
 
 ## 3. Idempotency (pull, send, scan twice)
 
-After the run there is one person per email, three event persons for the event, two registration submissions, one
-acceptance email and one arrival for the attendee (section 13 of the suite).
+After the run there is one person per email (6 persons), six event persons for the event, four registration submissions,
+one staff submission, three emails (accepted, waitlisted, rejected) and one arrival for the attendee (section 13 of the suite).
 
 ## 4. Known limits and open decisions
 
