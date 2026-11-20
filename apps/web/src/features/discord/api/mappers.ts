@@ -132,6 +132,14 @@ const DISCORD_ERRORS: Partial<Record<number, DiscordErrorText>> = {
     message: 'A layout template with this name already exists.',
     field: 'name',
   },
+  [EnumDiscordStatusCodeError.mcidForbidden]: {
+    message:
+      'Micro Club ID does not let the platform manage this Discord server. Check the linked server id, and that the server is connected to the platform in Micro Club ID.',
+  },
+  [EnumDiscordStatusCodeError.scheduledEventInvalidDates]: {
+    message:
+      'Discord only schedules events that have not started yet and end after they start. Change the event dates, then try again.',
+  },
   [EnumDiscordStatusCodeError.mcidEndpointUnavailable]: {
     message:
       'Micro Club ID cannot do this on Discord yet. Linking works; setting up channels, roles and scheduled events will work once it is supported.',

@@ -61,6 +61,15 @@ describe('McidHttpService', () => {
         );
     });
 
+    it('answers 502, never 401, when MCID refuses the project (the staff session is fine)', async () => {
+        server.setOverride(403, { error: 'Forbidden' });
+
+        const schema = z.object({ ok: z.boolean() });
+        await expect(service.get('/api/test', schema)).rejects.toMatchObject({
+            httpStatus: 502,
+        });
+    });
+
     it('throws McidUnauthorizedException when server answers 403', async () => {
         server.setOverride(403, { error: 'Forbidden' });
 

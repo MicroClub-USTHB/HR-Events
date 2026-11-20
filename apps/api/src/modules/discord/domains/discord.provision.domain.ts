@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { McidResponseException } from '@common/mcid/exceptions/mcid.response.exception';
+import { McidUnauthorizedException } from '@common/mcid/exceptions/mcid.unauthorized.exception';
 import { McidDiscordService } from '@common/mcid/services/mcid.discord.service';
 import {
     DiscordMcidMissingStatuses,
@@ -9,8 +10,10 @@ import {
 } from '@modules/discord/constants/discord.constant';
 import { DiscordAlreadyProvisionedException } from '@modules/discord/exceptions/discord.already-provisioned.exception';
 import { DiscordLayoutNotFoundException } from '@modules/discord/exceptions/discord.layout.not-found.exception';
+import { DiscordMcidForbiddenException } from '@modules/discord/exceptions/discord.mcid-forbidden.exception';
 import { DiscordMcidUnavailableException } from '@modules/discord/exceptions/discord.mcid-unavailable.exception';
 import { DiscordNotLinkedException } from '@modules/discord/exceptions/discord.not-linked.exception';
+import { DiscordScheduledEventInvalidDatesException } from '@modules/discord/exceptions/discord.scheduled-event.invalid-dates.exception';
 import type {
     IDiscord,
     IDiscordPatch,
@@ -43,6 +46,10 @@ export class DiscordProvisionDomain {
                 DiscordMcidMissingStatuses.includes(error.responseStatus);
             if (isMissing) {
                 throw new DiscordMcidUnavailableException();
+            }
+            // MCID answers 403 for a server the project may not manage (or a missing scope).
+            if (error instanceof McidUnauthorizedException) {
+                throw new DiscordMcidForbiddenException();
             }
 
             throw error;
@@ -289,6 +296,13 @@ export class DiscordProvisionDomain {
         const linked = await this.findLinkOrThrow(eventId);
         if (linked.scheduledEventId) {
             return linked;
+        }
+        // Discord refuses a start in the past and an end not after the start.
+        if (
+            event.startsAt.getTime() <= Date.now() ||
+            event.endsAt.getTime() <= event.startsAt.getTime()
+        ) {
+            throw new DiscordScheduledEventInvalidDatesException();
         }
         const idempotencyKey = this.discordUtil.buildIdempotencyKey(
             linked,

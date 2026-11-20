@@ -147,6 +147,21 @@ describe('toDiscordError', () => {
     ).toBe('This layout template no longer exists.')
   })
 
+  it('words the scheduled-event refusals instead of the generic failure', () => {
+    expect(
+      toDiscordError(
+        apiError(502, { statusCode: EnumDiscordStatusCodeError.mcidForbidden }),
+      ).message,
+    ).toMatch(/does not let the platform manage this Discord server/)
+    expect(
+      toDiscordError(
+        apiError(400, {
+          statusCode: EnumDiscordStatusCodeError.scheduledEventInvalidDates,
+        }),
+      ).message,
+    ).toMatch(/only schedules events that have not started yet/)
+  })
+
   it('puts a taken template name under the name field', () => {
     expect(
       toDiscordError(
