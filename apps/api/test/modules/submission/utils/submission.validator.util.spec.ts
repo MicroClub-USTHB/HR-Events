@@ -264,4 +264,42 @@ describe('SubmissionValidatorUtil', () => {
             },
         ]);
     });
+
+    describe('team field', () => {
+        const teamField: IFormField = {
+            id: 'team-field',
+            formId: 'f1',
+            key: 'team',
+            type: EnumFormFieldType.team,
+            label: 'Team',
+            helpText: null,
+            required: true,
+            options: null,
+            position: 1,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+        };
+
+        it('accepts a team name', () => {
+            expect(validator.validate([teamField], { team: 'Alpha' })).toEqual(
+                [],
+            );
+        });
+
+        it('requires a team when the field is required', () => {
+            expect(validator.validate([teamField], { team: '' })).toEqual([
+                { field: 'team', message: 'Team is required' },
+            ]);
+        });
+
+        it('rejects a name longer than a team name can be', () => {
+            const errors = validator.validate([teamField], {
+                team: 'a'.repeat(121),
+            });
+
+            expect(errors).toEqual([
+                { field: 'team', message: 'Must be at most 120 characters' },
+            ]);
+        });
+    });
 });

@@ -136,6 +136,7 @@ describe('SubmissionDomain', () => {
         findEventPersonIdsByFilter: vi.fn().mockResolvedValue([]),
         findDetailsByIds: vi.fn().mockResolvedValue(new Map()),
         getOneDetailById: vi.fn(),
+        assignTeam: vi.fn(),
     };
 
     const workflowDomain = {
@@ -148,6 +149,7 @@ describe('SubmissionDomain', () => {
     const teamDomain = {
         findByIds: vi.fn().mockResolvedValue(new Map()),
         getOneById: vi.fn(),
+        findOrCreateByName: vi.fn(),
     };
 
     const validatorUtil = new SubmissionValidatorUtil();
@@ -883,6 +885,116 @@ describe('SubmissionDomain', () => {
                 'cursor-page-2',
                 null,
             );
+        });
+
+        describe('team field', () => {
+            const teamForm: IFormWithFields = {
+                ...openForm,
+                fields: [
+                    ...openForm.fields,
+                    {
+                        ...openForm.fields[0],
+                        id: 'field-team',
+                        key: 'team',
+                        type: EnumFormFieldType.team,
+                        label: 'Team',
+                        required: false,
+                        position: 2,
+                    },
+                ],
+            };
+
+            const pullOne = async (team: unknown) => {
+                formDomain.getOneById.mockResolvedValue(teamForm);
+                submissionRepository.findCursorByFormId.mockResolvedValue(null);
+                mcidWebhookService.listSubmissions.mockResolvedValueOnce({
+                    submissions: [
+                        {
+                            id: 'mcid-sub-team',
+                            receivedAt: '2026-11-20T10:00:00Z',
+                            payload: {
+                                name: 'Bob',
+                                email: 'bob@example.com',
+                                team,
+                                [FormClientRefFieldKey]: 'client-team-1',
+                            },
+                        },
+                    ],
+                    nextCursor: null,
+                });
+                submissionRepository.findOneByMcidSubmissionIdInTx.mockResolvedValue(
+                    null,
+                );
+                submissionRepository.findOneByClientRefInTx.mockResolvedValue(
+                    null,
+                );
+                personDomain.matchOrCreatePerson.mockResolvedValue({
+                    id: 'person-bob',
+                });
+                personDomain.findEventPersonByEventAndPerson.mockResolvedValue(
+                    null,
+                );
+                workflowDomain.getIntakeStage.mockResolvedValue({
+                    id: 'stage-intake',
+                });
+                workflowDomain.getOneById.mockResolvedValue({
+                    id: 'workflow-1',
+                    personTypeId: 'type-participant',
+                });
+                personDomain.createEventPerson.mockResolvedValue({
+                    id: 'ep-bob',
+                });
+                submissionRepository.createInTx.mockResolvedValue({
+                    id: 'sub-team-1',
+                });
+                return domain.pullSubmissions('form-1');
+            };
+
+            it('puts the participant in the team they chose or named', async () => {
+                teamDomain.findOrCreateByName.mockResolvedValue({
+                    id: 'team-robo',
+                });
+
+                const result = await pullOne(' Robo ');
+
+                expect(result.newSubmissions).toBe(1);
+                expect(teamDomain.findOrCreateByName).toHaveBeenCalledWith(
+                    'event-1',
+                    'Robo',
+                );
+                expect(personDomain.assignTeam).toHaveBeenCalledWith('ep-bob', {
+                    teamId: 'team-robo',
+                });
+            });
+
+            it('leaves the team empty when the answer is blank', async () => {
+                await pullOne('');
+
+                expect(teamDomain.findOrCreateByName).not.toHaveBeenCalled();
+                expect(personDomain.assignTeam).not.toHaveBeenCalled();
+            });
+
+            it('still takes the registration when the team cannot be joined', async () => {
+                teamDomain.findOrCreateByName.mockResolvedValue({
+                    id: 'team-robo',
+                });
+                personDomain.assignTeam.mockRejectedValue(
+                    new Error('not a participant'),
+                );
+
+                const result = await pullOne('Robo');
+
+                expect(result.newSubmissions).toBe(1);
+                expect(result.unlinked).toBe(0);
+            });
+
+            it('leaves an archived team to HR', async () => {
+                teamDomain.findOrCreateByName.mockResolvedValue(null);
+
+                await pullOne('Old');
+
+                expect(personDomain.assignTeam).not.toHaveBeenCalled();
+            });
         });
 
         it('keeps the stored cursor when the last page has no next cursor', async () => {

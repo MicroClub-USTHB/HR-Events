@@ -9,7 +9,7 @@ import {
   stubBrowserGlobals,
 } from '../../../mocks/browser-globals'
 import { apiUrl, corsHeaders } from '../../../mocks/handlers'
-import { publicFormDto } from '../../../mocks/public-form'
+import { publicFormDto, publicFormFieldDtos } from '../../../mocks/public-form'
 import { renderWithRouter } from '../../../mocks/render-with-router'
 import { server } from '../../../mocks/server'
 
@@ -119,6 +119,93 @@ describe('PublicFormPage', () => {
         bio: '',
         level: '',
       },
+    })
+  })
+
+  describe('team field', () => {
+    const withTeam = (options: string[]): PublicFormDto => ({
+      ...publicFormDto,
+      fields: [
+        ...publicFormFieldDtos,
+        {
+          id: '9c1e2f3a-0000-4000-8000-000000000009',
+          key: 'team',
+          type: 'team',
+          label: 'Team',
+          helpText: null,
+          required: true,
+          options,
+          position: 9,
+        },
+      ],
+    })
+
+    function captureSubmit() {
+      const sent: { answers?: Record<string, unknown> } = {}
+      server.use(
+        http.post(submitPath, async ({ request }) => {
+          Object.assign(sent, await request.json())
+          return HttpResponse.json(
+            { data: { received: true } },
+            { status: 202, headers: corsHeaders },
+          )
+        }),
+      )
+      return sent
+    }
+
+    it("joins one of the event's teams", async () => {
+      serveForm(withTeam(['Robo', 'Bits']))
+      const sent = captureSubmit()
+      const user = userEvent.setup()
+      await renderPage()
+
+      await fillRequiredAnswers(user)
+      await user.click(screen.getByRole('combobox', { name: /^Team/ }))
+      await user.click(await screen.findByRole('option', { name: 'Bits' }))
+      await user.click(screen.getByRole('button', { name: 'Send my answers' }))
+
+      expect(
+        await screen.findByRole('heading', {
+          name: 'Your answers were received',
+        }),
+      ).toBeVisible()
+      expect(sent.answers?.team).toBe('Bits')
+    })
+
+    it('names a new team', async () => {
+      serveForm(withTeam(['Robo']))
+      const sent = captureSubmit()
+      const user = userEvent.setup()
+      await renderPage()
+
+      await fillRequiredAnswers(user)
+      await user.click(screen.getByRole('combobox', { name: /^Team/ }))
+      await user.click(
+        await screen.findByRole('option', { name: 'Create a new team' }),
+      )
+      await user.type(screen.getByLabelText(/New team name/), 'Night Owls')
+      await user.click(screen.getByRole('button', { name: 'Send my answers' }))
+
+      await screen.findByRole('heading', { name: 'Your answers were received' })
+      expect(sent.answers?.team).toBe('Night Owls')
+    })
+
+    it('asks for a team name when the event has no team yet', async () => {
+      serveForm(withTeam([]))
+      const user = userEvent.setup()
+      await renderPage()
+
+      expect(await screen.findByLabelText(/New team name/)).toBeVisible()
+      expect(
+        screen.queryByRole('combobox', { name: /^Team/ }),
+      ).not.toBeInTheDocument()
+
+      await fillRequiredAnswers(user)
+      await user.click(screen.getByRole('button', { name: 'Send my answers' }))
+      expect(await screen.findAllByText('Team is required.')).not.toHaveLength(
+        0,
+      )
     })
   })
 

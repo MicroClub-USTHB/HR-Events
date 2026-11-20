@@ -164,4 +164,30 @@ describe('FormMcidSchemaUtil', () => {
 
         expect(schema.fields[1]).toMatchObject({ description: 'A few words' });
     });
+
+    it('sends a team field to MCID as the team name, as text', () => {
+        const schema = schemaUtil.buildMcidSchema([
+            {
+                id: '9',
+                formId: 'f1',
+                key: 'team',
+                type: EnumFormFieldType.team,
+                label: 'Team',
+                helpText: null,
+                required: true,
+                options: null,
+                position: 1,
+                createdAt: new Date(),
+                updatedAt: new Date(),
+            },
+        ]);
+
+        expect(schema.fields[1]).toEqual({
+            key: 'team',
+            type: 'string',
+            label: 'Team',
+            required: true,
+            maxLength: 120,
+        });
+    });
 });

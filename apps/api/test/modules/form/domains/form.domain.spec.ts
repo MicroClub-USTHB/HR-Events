@@ -33,6 +33,7 @@ import type { IForm } from '@modules/form/interfaces/form.interface';
 import type { FormFieldRepository } from '@modules/form/repositories/form.field.repository';
 import type { FormRepository } from '@modules/form/repositories/form.repository';
 import { FormMcidSchemaUtil } from '@modules/form/utils/form.mcid-schema.util';
+import type { TeamDomain } from '@modules/team/domains/team.domain';
 import type { WorkflowDomain } from '@modules/workflow/domains/workflow.domain';
 
 describe('FormDomain', () => {
@@ -95,6 +96,10 @@ describe('FormDomain', () => {
         getOneById: vi.fn(),
         getIntakeStage: vi.fn(),
         isDiscordIdRequired: vi.fn(),
+        isParticipantWorkflow: vi.fn(),
+    };
+    const teamDomain = {
+        getJoinableNames: vi.fn(),
     };
 
     const secretService = {
@@ -118,6 +123,7 @@ describe('FormDomain', () => {
         formFieldRepository as unknown as FormFieldRepository,
         eventDomain as unknown as EventDomain,
         workflowDomain as unknown as WorkflowDomain,
+        teamDomain as unknown as TeamDomain,
         secretService as unknown as SecretService,
         mcidWebhookService as unknown as McidWebhookService,
         databaseService as unknown as DatabaseService,
@@ -163,6 +169,8 @@ describe('FormDomain', () => {
             id: 'intake_stage_id',
         });
         workflowDomain.isDiscordIdRequired.mockResolvedValue(false);
+        workflowDomain.isParticipantWorkflow.mockResolvedValue(true);
+        teamDomain.getJoinableNames.mockResolvedValue([]);
 
         secretService.encrypt.mockReturnValue('iv:tag:cipher');
         secretService.decrypt.mockReturnValue('decrypted_secret');
@@ -997,6 +1005,113 @@ describe('FormDomain', () => {
 
             const result = await domain.getOpenFormBySlug(mockForm.slug);
             expect(result).toEqual({ ...openForm, fields: [mockDiscordField] });
+        });
+    });
+
+    describe('team field', () => {
+        const teamField: IFormField = {
+            ...mockDiscordField,
+            id: '55555555-5555-5555-5555-555555555555',
+            key: 'team',
+            type: EnumFormFieldType.team,
+            label: 'Team',
+            required: false,
+            position: 2,
+        };
+        const createTeamField = () =>
+            domain.createField({
+                formId: mockForm.id,
+                key: 'team',
+                type: EnumFormFieldType.team,
+                label: 'Team',
+                required: false,
+            });
+
+        it('is added to a registration form for participants', async () => {
+            const created = await createTeamField();
+
+            expect(created.type).toBe(EnumFormFieldType.team);
+            expect(created.options).toBeNull();
+        });
+
+        it('is refused when the workflow is not for participants', async () => {
+            workflowDomain.isParticipantWorkflow.mockResolvedValueOnce(false);
+
+            await expect(createTeamField()).rejects.toThrow(
+                FormInvalidFieldSetException,
+            );
+        });
+
+        it('is refused on a form that is not for registration', async () => {
+            formRepository.findOneById.mockResolvedValueOnce({
+                ...mockForm,
+                purpose: EnumFormPurpose.other,
+            });
+
+            await expect(createTeamField()).rejects.toThrow(
+                FormInvalidFieldSetException,
+            );
+        });
+
+        it('is refused when the form already has one', async () => {
+            formFieldRepository.findAllByFormId.mockResolvedValueOnce([
+                mockDiscordField,
+                teamField,
+            ]);
+
+            await expect(createTeamField()).rejects.toThrow(
+                FormInvalidFieldSetException,
+            );
+        });
+
+        it('takes no options', async () => {
+            await expect(
+                domain.createField({
+                    formId: mockForm.id,
+                    key: 'team',
+                    type: EnumFormFieldType.team,
+                    label: 'Team',
+                    required: false,
+                    options: ['Alpha', 'Beta'],
+                }),
+            ).rejects.toThrow(FormInvalidFieldSetException);
+        });
+
+        it('stops the form opening once its workflow is no longer for participants', async () => {
+            formFieldRepository.findAllByFormId.mockResolvedValueOnce([
+                mockDiscordField,
+                teamField,
+            ]);
+            workflowDomain.isParticipantWorkflow.mockResolvedValueOnce(false);
+
+            await expect(domain.open(mockForm.id)).rejects.toThrow(
+                FormNotReadyToOpenException,
+            );
+        });
+
+        it("offers the event's joinable teams on the public form", async () => {
+            formRepository.findOneBySlug.mockResolvedValueOnce({
+                ...mockForm,
+                status: EnumFormStatus.open,
+            });
+            formFieldRepository.findAllByFormId.mockResolvedValueOnce([
+                mockDiscordField,
+                teamField,
+            ]);
+            teamDomain.getJoinableNames.mockResolvedValueOnce([
+                'Alpha',
+                'Beta',
+            ]);
+
+            const definition = await domain.getPublicDefinition(mockForm.slug);
+
+            expect(teamDomain.getJoinableNames).toHaveBeenCalledWith(
+                mockForm.eventId,
+            );
+            expect(definition.fields.map(f => f.options)).toEqual([
+                null,
+                ['Alpha', 'Beta'],
+            ]);
         });
     });
 });

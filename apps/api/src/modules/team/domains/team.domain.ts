@@ -100,6 +100,47 @@ export class TeamDomain {
         return archived;
     }
 
+    /** Names of the event's teams a participant can still join, by name. */
+    async getJoinableNames(eventId: string): Promise<string[]> {
+        const teams = await this.teamRepository.findAllByEventId(eventId);
+        return teams.filter(t => !t.archivedAt).map(t => t.name);
+    }
+
+    /**
+     * The event's team with this name (case and surrounding spaces ignored), created when there is none.
+     * Returns null when the name belongs to an archived team: a participant cannot join or recreate it.
+     */
+    async findOrCreateByName(
+        eventId: string,
+        rawName: string,
+    ): Promise<ITeam | null> {
+        const name = rawName.trim();
+        const wanted = name.toLowerCase();
+        const findMatch = async (): Promise<ITeam | undefined> =>
+            (await this.teamRepository.findAllByEventId(eventId)).find(
+                t => t.name.toLowerCase() === wanted,
+            );
+
+        const existing = await findMatch();
+        if (existing) {
+            return existing.archivedAt ? null : existing;
+        }
+        try {
+            return await this.teamRepository.create({
+                eventId,
+                name,
+                description: '',
+            });
+        } catch (error) {
+            // Another registration created it meanwhile: join that one.
+            if (this.databaseUtil.isUniqueViolation(error)) {
+                const created = await findMatch();
+                return created && !created.archivedAt ? created : null;
+            }
+            throw new AppUnknownException(error);
+        }
+    }
+
     async findByIds(ids: string[]): Promise<Map<string, ITeam>> {
         const teams = await this.teamRepository.findByIds(ids);
         return new Map(teams.map(t => [t.id, t]));

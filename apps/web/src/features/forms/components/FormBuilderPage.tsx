@@ -215,6 +215,11 @@ function FormBuilder({
     },
   } as const
   const current = confirm ? confirmAction[confirm] : undefined
+  const teamAllowed =
+    form.purpose === 'registration' &&
+    workflows?.find((workflow) => workflow.id === form.workflowId)
+      ?.forParticipants === true &&
+    !form.fields.some((field) => field.type === 'team')
 
   return (
     <div className="flex flex-col gap-4">
@@ -337,6 +342,7 @@ function FormBuilder({
             form={form}
             field={selectedField}
             editable={editable}
+            teamAllowed={teamAllowed}
             onDone={(field) => setSelected(field?.id ?? form.fields[0]?.id)}
           />
         ) : (

@@ -6,12 +6,14 @@ import {
   McSelectTrigger,
   McSelectValue,
 } from '@/shared/components/ui/mc-select'
+import { useState } from 'react'
 import { McTextarea } from '@/shared/components/ui/mc-textarea'
 import {
   DISCORD_FIELD_KEY,
   EMAIL_MAX,
   LONG_TEXT_MAX,
   SHORT_TEXT_MAX,
+  TEAM_NAME_MAX,
 } from '../lib/answers'
 import type { FormFieldType, PublicFormAnswer, PublicFormField } from '../types'
 
@@ -222,6 +224,16 @@ export function PublicField({
       )
     }
 
+    case 'team':
+      return (
+        <TeamPicker
+          field={field}
+          value={textValue(value)}
+          error={error}
+          onChange={onChange}
+        />
+      )
+
     case 'file':
       return (
         <fieldset
@@ -263,4 +275,97 @@ export function PublicField({
         />
       )
   }
+}
+
+const NEW_TEAM = '__new_team__'
+
+// Join one of the event's teams, or name a new one. The answer is the team name either way.
+function TeamPicker({
+  field,
+  value,
+  error,
+  onChange,
+}: {
+  field: PublicFormField
+  value: string
+  error?: string
+  onChange: (value: PublicFormAnswer) => void
+}) {
+  const inputId = `field-${field.key}`
+  const legendId = `${inputId}-label`
+  const helpId = `${inputId}-help`
+  const errorId = `${inputId}-error`
+  const teams = field.options
+  // With no team yet there is nothing to join: start with the name box.
+  const [creating, setCreating] = useState(
+    teams.length === 0 || (value !== '' && !teams.includes(value)),
+  )
+  const describedBy = error ? errorId : field.helpText ? helpId : undefined
+
+  return (
+    <fieldset className="flex flex-col gap-1.5">
+      <legend
+        id={legendId}
+        className="paragraph-sm font-medium text-muted-foreground"
+      >
+        <FieldLabel field={field} />
+      </legend>
+      {field.helpText && (
+        <p id={helpId} className="paragraph-sm text-muted-foreground">
+          {field.helpText}
+        </p>
+      )}
+      {teams.length > 0 && (
+        <McSelect
+          items={[
+            ...teams.map((team) => ({ value: team, label: team })),
+            { value: NEW_TEAM, label: 'Create a new team' },
+          ]}
+          value={creating ? NEW_TEAM : value}
+          onValueChange={(next) => {
+            const isNew = next === NEW_TEAM
+            setCreating(isNew)
+            onChange(isNew || !next ? '' : next)
+          }}
+        >
+          <McSelectTrigger
+            id={creating ? undefined : inputId}
+            aria-labelledby={legendId}
+            aria-describedby={creating ? undefined : describedBy}
+            aria-invalid={error && !creating ? true : undefined}
+            className="min-h-11 w-full"
+          >
+            <McSelectValue placeholder="Choose your team" />
+          </McSelectTrigger>
+          <McSelectContent className="w-full max-w-[calc(100vw-2rem)]">
+            {teams.map((team) => (
+              <McSelectItem key={team} value={team}>
+                {team}
+              </McSelectItem>
+            ))}
+            <McSelectItem value={NEW_TEAM}>Create a new team</McSelectItem>
+          </McSelectContent>
+        </McSelect>
+      )}
+      {creating && (
+        <McInput
+          id={inputId}
+          name={field.key}
+          label="New team name"
+          aria-describedby={describedBy}
+          aria-invalid={error ? true : undefined}
+          required={field.required}
+          maxLength={TEAM_NAME_MAX}
+          autoComplete="off"
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+        />
+      )}
+      {error && (
+        <p id={errorId} role="alert" className="paragraph-sm text-destructive">
+          {error}
+        </p>
+      )}
+    </fieldset>
+  )
 }

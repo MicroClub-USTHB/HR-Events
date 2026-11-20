@@ -19,6 +19,7 @@ import {
   formDetailOptions,
   useForm,
 } from '@/features/forms'
+import { personTypeListOptions, usePersonTypes } from '@/features/person-types'
 import {
   ResponsesNoAccess,
   ResponsesPanel,
@@ -90,6 +91,7 @@ export const Route = createFileRoute(
       throw notFound()
     }
     void context.queryClient.prefetchQuery(workflowListOptions(params.eventId))
+    void context.queryClient.prefetchQuery(personTypeListOptions())
     // The responses tab filters by team and by stage, and pages a list: prefetch them only when the member
     // may read answers (the guard has just cached the member).
     const me = context.queryClient.getQueryData(meOptions().queryKey)
@@ -166,6 +168,7 @@ function FormRoute() {
   const navigate = Route.useNavigate()
   // The form's workflow picker lists the event's workflows: the route composes both features.
   const workflows = useWorkflows(eventId)
+  const personTypes = usePersonTypes()
   const event = useEvent(eventId)
   const form = useForm(formId)
   const canReadResponses = useCan('events.responses.read')
@@ -210,7 +213,14 @@ function FormRoute() {
           eventId={eventId}
           formId={formId}
           eventArchived={event.data?.archived === true}
-          workflows={workflows.data}
+          // The builder offers a team field only on participant workflows: the route joins both features.
+          workflows={workflows.data?.map(({ id, name, personTypeId }) => ({
+            id,
+            name,
+            forParticipants:
+              personTypes.data?.find((type) => type.id === personTypeId)
+                ?.name === 'participant',
+          }))}
           queue={<SubmissionStatusCard formId={formId} />}
         />
       </McTabsPanel>

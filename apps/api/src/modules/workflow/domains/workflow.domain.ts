@@ -3,6 +3,7 @@ import { DatabaseService } from '@common/database/services/database.service';
 import type { IDatabaseTransactionClient } from '@common/database/interfaces/database.interface';
 import { EventArchivedException } from '@modules/event/exceptions/event.archived.exception';
 import { EventDomain } from '@modules/event/domains/event.domain';
+import { PersonBuiltinTypeKey } from '@modules/person/constants/person.constant';
 import { PersonDomain } from '@modules/person/domains/person.domain';
 import { PersonTypeDomain } from '@modules/person/domains/person.type.domain';
 import { EnumWorkflowStageKind } from '@modules/workflow/enums/workflow.stage-kind.enum';
@@ -543,6 +544,15 @@ export class WorkflowDomain {
             workflow.personTypeId,
         );
         return personType.isBuiltin;
+    }
+
+    /** Only participants can be in a team (scope type rule 5). */
+    async isParticipantWorkflow(workflowId: string): Promise<boolean> {
+        const workflow = await this.getOneById(workflowId);
+        const personType = await this.personTypeDomain.getOneById(
+            workflow.personTypeId,
+        );
+        return personType.name === PersonBuiltinTypeKey.participant;
     }
 
     async moveToStage(params: IMoveToStageParams): Promise<IStageTransition> {

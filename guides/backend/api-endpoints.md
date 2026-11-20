@@ -109,7 +109,7 @@ Event staff records: a club member on one event's staff with a free-text departm
 | `POST /v1/staff/form/close/:id` | create | close |
 | `POST /v1/staff/form/link-webhook/:id` | create | **interim:** store an MCID webhook id and secret an admin created |
 | `POST /v1/staff/form/sync-webhook/:id` | create | create or update the MCID webhook from the fields (needs MCID contract M2) |
-| `GET /v1/public/form/get/:slug` | public | the public form definition while open (404 unknown, 410 closed) |
+| `GET /v1/public/form/get/:slug` | public | the public form definition while open (404 unknown, 410 closed); a `team` field's `options` are the event's non-archived team names |
 
 ### submission (S8, S9)
 
@@ -225,5 +225,6 @@ object of answers plus `client_ref`. MCID field types that exist: `string`, `tex
 | `multiple_choice` | `multi_enum` (options) |
 | `email` | `email` |
 | `phone` | `phone` |
+| `team` | `string` (with `maxLength` 120): the team name; the team list changes after the schema is locked, so it is not an `enum` |
 | `file` | `file`; **disabled** until MCID can receive files on inbound webhooks |
 | `client_ref` (added by the platform) | `string`, required |

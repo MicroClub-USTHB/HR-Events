@@ -177,6 +177,38 @@ describe('FormBuilderPage', () => {
     ).toHaveAttribute('aria-disabled', 'true')
   })
 
+  it('offers the team field only on a registration form for participants', async () => {
+    answerForm(draftFormDto)
+    const user = userEvent.setup()
+    await renderWithRouter(
+      <FormBuilderPage
+        eventId={eventDto.id}
+        formId={draftFormDto.id}
+        eventArchived={false}
+        workflows={[{ ...workflows[0], forParticipants: true }]}
+      />,
+      { permissions: ['events.create'] },
+    )
+
+    await user.click(await screen.findByRole('button', { name: 'New field' }))
+    await user.click(screen.getByRole('combobox', { name: 'Type' }))
+    expect(
+      await screen.findByRole('option', { name: 'Team (join or create)' }),
+    ).not.toHaveAttribute('aria-disabled', 'true')
+  })
+
+  it('disables the team field when the workflow is not for participants', async () => {
+    answerForm(draftFormDto)
+    const user = userEvent.setup()
+    await renderBuilder()
+
+    await user.click(await screen.findByRole('button', { name: 'New field' }))
+    await user.click(screen.getByRole('combobox', { name: 'Type' }))
+    expect(
+      await screen.findByRole('option', { name: /^Team \(join or create\)/ }),
+    ).toHaveAttribute('aria-disabled', 'true')
+  })
+
   it('warns that an open form is locked and offers no new field', async () => {
     answerForm({ ...draftFormDto, status: 'open', webhookLinked: true })
     await renderBuilder()
