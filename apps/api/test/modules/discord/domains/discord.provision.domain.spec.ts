@@ -3,13 +3,16 @@ import { McidHttpService } from '@common/mcid/services/mcid.http.service';
 import { McidDiscordService as RealMcidDiscordService } from '@common/mcid/services/mcid.discord.service';
 import { FakeMcidServer } from '@common/mcid/utils/mcid.fake-server.util';
 import { McidResponseException } from '@common/mcid/exceptions/mcid.response.exception';
+import { McidUnauthorizedException } from '@common/mcid/exceptions/mcid.unauthorized.exception';
 import { McidUnavailableException } from '@common/mcid/exceptions/mcid.unavailable.exception';
 import type { McidDiscordService } from '@common/mcid/services/mcid.discord.service';
 import { DiscordProvisionDomain } from '@modules/discord/domains/discord.provision.domain';
 import { DiscordAlreadyProvisionedException } from '@modules/discord/exceptions/discord.already-provisioned.exception';
 import { DiscordLayoutNotFoundException } from '@modules/discord/exceptions/discord.layout.not-found.exception';
+import { DiscordMcidForbiddenException } from '@modules/discord/exceptions/discord.mcid-forbidden.exception';
 import { DiscordMcidUnavailableException } from '@modules/discord/exceptions/discord.mcid-unavailable.exception';
 import { DiscordNotLinkedException } from '@modules/discord/exceptions/discord.not-linked.exception';
+import { DiscordScheduledEventInvalidDatesException } from '@modules/discord/exceptions/discord.scheduled-event.invalid-dates.exception';
 import type {
     IDiscord,
     IDiscordPatch,
@@ -397,6 +400,17 @@ describe('DiscordProvisionDomain', () => {
     });
 
     describe('createScheduledEvent', () => {
+        // The fixture event is in December 2026: pin "now" before it.
+        beforeEach(() => {
+            vi.useFakeTimers({
+                now: new Date('2026-11-01T00:00:00Z'),
+                toFake: ['Date'],
+            });
+        });
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
         it('creates the Discord event from the event and stores its id', async () => {
             mcid.createScheduledEvent.mockResolvedValue({ id: 'sched-1' });
 
@@ -465,6 +479,41 @@ describe('DiscordProvisionDomain', () => {
             ).rejects.toBeInstanceOf(DiscordNotLinkedException);
         });
 
+        it('rejects an event that has already started, without calling MCID', async () => {
+            vi.setSystemTime(new Date('2026-12-05T10:00:00Z'));
+
+            await expect(
+                domain.createScheduledEvent(eventId),
+            ).rejects.toBeInstanceOf(
+                DiscordScheduledEventInvalidDatesException,
+            );
+            expect(mcid.createScheduledEvent).not.toHaveBeenCalled();
+        });
+
+        it('rejects an event that ends when it starts, without calling MCID', async () => {
+            eventDomain.getOneById.mockResolvedValue({
+                ...event,
+                endsAt: event.startsAt,
+            });
+
+            await expect(
+                domain.createScheduledEvent(eventId),
+            ).rejects.toBeInstanceOf(
+                DiscordScheduledEventInvalidDatesException,
+            );
+            expect(mcid.createScheduledEvent).not.toHaveBeenCalled();
+        });
+
+        it('answers that MCID refuses the server when MCID answers 403', async () => {
+            mcid.createScheduledEvent.mockRejectedValue(
+                new McidUnauthorizedException(),
+            );
+
+            await expect(
+                domain.createScheduledEvent(eventId),
+            ).rejects.toBeInstanceOf(DiscordMcidForbiddenException);
+        });
+
         it('answers that MCID cannot do it yet when the endpoint is missing', async () => {
             mcid.createScheduledEvent.mockRejectedValue(
                 new McidResponseException(501),
@@ -526,6 +575,15 @@ describe('DiscordProvisionDomain against the fake MCID', () => {
     beforeEach(() => {
         stored = linked;
         server.clearOverride();
+        // The fixture event is in December 2026: pin "now" before it (Date only, the HTTP timers stay real).
+        vi.useFakeTimers({
+            now: new Date('2026-11-01T00:00:00Z'),
+            toFake: ['Date'],
+        });
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
     });
 
     it('provisions an event with distinct ids and an invite link', async () => {
