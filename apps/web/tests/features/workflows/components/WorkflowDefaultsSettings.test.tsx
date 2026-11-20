@@ -24,9 +24,7 @@ async function renderSettings(
     />,
     { permissions },
   )
-  await userEvent.click(
-    await screen.findByRole('button', { name: /Default workflows/ }),
-  )
+  await screen.findByRole('heading', { name: /Default workflows/ })
 }
 
 describe('WorkflowDefaultsSettings', () => {

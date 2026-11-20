@@ -6,7 +6,7 @@ import { PublicFormPage } from '@/features/public-form'
 // web server is one IP for every participant, so an SSR prefetch would spend the budget from a single address.
 export const Route = createFileRoute('/f/$slug')({
   head: () => ({
-    meta: [{ title: 'Form · HR Event' }],
+    meta: [{ title: 'Registration · Micro Club' }],
   }),
   component: PublicFormRoute,
 })

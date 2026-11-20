@@ -3,11 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { delay, http, HttpResponse } from 'msw'
 import type { EventPermission, UpdateEventDto } from '@hr-event/contracts'
 import { describe, expect, it, vi } from 'vitest'
-import {
-  EVENT_TABS,
-  EventDetailPage,
-  EventDetailSkeleton,
-} from '@/features/events'
+import { EventDetailPage, EventDetailSkeleton } from '@/features/events'
 import {
   apiUrl,
   corsHeaders,
@@ -83,93 +79,80 @@ describe('EventDetailPage', () => {
     ).toHaveLength(skeletons.length)
   })
 
-  it('shows only the tabs whose screen the route supplies', async () => {
-    await renderPage()
-
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
-      'Overview',
-    ])
-  })
-
-  it('shows a supplied tab with the event it receives', async () => {
-    const onTabChange = vi.fn()
+  it('falls back to the overview when the route supplies no screen for the section', async () => {
     await renderWithRouter(
       <EventDetailPage
         eventId={eventDto.id}
         tab="teams"
-        onTabChange={onTabChange}
-        panels={{
-          teams: {
-            render: (event) => <p>Teams of {event.name}</p>,
-            badge: () => <span>7</span>,
-          },
-        }}
-      />,
-      { permissions: ['events.create'] },
-    )
-
-    expect(await screen.findByText('Teams of Hackathon')).toBeVisible()
-    expect(screen.getByRole('tab', { name: 'Teams 7' })).toBeVisible()
-    await userEvent.click(screen.getByRole('tab', { name: 'Overview' }))
-    expect(onTabChange).toHaveBeenCalledWith('overview')
-  })
-
-  it.each([
-    [['events.create'], ['Overview', 'People', 'Teams']],
-    [['events.review'], ['Overview', 'People', 'Teams']],
-    [['events.responses.read'], ['Overview', 'People', 'Teams']],
-    // Sending emails alone does not open the people of an event.
-    [['events.email.send'], ['Overview', 'Teams']],
-  ] satisfies [EventPermission[], string[]][])(
-    'with %j shows the tabs %j',
-    async (permissions, tabs) => {
-      await renderWithRouter(
-        <EventDetailPage
-          eventId={eventDto.id}
-          tab="overview"
-          onTabChange={vi.fn()}
-          panels={{
-            people: { render: () => <p>People</p> },
-            teams: { render: () => <p>Teams</p> },
-          }}
-        />,
-        { permissions },
-      )
-
-      await screen.findByRole('heading', { level: 1, name: 'Hackathon' })
-      expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(
-        tabs,
-      )
-    },
-  )
-
-  it('lists every tab once, in order, when the route supplies them all', async () => {
-    await renderWithRouter(
-      <EventDetailPage
-        eventId={eventDto.id}
-        tab="overview"
         onTabChange={vi.fn()}
-        panels={Object.fromEntries(
-          EVENT_TABS.filter((tab) => tab !== 'overview').map((tab) => [
-            tab,
-            { render: () => <p>{tab}</p> },
-          ]),
-        )}
       />,
       { permissions: ['events.create'] },
     )
 
     await screen.findByRole('heading', { level: 1, name: 'Hackathon' })
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
-      'Overview',
-      'People',
-      'Teams',
-      'Review',
-      'Workflows',
-      'Forms',
-      'Emails',
-      'Discord',
-    ])
+    expect(screen.getByRole('heading', { name: 'Details' })).toBeVisible()
+  })
+
+  it('shows the open section with the event it receives (the sidebar lists the sections)', async () => {
+    await renderWithRouter(
+      <EventDetailPage
+        eventId={eventDto.id}
+        tab="teams"
+        onTabChange={vi.fn()}
+        panels={{ teams: { render: (event) => <p>Teams of {event.name}</p> } }}
+      />,
+      { permissions: ['events.create'] },
+    )
+
+    expect(await screen.findByText('Teams of Hackathon')).toBeVisible()
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('heading', { name: 'Details' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it.each([
+    [['events.create'], true],
+    [['events.review'], true],
+    [['events.responses.read'], true],
+    // Sending emails alone does not open the people of an event: the page falls back to the overview.
+    [['events.email.send'], false],
+  ] satisfies [EventPermission[], boolean][])(
+    'with %j opens the People section: %j',
+    async (permissions, opens) => {
+      await renderWithRouter(
+        <EventDetailPage
+          eventId={eventDto.id}
+          tab="people"
+          onTabChange={vi.fn()}
+          panels={{ people: { render: () => <p>People screen</p> } }}
+        />,
+        { permissions },
+      )
+
+      // An open section titles the page with its name; a refused one falls back to the event's overview.
+      expect(
+        await screen.findByRole('heading', {
+          level: 1,
+          name: opens ? 'People' : 'Hackathon',
+        }),
+      ).toBeVisible()
+      expect(screen.queryByText('People screen') !== null).toBe(opens)
+    },
+  )
+
+  it('shows the summary the route supplies at the top of the overview', async () => {
+    await renderWithRouter(
+      <EventDetailPage
+        eventId={eventDto.id}
+        tab="overview"
+        onTabChange={vi.fn()}
+        summary={(event) => <p>Headcount of {event.name}</p>}
+      />,
+      { permissions: ['events.create'] },
+    )
+
+    expect(await screen.findByText('Headcount of Hackathon')).toBeVisible()
   })
 
   it("adds a tab's overview section, which can open that tab", async () => {
@@ -193,9 +176,8 @@ describe('EventDetailPage', () => {
       { permissions: ['events.create'] },
     )
 
-    const overview = await screen.findByRole('tabpanel')
     await userEvent.click(
-      within(overview).getByRole('button', { name: 'Teams of Hackathon' }),
+      await screen.findByRole('button', { name: 'Teams of Hackathon' }),
     )
     expect(onTabChange).toHaveBeenCalledWith('teams')
   })
@@ -205,14 +187,9 @@ describe('EventDetailPage', () => {
     await renderPage()
 
     expect(screen.getByText('Active')).toBeVisible()
-    expect(screen.getByRole('tab', { name: 'Overview' })).toBeVisible()
-    const overview = screen.getByRole('tabpanel')
-    expect(within(overview).getByText('USTHB')).toBeVisible()
-    expect(within(overview).getByText('24h hackathon')).toBeVisible()
-    expect(screen.getByRole('link', { name: 'Events' })).toHaveAttribute(
-      'href',
-      '/dashboard/events',
-    )
+    expect(screen.getByRole('heading', { name: 'Details' })).toBeVisible()
+    expect(screen.getAllByText(/USTHB/).length).toBeGreaterThan(0)
+    expect(screen.getByText('24h hackathon')).toBeVisible()
   })
 
   it('sets the phase from the select', async () => {
@@ -281,9 +258,7 @@ describe('EventDetailPage', () => {
     expect(
       await screen.findByText('The phases could not be loaded'),
     ).toBeVisible()
-    expect(
-      within(screen.getByRole('tabpanel')).getByText('Not available'),
-    ).toBeVisible()
+    expect(screen.getAllByText(/Not available/).length).toBeGreaterThan(0)
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
 
     expect(await screen.findByRole('combobox', { name: 'Phase' })).toBeVisible()

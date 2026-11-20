@@ -97,7 +97,10 @@ export function EventEmailsPanel({
   }
 
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-6">
+    <section
+      aria-labelledby={headingId}
+      className="flex flex-col gap-5 rounded-xl border border-border bg-card p-5"
+    >
       <div className="flex flex-col gap-1">
         <h2
           id={headingId}
@@ -105,7 +108,7 @@ export function EventEmailsPanel({
           tabIndex={-1}
           className="header-xs text-foreground outline-none"
         >
-          Emails
+          Templates
         </h2>
         <p className="paragraph-sm text-muted-foreground">
           Each email uses the shared default from Settings unless this event has

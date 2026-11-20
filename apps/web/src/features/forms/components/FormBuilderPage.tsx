@@ -222,9 +222,8 @@ function FormBuilder({
     !form.fields.some((field) => field.type === 'team')
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow="Form"
         title={form.name}
         titleAddon={<FormStatusBadge status={form.status} />}
         description={
@@ -329,28 +328,34 @@ function FormBuilder({
         />
       )}
 
-      <div className="grid items-start gap-4 lg:grid-cols-3">
+      {/* The fields, each opening its editor in place, beside the live preview (below it on narrower screens). */}
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
         <FormFieldList
           form={form}
           selected={selectedField?.id ?? selected}
-          onSelect={setSelected}
+          onSelect={(next) =>
+            // Clicking the open field closes its editor.
+            setSelected((current) =>
+              current === next && next !== NEW_FIELD ? undefined : next,
+            )
+          }
           editable={editable}
+          editor={
+            selected === NEW_FIELD || selectedField ? (
+              <FormFieldEditor
+                key={editorKey}
+                form={form}
+                field={selectedField}
+                editable={editable}
+                teamAllowed={teamAllowed}
+                onDone={(field) => setSelected(field?.id ?? form.fields[0]?.id)}
+              />
+            ) : undefined
+          }
         />
-        {selected === NEW_FIELD || selectedField ? (
-          <FormFieldEditor
-            key={editorKey}
-            form={form}
-            field={selectedField}
-            editable={editable}
-            teamAllowed={teamAllowed}
-            onDone={(field) => setSelected(field?.id ?? form.fields[0]?.id)}
-          />
-        ) : (
-          <p className="paragraph-sm rounded-lg border border-dashed border-border p-4 text-muted-foreground">
-            Pick a field to see its settings.
-          </p>
-        )}
-        <FormPreview form={form} />
+        <div className="xl:sticky xl:top-20">
+          <FormPreview form={form} />
+        </div>
       </div>
 
       <FormSettingsDialog
@@ -426,7 +431,7 @@ function WebhookSection({
   return (
     <section
       aria-label="MCID webhook"
-      className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4"
+      className="flex flex-col gap-3 rounded-xl border border-border bg-card p-5"
     >
       <div className="flex flex-col gap-1">
         <h2 className="header-xs text-foreground">MCID webhook</h2>

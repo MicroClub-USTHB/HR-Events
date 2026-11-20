@@ -1,5 +1,4 @@
 import { Outlet, createFileRoute } from '@tanstack/react-router'
-import { ScanlineBackdrop } from '@/shared/components/common/ScanlineBackdrop'
 
 export const Route = createFileRoute('/_auth')({
   component: AuthLayout,
@@ -7,8 +6,7 @@ export const Route = createFileRoute('/_auth')({
 
 function AuthLayout() {
   return (
-    <main className="relative isolate flex min-h-svh items-center justify-center overflow-hidden bg-background p-4">
-      <ScanlineBackdrop />
+    <main className="flex min-h-svh items-center justify-center bg-background p-4">
       <div className="w-full max-w-3xl">
         <Outlet />
       </div>

@@ -5,13 +5,16 @@ export { peopleKeys } from './api/keys'
 export {
   eventPersonOptions,
   peopleListOptions,
+  peopleSummaryOptions,
   useEventPerson,
   usePeople,
+  usePeopleSummary,
 } from './api/queries'
 export { useAssignTeam, useUpdatePerson } from './api/mutations'
 export type {
   EventPerson,
   PeopleFilters,
   PeopleOption,
+  SummaryWorkflow,
   UpdatePersonInput,
 } from './types'

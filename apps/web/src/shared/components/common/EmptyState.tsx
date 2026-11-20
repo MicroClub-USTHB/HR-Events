@@ -17,7 +17,7 @@ export function EmptyState({
 }: EmptyStateProps) {
   return (
     // <output> is a live status region: a screen reader announces "no results" after a search.
-    <output className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border px-6 py-12 text-center">
+    <output className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border px-6 py-8 text-center">
       {icon && (
         <div
           className="text-muted-foreground [&_svg]:size-8"

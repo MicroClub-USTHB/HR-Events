@@ -1,15 +1,10 @@
-import { ChevronRight, LayoutTemplate, Plus } from 'lucide-react'
+import { LayoutTemplate, Plus } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { ConfirmDialog } from '@/shared/components/common/ConfirmDialog'
 import { EmptyState } from '@/shared/components/common/EmptyState'
 import { McAlert } from '@/shared/components/ui/mc-alert'
 import { McBadge } from '@/shared/components/ui/mc-badge'
 import { McButton } from '@/shared/components/ui/mc-button'
-import {
-  McCollapsible,
-  McCollapsibleContent,
-  McCollapsibleTrigger,
-} from '@/shared/components/ui/mc-collapsible'
 import { McSkeleton } from '@/shared/components/ui/mc-skeleton'
 import { toast } from '@/shared/components/ui/mc-sonner'
 import { useCan } from '@/shared/hooks/use-can'
@@ -26,7 +21,6 @@ export function DiscordLayoutsSettings() {
   const layouts = useDiscordLayouts()
   // Cosmetic: the API refuses every change without events.create.
   const editable = useCan('events.create')
-  const [isOpen, setIsOpen] = useState(false)
   // The template in the editor (none = a new one) and the one being deleted. Both are kept after their
   // dialog starts closing, so its text does not change during the closing animation.
   const [editing, setEditing] = useState<DiscordLayout>()
@@ -35,7 +29,7 @@ export function DiscordLayoutsSettings() {
   const [isDeleting, setIsDeleting] = useState(false)
   const deleteLayout = useDeleteDiscordLayout()
   // Deleting removes the row whose button opened the dialog, so focus goes to the section's toggle instead.
-  const triggerRef = useRef<HTMLButtonElement>(null)
+  const triggerRef = useRef<HTMLHeadingElement>(null)
   const deleted = useRef(false)
 
   function openEditor(layout?: DiscordLayout) {
@@ -55,28 +49,20 @@ export function DiscordLayoutsSettings() {
 
   return (
     <section className="flex flex-col gap-3" aria-labelledby="discord-layouts">
-      {/* Closed by default, so Settings stays short; the count says what is inside. */}
-      <McCollapsible
-        open={isOpen}
-        onOpenChange={setIsOpen}
-        className="flex flex-col gap-3"
-      >
+      <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="header-xs text-foreground">
-            <McCollapsibleTrigger
-              ref={triggerRef}
-              className="flex min-h-11 items-center gap-2 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring [&[data-panel-open]>svg]:rotate-90"
-            >
-              <ChevronRight
-                className="size-5 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none"
-                aria-hidden="true"
-              />
+          <h2
+            ref={triggerRef}
+            tabIndex={-1}
+            className="header-xs text-foreground"
+          >
+            <span className="flex min-h-11 items-center gap-2">
               {/* Its own id, so the section's name stays the same whatever the count. */}
               <span id="discord-layouts">Discord layout templates</span>{' '}
               {layouts.data !== undefined && (
                 <McBadge variant="secondary">{layouts.data.length}</McBadge>
               )}
-            </McCollapsibleTrigger>
+            </span>
           </h2>
           {editable && layouts.data !== undefined && (
             <McButton
@@ -92,7 +78,6 @@ export function DiscordLayoutsSettings() {
           )}
         </div>
 
-        {/* Loading and errors show even while the section is closed. */}
         {layouts.data === undefined &&
           (layouts.isError ? (
             <div className="flex flex-col items-start gap-3">
@@ -111,11 +96,10 @@ export function DiscordLayoutsSettings() {
               </McButton>
             </div>
           ) : (
-            // Closed, the section is a heading only, so the list skeleton shows once it is opened.
-            isOpen && <LayoutListSkeleton />
+            <LayoutListSkeleton />
           ))}
 
-        <McCollapsibleContent className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3">
           <p className="paragraph-sm text-muted-foreground">
             The categories, channels and roles an event’s Discord server is set
             up with. Pick one in the event’s Discord tab.
@@ -149,16 +133,14 @@ export function DiscordLayoutsSettings() {
               ))}
             </ul>
           )}
-        </McCollapsibleContent>
-      </McCollapsible>
+        </div>
+      </div>
 
       <DiscordLayoutDialog
         open={isEditing}
         onOpenChange={setIsEditing}
         layout={editing}
         onSaved={(layout, created) => {
-          // The saved template is shown even if the section was closed.
-          setIsOpen(true)
           toast.success(
             created
               ? `“${layout.name}” is added.`
@@ -204,7 +186,7 @@ function LayoutListSkeleton() {
   )
 }
 
-// For the settings route while its loader runs: the section starts closed, so its heading only.
+// For the settings route while its loader runs: the section's heading only.
 export function DiscordLayoutsSkeleton() {
   return <McSkeleton rectangle height={44} className="w-full max-w-64" />
 }

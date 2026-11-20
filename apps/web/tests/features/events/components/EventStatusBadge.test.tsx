@@ -12,9 +12,11 @@ describe('EventStatusBadge', () => {
     )
   })
 
-  it('says Archived without a dot', () => {
+  it('says Archived with a muted dot (every state carries a dot and a word)', () => {
     const { container } = render(<EventStatusBadge archived />)
     expect(screen.getByText('Archived')).toBeVisible()
-    expect(container.querySelector('[data-slot="badge-dot"]')).toBeNull()
+    expect(container.querySelector('[data-slot="badge-dot"]')).toHaveClass(
+      'text-muted-foreground',
+    )
   })
 })
