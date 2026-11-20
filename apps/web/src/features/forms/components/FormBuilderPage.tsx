@@ -1,14 +1,22 @@
 import { useNavigate } from '@tanstack/react-router'
-import { Archive, Link2, RefreshCw, Settings } from 'lucide-react'
+import {
+  Archive,
+  Copy,
+  ExternalLink,
+  Link2,
+  RefreshCw,
+  Settings,
+} from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { ConfirmDialog } from '@/shared/components/common/ConfirmDialog'
 import { PageHeader } from '@/shared/components/common/PageHeader'
 import { McAlert } from '@/shared/components/ui/mc-alert'
-import { McButton } from '@/shared/components/ui/mc-button'
+import { McButton, buttonVariants } from '@/shared/components/ui/mc-button'
 import { McSkeleton } from '@/shared/components/ui/mc-skeleton'
 import { toast } from '@/shared/components/ui/mc-sonner'
 import { useCan } from '@/shared/hooks/use-can'
+import { cn } from '@/shared/lib/utils'
 import { toFormError } from '../api/mappers'
 import {
   useArchiveForm,
@@ -101,6 +109,49 @@ export function FormBuilderSkeleton() {
 
 type Confirm = 'open' | 'close' | 'archive'
 
+// The public page people submit through (route `/f/$slug`), served by this web app.
+function PublicLinkActions({ slug }: { slug: string }) {
+  const path = `/f/${slug}`
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(
+        new URL(path, window.location.origin).toString(),
+      )
+      toast.success('The public link is copied.')
+    } catch {
+      toast.error('The link could not be copied.')
+    }
+  }
+
+  return (
+    <>
+      {/* mc-button's styles on a real <a>: it navigates, so it must be announced as a link. */}
+      <a
+        href={path}
+        target="_blank"
+        rel="noreferrer"
+        className={cn(
+          buttonVariants({ variant: 'secondary', icon: 'leading' }),
+          'min-h-11',
+        )}
+      >
+        <ExternalLink className="size-4" aria-hidden="true" />
+        Open public form
+      </a>
+      <McButton
+        variant="tertiary"
+        icon="leading"
+        iconDefinition={<Copy aria-hidden="true" />}
+        onClick={() => void copy()}
+        className="min-h-11"
+      >
+        Copy link
+      </McButton>
+    </>
+  )
+}
+
 function FormBuilder({
   eventId,
   eventArchived,
@@ -179,18 +230,21 @@ function FormBuilder({
           </>
         }
         actions={
-          editable && (
+          (editable || form.status === 'open') && (
             <div className="flex flex-wrap gap-2">
-              <McButton
-                variant="secondary"
-                icon="leading"
-                iconDefinition={<Settings aria-hidden="true" />}
-                onClick={() => setIsSettingsOpen(true)}
-                className="min-h-11"
-              >
-                Settings
-              </McButton>
-              {form.status === 'open' ? (
+              {form.status === 'open' && <PublicLinkActions slug={form.slug} />}
+              {editable && (
+                <McButton
+                  variant="secondary"
+                  icon="leading"
+                  iconDefinition={<Settings aria-hidden="true" />}
+                  onClick={() => setIsSettingsOpen(true)}
+                  className="min-h-11"
+                >
+                  Settings
+                </McButton>
+              )}
+              {!editable ? null : form.status === 'open' ? (
                 <McButton
                   variant="secondary"
                   onClick={() => setConfirm('close')}
@@ -206,7 +260,7 @@ function FormBuilder({
                   {form.status === 'closed' ? 'Reopen' : 'Open'}
                 </McButton>
               )}
-              {form.status !== 'open' && (
+              {editable && form.status !== 'open' && (
                 <McButton
                   variant="tertiary"
                   icon="leading"
