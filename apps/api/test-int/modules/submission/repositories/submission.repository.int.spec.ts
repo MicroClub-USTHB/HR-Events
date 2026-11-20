@@ -568,6 +568,45 @@ describe('SubmissionRepository (Integration)', () => {
         });
     });
 
+    it('reads answer values back with their JSON type (a numeric text stays text)', async () => {
+        await withIsolatedDatabase(async database => {
+            const repository = new SubmissionRepository(
+                database as unknown as DatabaseService,
+                new PaginationService(),
+            );
+            const submission = await repository.create({
+                formId: randomUUID(),
+                mcidSubmissionId: `mcid-${randomUUID()}`,
+                clientRef: `ref-${randomUUID()}`,
+                receivedAt: new Date('2026-10-01T10:00:00Z'),
+                isCurrent: true,
+            });
+            const values: Record<string, unknown> = {
+                discord_id: '1128450529710854185',
+                flag: 'true',
+                age: 25,
+                choices: ['a', 'b'],
+            };
+            await database.withTransaction(tx =>
+                repository.createAnswersInTx(
+                    tx,
+                    Object.entries(values).map(([fieldKey, value]) => ({
+                        submissionId: submission.id,
+                        fieldKey,
+                        value,
+                    })),
+                ),
+            );
+
+            const answers = await repository.findAnswersBySubmissionId(
+                submission.id,
+            );
+            expect(
+                Object.fromEntries(answers.map(a => [a.fieldKey, a.value])),
+            ).toEqual(values);
+        });
+    });
+
     it('findAnswersBySubmissionIds, findAnswersBySubmissionId, and findHistory work as expected', async () => {
         await withIsolatedDatabase(async database => {
             const paginationService = new PaginationService();

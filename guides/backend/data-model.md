@@ -113,7 +113,7 @@ The platform's own PostgreSQL database, defined with Drizzle in each module's `t
 |               | archived_at        | timestamptz | nullable                                                                                                        |
 | `form_fields` | form_id            | uuid fk     | `forms.id`                                                                                                      |
 |               | key                | text        | unique per form; the Discord ID field has the reserved key `discord_id`                                         |
-|               | type               | text        | `short_text`, `long_text`, `single_choice`, `multiple_choice`, `dropdown`, `email`, `phone`; `file` is disabled |
+|               | type               | text        | `short_text`, `long_text`, `single_choice`, `multiple_choice`, `dropdown`, `email`, `phone`, `team`; `file` is disabled |
 |               | label, help_text   | text        |                                                                                                                 |
 |               | required           | boolean     |                                                                                                                 |
 |               | options            | jsonb       | choices for the choice types                                                                                    |
@@ -431,6 +431,7 @@ classDiagram
         dropdown
         email
         phone
+        team
     }
     class DecisionOutcome {
         <<enumeration>>

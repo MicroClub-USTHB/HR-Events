@@ -6,6 +6,7 @@ import { FormDomain } from '@modules/form/domains/form.domain';
 import { FormRepositoryModule } from '@modules/form/form.repository.module';
 import { FormMcidSchemaUtil } from '@modules/form/utils/form.mcid-schema.util';
 import { FormUtil } from '@modules/form/utils/form.util';
+import { TeamDomainModule } from '@modules/team/team.domain.module';
 import { WorkflowDomainModule } from '@modules/workflow/workflow.domain.module';
 
 @Module({
@@ -16,6 +17,7 @@ import { WorkflowDomainModule } from '@modules/workflow/workflow.domain.module';
         FormRepositoryModule,
         EventDomainModule,
         WorkflowDomainModule,
+        TeamDomainModule,
         McidModule,
         SecretModule,
     ],

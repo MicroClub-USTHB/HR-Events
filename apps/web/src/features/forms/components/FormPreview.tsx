@@ -52,6 +52,7 @@ const PLACEHOLDERS: Partial<Record<FormField['type'], string>> = {
   email: 'name@example.com',
   phone: '+213 …',
   dropdown: 'Pick one',
+  team: 'Choose your team or create one',
 }
 
 function PreviewField({ field }: { field: FormField }) {
@@ -99,7 +100,9 @@ function PreviewField({ field }: { field: FormField }) {
           }
         >
           {PLACEHOLDERS[field.type]}
-          {field.type === 'dropdown' && <ChevronDown className="size-4" />}
+          {(field.type === 'dropdown' || field.type === 'team') && (
+            <ChevronDown className="size-4" />
+          )}
         </div>
       )}
       {field.type === 'dropdown' && (

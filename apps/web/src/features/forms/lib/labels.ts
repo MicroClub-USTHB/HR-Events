@@ -20,6 +20,7 @@ export const FIELD_TYPE_LABELS: Record<FormFieldType, string> = {
   dropdown: 'Dropdown',
   email: 'Email',
   phone: 'Phone',
+  team: 'Team (join or create)',
   file: 'File upload',
 }
 

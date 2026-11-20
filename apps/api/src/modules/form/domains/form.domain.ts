@@ -47,6 +47,7 @@ import type { PublicFormDto } from '@modules/form/dtos/form.public.dto';
 import { FormFieldRepository } from '@modules/form/repositories/form.field.repository';
 import { FormRepository } from '@modules/form/repositories/form.repository';
 import { FormMcidSchemaUtil } from '@modules/form/utils/form.mcid-schema.util';
+import { TeamDomain } from '@modules/team/domains/team.domain';
 import { WorkflowDomain } from '@modules/workflow/domains/workflow.domain';
 
 export interface IFormCreateInput {
@@ -89,6 +90,7 @@ export class FormDomain {
         private readonly formFieldRepository: FormFieldRepository,
         private readonly eventDomain: EventDomain,
         private readonly workflowDomain: WorkflowDomain,
+        private readonly teamDomain: TeamDomain,
         private readonly secretService: SecretService,
         private readonly mcidWebhookService: McidWebhookService,
         private readonly databaseService: DatabaseService,
@@ -156,6 +158,12 @@ export class FormDomain {
             type === EnumFormFieldType.multiple_choice ||
             type === EnumFormFieldType.dropdown;
 
+        if (type === EnumFormFieldType.team && options?.length) {
+            throw new FormInvalidFieldSetException(
+                "A team field lists the event's teams: it takes no options",
+            );
+        }
+
         if (isChoice) {
             if (!options || options.length < 2) {
                 throw new FormInvalidFieldSetException(
@@ -168,6 +176,25 @@ export class FormDomain {
                     'Choice options must be unique',
                 );
             }
+        }
+    }
+
+    /** A team field: one per form, on a registration form whose workflow is for participants. */
+    private async assertTeamFieldAllowed(form: IForm): Promise<void> {
+        if (
+            form.purpose !== EnumFormPurpose.registration ||
+            !form.workflowId ||
+            !(await this.workflowDomain.isParticipantWorkflow(form.workflowId))
+        ) {
+            throw new FormInvalidFieldSetException(
+                'A team field needs a registration form whose workflow is for participants',
+            );
+        }
+        const fields = await this.formFieldRepository.findAllByFormId(form.id);
+        if (fields.some(f => f.type === EnumFormFieldType.team)) {
+            throw new FormInvalidFieldSetException(
+                'A form has at most one team field',
+            );
         }
     }
 
@@ -461,6 +488,10 @@ export class FormDomain {
 
         this.assertOptionsValid(input.type, input.options);
 
+        if (input.type === EnumFormFieldType.team) {
+            await this.assertTeamFieldAllowed(form);
+        }
+
         const currentCount = await this.formFieldRepository.countByFormId(
             input.formId,
         );
@@ -671,6 +702,20 @@ export class FormDomain {
             }
         }
 
+        // The workflow can change while the form is a draft: re-check the team field's rule.
+        if (
+            fields.some(f => f.type === EnumFormFieldType.team) &&
+            (form.purpose !== EnumFormPurpose.registration ||
+                !form.workflowId ||
+                !(await this.workflowDomain.isParticipantWorkflow(
+                    form.workflowId,
+                )))
+        ) {
+            throw new FormNotReadyToOpenException(
+                'A team field needs a registration form whose workflow is for participants',
+            );
+        }
+
         const updated = await this.formRepository.updateById(id, {
             status: EnumFormStatus.open,
         });
@@ -865,6 +910,12 @@ export class FormDomain {
         const sortedFields = [...form.fields].sort(
             (a, b) => a.position - b.position,
         );
+        // A team field offers the event's teams as they are now, not a fixed list.
+        const teamNames = sortedFields.some(
+            f => f.type === EnumFormFieldType.team,
+        )
+            ? await this.teamDomain.getJoinableNames(form.eventId)
+            : null;
 
         return {
             id: form.id,
@@ -878,7 +929,8 @@ export class FormDomain {
                 label: f.label,
                 helpText: f.helpText,
                 required: f.required,
-                options: f.options,
+                options:
+                    f.type === EnumFormFieldType.team ? teamNames : f.options,
                 position: f.position,
             })),
         };

@@ -121,6 +121,8 @@ interface FormFieldEditorProps {
   editable: boolean
   /** Called after a save or a delete with the field to select next (none after a delete). */
   onDone: (field?: FormField) => void
+  /** A team field fits a registration form for participants, once per form. */
+  teamAllowed?: boolean
 }
 
 // The editor panel of the builder (scope S7). Keyed by the field id, so switching fields starts fresh.
@@ -129,6 +131,7 @@ export function FormFieldEditor({
   field,
   editable,
   onDone,
+  teamAllowed = false,
 }: FormFieldEditorProps) {
   const isNew = field === undefined
   const [values, setValues] = useState<FieldValues>(() => ({
@@ -289,11 +292,17 @@ export function FormFieldEditor({
                 <McSelectItem
                   key={type}
                   value={type}
-                  disabled={DISABLED_FIELD_TYPES.includes(type)}
+                  disabled={
+                    DISABLED_FIELD_TYPES.includes(type) ||
+                    (type === 'team' && !teamAllowed)
+                  }
                 >
                   {FIELD_TYPE_LABELS[type]}
                   {DISABLED_FIELD_TYPES.includes(type) &&
                     ' (once Micro Club ID accepts files)'}
+                  {type === 'team' &&
+                    !teamAllowed &&
+                    ' (registration forms for participants, once per form)'}
                 </McSelectItem>
               ))}
             </McSelectContent>

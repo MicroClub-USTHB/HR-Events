@@ -56,6 +56,8 @@ export interface EventFormDetail extends EventForm {
 export interface FormWorkflowOption {
   id: string
   name: string
+  /** Only participants can be in a team, so only their registration forms offer a team field. */
+  forParticipants?: boolean
 }
 
 export interface FormInput {

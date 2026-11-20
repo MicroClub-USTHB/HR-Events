@@ -90,6 +90,14 @@ export class TeamRepository implements ITeamRepository {
         return rows[0] ?? null;
     }
 
+    async findAllByEventId(eventId: string): Promise<ITeam[]> {
+        return this.databaseService.client
+            .select()
+            .from(teamTable)
+            .where(eq(teamTable.eventId, eventId))
+            .orderBy(asc(teamTable.name));
+    }
+
     async findByIds(ids: string[]): Promise<ITeam[]> {
         if (!ids.length) {
             return [];
