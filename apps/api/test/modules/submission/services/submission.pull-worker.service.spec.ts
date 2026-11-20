@@ -1,18 +1,22 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ConfigService } from '@nestjs/config';
-import type { WorkerService } from '@common/worker/services/worker.service';
+import { WorkerService } from '@common/worker/services/worker.service';
 import type { FormDomain } from '@modules/form/domains/form.domain';
 import type { SubmissionDomain } from '@modules/submission/domains/submission.domain';
 import { SubmissionPullWorkerService } from '@modules/submission/services/submission.pull-worker.service';
 
 describe('SubmissionPullWorkerService', () => {
-    it('registers the submission-pull interval job on bootstrap', async () => {
-        const workerService = {
-            registerIntervalJob: vi.fn(),
-        };
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it('is scheduled by the worker, which starts its timers on bootstrap', async () => {
+        vi.useFakeTimers();
         const configService = {
-            getOrThrow: vi.fn().mockReturnValue({ pullIntervalSeconds: 60 }),
-        };
+            getOrThrow: vi
+                .fn()
+                .mockReturnValue({ enabled: true, pullIntervalSeconds: 60 }),
+        } as unknown as ConfigService;
         const submissionDomain = {
             pullSubmissions: vi.fn().mockResolvedValue({
                 formId: 'form-1',
@@ -27,38 +31,27 @@ describe('SubmissionPullWorkerService', () => {
                 .fn()
                 .mockResolvedValue([{ id: 'form-1' }]),
         };
-
+        const workerService = new WorkerService(configService);
         const service = new SubmissionPullWorkerService(
-            workerService as unknown as WorkerService,
-            configService as unknown as ConfigService,
+            workerService,
+            configService,
             submissionDomain as unknown as SubmissionDomain,
             formDomain as unknown as FormDomain,
         );
 
-        service.onApplicationBootstrap();
+        // Nest runs every onModuleInit before any onApplicationBootstrap.
+        service.onModuleInit();
+        workerService.onApplicationBootstrap();
+        await vi.advanceTimersByTimeAsync(60_000);
 
-        expect(configService.getOrThrow).toHaveBeenCalledWith('worker');
-        expect(workerService.registerIntervalJob).toHaveBeenCalledWith(
-            'submission-pull',
-            60,
-            expect.any(Function),
-        );
-
-        const handler = workerService.registerIntervalJob.mock
-            .calls[0]?.[2] as () => Promise<void>;
-        await handler();
-
-        expect(formDomain.findFormsWithLinkedWebhooks).toHaveBeenCalled();
         expect(submissionDomain.pullSubmissions).toHaveBeenCalledWith(
             'form-1',
             true,
         );
+        await workerService.onApplicationShutdown();
     });
 
     it('continues to next form if a pull fails', async () => {
-        const workerService = {
-            registerIntervalJob: vi.fn(),
-        };
         const configService = {
             getOrThrow: vi.fn().mockReturnValue({ pullIntervalSeconds: 60 }),
         };
@@ -81,7 +74,7 @@ describe('SubmissionPullWorkerService', () => {
         };
 
         const service = new SubmissionPullWorkerService(
-            workerService as unknown as WorkerService,
+            { registerIntervalJob: vi.fn() } as unknown as WorkerService,
             configService as unknown as ConfigService,
             submissionDomain as unknown as SubmissionDomain,
             formDomain as unknown as FormDomain,

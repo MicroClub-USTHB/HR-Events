@@ -1,4 +1,4 @@
-import type { OnApplicationBootstrap } from '@nestjs/common';
+import type { OnModuleInit } from '@nestjs/common';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { WorkerService } from '@common/worker/services/worker.service';
@@ -7,7 +7,7 @@ import { FormDomain } from '@modules/form/domains/form.domain';
 import { SubmissionDomain } from '@modules/submission/domains/submission.domain';
 
 @Injectable()
-export class SubmissionPullWorkerService implements OnApplicationBootstrap {
+export class SubmissionPullWorkerService implements OnModuleInit {
     private readonly logger = new Logger(SubmissionPullWorkerService.name);
 
     constructor(
@@ -17,7 +17,8 @@ export class SubmissionPullWorkerService implements OnApplicationBootstrap {
         private readonly formDomain: FormDomain,
     ) {}
 
-    onApplicationBootstrap(): void {
+    // Registered before any bootstrap hook: WorkerService schedules only the jobs it knows when it bootstraps.
+    onModuleInit(): void {
         const config = this.configService.getOrThrow<IWorkerConfig>('worker');
         const intervalSeconds = config.pullIntervalSeconds;
 
