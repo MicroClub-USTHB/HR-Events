@@ -143,6 +143,7 @@ describe('PersonDomain', () => {
     };
     const eventPersonRepository = {
         findWithPaginationOffsetByStaff: vi.fn(),
+        summarizeByEventId: vi.fn(),
         findOneById: vi.fn(),
         findOneDetailById: vi.fn(),
         findOneByEventIdAndPersonId: vi.fn(),
@@ -1225,5 +1226,22 @@ describe('PersonDomain', () => {
         expect(
             eventPersonRepository.findWithPaginationOffsetByStaff,
         ).toHaveBeenCalledWith(params, { eventId });
+    });
+
+    it("returns the repository's headcount of the event untouched", async () => {
+        const summary = {
+            total: 2,
+            byType: [{ typeId: 'type', count: 2 }],
+            byStage: [{ workflowId: 'flow', stageId: 'stage', count: 2 }],
+            unresolvedMismatches: 1,
+        };
+        eventPersonRepository.summarizeByEventId.mockResolvedValue(summary);
+
+        await expect(domain.getSummaryByEventId(eventId)).resolves.toBe(
+            summary,
+        );
+        expect(eventPersonRepository.summarizeByEventId).toHaveBeenCalledWith(
+            eventId,
+        );
     });
 });

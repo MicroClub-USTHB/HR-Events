@@ -16,6 +16,10 @@ import {
     RequireAnyPermission,
     RequirePermission,
 } from '@modules/auth/decorators/auth.permission.decorator';
+import { EventPeopleSummarySchema } from '@modules/person/dtos/person.event-people-summary.dto';
+import type { EventPeopleSummaryDto } from '@modules/person/dtos/person.event-people-summary.dto';
+import { EventPeopleSummaryRequestSchema } from '@modules/person/dtos/request/person.event-person.summary.request.dto';
+import type { EventPeopleSummaryRequestDto } from '@modules/person/dtos/request/person.event-person.summary.request.dto';
 import { EventPersonSchema } from '@modules/person/dtos/person.event-person.dto';
 import type { EventPersonDto } from '@modules/person/dtos/person.event-person.dto';
 import {
@@ -80,6 +84,27 @@ export class PersonStaffController {
         query: EventPersonListRequestDto,
     ): Promise<IResponsePaginationReturn<EventPersonDto>> {
         return this.personHttpService.getListOffsetByStaff(query);
+    }
+
+    @Get('/summary')
+    @ApiSuccessResponse(
+        "Headcount of an event's people",
+        EventPeopleSummarySchema,
+        200,
+    )
+    @RequireAnyPermission([
+        'events.create',
+        'events.review',
+        'events.responses.read',
+    ])
+    async getEventPeopleSummary(
+        @Query({
+            schema: EventPeopleSummaryRequestSchema,
+            httpStatus: HttpStatus.BAD_REQUEST,
+        })
+        query: EventPeopleSummaryRequestDto,
+    ): Promise<IResponseReturn<EventPeopleSummaryDto>> {
+        return this.personHttpService.getSummary(query);
     }
 
     @Get('/get/:eventPersonId')

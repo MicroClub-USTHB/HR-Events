@@ -97,7 +97,8 @@ describe('App (boot, no database connection)', () => {
             Object.values(path),
         );
 
-        expect(Object.keys(paths)).toHaveLength(96);
+        expect(Object.keys(paths)).toHaveLength(97);
+        expect(paths['/v1/staff/person/summary']).toHaveProperty('get');
         expect(paths['/v1/public/form/get/{slug}']).toHaveProperty('get');
         expect(paths['/v1/public/submission/submit/{slug}']).toHaveProperty(
             'post',
