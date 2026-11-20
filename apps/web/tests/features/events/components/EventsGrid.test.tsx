@@ -30,8 +30,8 @@ describe('EventsGrid', () => {
     expect(card.getByText('Registration')).toBeInTheDocument()
     // The arrow is for the eye; screen readers read "to".
     const dates = card.getByText('Dates').closest('div')?.querySelector('dd')
-    expect(dates).toHaveTextContent('1 Nov 2026, 10:00 →to 1 Nov 2026, 19:00')
-    expect(card.getByText('→')).toHaveAttribute('aria-hidden', 'true')
+    expect(dates).toHaveTextContent('1 Nov 2026, 10:00 –to 1 Nov 2026, 19:00')
+    expect(card.getByText('–')).toHaveAttribute('aria-hidden', 'true')
     expect(card.getByText('to')).toHaveClass('sr-only')
     expect(card.getByText('USTHB')).toBeInTheDocument()
     expect(card.getByText('Active')).toBeInTheDocument()

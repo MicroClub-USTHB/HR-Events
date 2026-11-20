@@ -138,7 +138,6 @@ export function SubmissionStatusCard({ formId }: SubmissionStatusCardProps) {
                 <time dateTime={data.lastPulledAt.toISOString()}>
                   {formatDateTime(data.lastPulledAt)}
                 </time>
-                .
               </>
             )}
           </p>

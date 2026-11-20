@@ -9,6 +9,7 @@ import { McCard } from '@/shared/components/ui/mc-card'
 import { McSkeleton } from '@/shared/components/ui/mc-skeleton'
 import { toast } from '@/shared/components/ui/mc-sonner'
 import { useCan } from '@/shared/hooks/use-can'
+import { formatDateTime } from '@/shared/lib/date'
 import { toDiscordError } from '../api/mappers'
 import {
   useCreateDiscordScheduledEvent,
@@ -19,6 +20,9 @@ import type { DiscordStatus, EventDiscord } from '../types'
 import { DiscordLinkDialog } from './DiscordLinkDialog'
 import { DiscordProvisionSection } from './DiscordProvisionSection'
 import { DiscordResources } from './DiscordResources'
+
+const FACT_LABEL =
+  'paragraph-xs font-semibold tracking-wider text-muted-foreground uppercase'
 
 interface DiscordPanelProps {
   eventId: string
@@ -173,17 +177,16 @@ function LinkedDiscord({ discord, editable, onUnlink }: LinkedDiscordProps) {
         <div className="flex flex-col gap-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <dl className="grid min-w-0 gap-x-6 gap-y-2 sm:grid-cols-[auto_1fr]">
-              <dt className="paragraph-sm text-muted-foreground">Status</dt>
+              {/* Fact labels match the event overview's. */}
+              <dt className={FACT_LABEL}>Status</dt>
               <dd>
                 <DiscordStatusBadge status={discord.status} />
               </dd>
-              <dt className="paragraph-sm text-muted-foreground">Server ID</dt>
+              <dt className={FACT_LABEL}>Server ID</dt>
               <dd className="paragraph-sm font-mono break-all text-foreground">
                 {discord.guildId}
               </dd>
-              <dt className="paragraph-sm text-muted-foreground">
-                Invite link
-              </dt>
+              <dt className={FACT_LABEL}>Invite link</dt>
               <dd className="min-w-0">
                 <InviteLink url={discord.inviteUrl} />
               </dd>
@@ -205,9 +208,7 @@ function LinkedDiscord({ discord, editable, onUnlink }: LinkedDiscordProps) {
 
       <McCard>
         <div className="flex flex-col gap-4">
-          <h3 className="paragraph-md font-semibold text-foreground">
-            Channels and roles
-          </h3>
+          <h3 className="header-xs text-foreground">Channels and roles</h3>
           {discord.status === 'partial' && (
             <McAlert
               variant="destructive"
@@ -225,12 +226,8 @@ function LinkedDiscord({ discord, editable, onUnlink }: LinkedDiscordProps) {
             <p className="paragraph-sm text-muted-foreground">
               Set up on{' '}
               <time dateTime={discord.provisionedAt.toISOString()}>
-                {discord.provisionedAt.toLocaleString(undefined, {
-                  dateStyle: 'medium',
-                  timeStyle: 'short',
-                })}
+                {formatDateTime(discord.provisionedAt)}
               </time>
-              .
             </p>
           )}
           {discord.status !== 'provisioned' &&

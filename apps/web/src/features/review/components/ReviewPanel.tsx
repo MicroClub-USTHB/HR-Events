@@ -3,6 +3,7 @@ import { Plus, Search, UserCheck, X } from 'lucide-react'
 import { EmptyState } from '@/shared/components/common/EmptyState'
 import { Pager } from '@/shared/components/common/Pager'
 import { McAlert } from '@/shared/components/ui/mc-alert'
+import { McBadge } from '@/shared/components/ui/mc-badge'
 import { McButton } from '@/shared/components/ui/mc-button'
 import {
   McDialog,
@@ -236,6 +237,8 @@ export function ReviewPanel({
 
   return (
     <div className="flex flex-col gap-6">
+      {/* Every event tab opens with its heading. */}
+      <h2 className="header-xs text-foreground">Review</h2>
       {/* Top Controls Toolbar */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-wrap items-end gap-3">
@@ -243,7 +246,7 @@ export function ReviewPanel({
           <div className="flex flex-col gap-1.5">
             <span
               id={workflowLabelId}
-              className="paragraph-xs font-semibold tracking-wider text-muted-foreground uppercase"
+              className="paragraph-sm font-medium text-muted-foreground"
             >
               Workflow
             </span>
@@ -288,7 +291,7 @@ export function ReviewPanel({
             <div className="flex flex-col gap-1.5">
               <span
                 id={stageLabelId}
-                className="paragraph-xs font-semibold tracking-wider text-muted-foreground uppercase"
+                className="paragraph-sm font-medium text-muted-foreground"
               >
                 Stage
               </span>
@@ -327,7 +330,7 @@ export function ReviewPanel({
             <div className="flex flex-col gap-1.5">
               <McInput
                 aria-label="Search queue"
-                placeholder="Search candidates..."
+                placeholder="Search candidates"
                 value={search}
                 onChange={(e) => {
                   setSearch(e.target.value)
@@ -377,13 +380,12 @@ export function ReviewPanel({
         onValueChange={(val: string) => setActiveTab(val as ReviewSubTab)}
       >
         <McTabsList variant="line">
-          <McTabsTrigger value="queue" className="min-h-11 gap-2">
-            Queue ({queueTotal})
+          <McTabsTrigger value="queue">
+            {/* Same count badge as the event's Teams tab; the space keeps the accessible name "Queue 3". */}
+            Queue <McBadge variant="secondary">{queueTotal}</McBadge>
           </McTabsTrigger>
           {canReadHistory && (
-            <McTabsTrigger value="history" className="min-h-11 gap-2">
-              History
-            </McTabsTrigger>
+            <McTabsTrigger value="history">History</McTabsTrigger>
           )}
         </McTabsList>
 

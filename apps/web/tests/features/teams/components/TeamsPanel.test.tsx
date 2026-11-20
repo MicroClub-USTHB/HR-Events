@@ -62,7 +62,7 @@ describe('TeamsPanel', () => {
     expect(screen.getByText('Hackathon, track A')).toBeVisible()
     expect(screen.getByText('Byte Busters')).toBeVisible()
     // A team without a description says so.
-    expect(screen.getByText('No description.')).toBeVisible()
+    expect(screen.getByText('No description')).toBeVisible()
     expect(screen.getAllByRole('button', { name: 'New team' })).toHaveLength(1)
   })
 

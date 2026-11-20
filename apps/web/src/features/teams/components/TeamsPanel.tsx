@@ -205,7 +205,7 @@ function TeamList({ teams, editable, onEdit, onArchive }: TeamListProps) {
               </p>
               {/* Plain text, never HTML: line breaks are kept by CSS. */}
               <p className="paragraph-sm break-words whitespace-pre-line text-muted-foreground">
-                {team.description || 'No description.'}
+                {team.description || 'No description'}
               </p>
             </div>
             {editable && (

@@ -54,7 +54,8 @@ function McTabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
     <TabsPrimitive.Tab
       data-slot="tabs-trigger"
       className={cn(
-        'flex flex-col items-center justify-center min-h-7 min-w-19.5 px-2 py-1 rounded-md text-[14px] gap-2.5 paragraph-sm font-medium text-muted-foreground bg-transparent',
+        // A row, so a count or icon sits beside the label instead of stacking under it.
+        'flex flex-row items-center justify-center min-h-11 min-w-19.5 px-2 py-1 rounded-md gap-2 paragraph-sm font-medium text-muted-foreground bg-transparent',
         'data-active:bg-accent',
         'data-active:ring-1 data-active:ring-inset data-active:ring-border',
         'data-active:text-accent-foreground',
