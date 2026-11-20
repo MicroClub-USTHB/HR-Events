@@ -327,7 +327,8 @@ export function FormFieldEditor({
           required={isNew}
           autoComplete="off"
           maxLength={KEY_MAX}
-          className="font-mono"
+          // Only the typed key is code: the label and help text stay in the interface font.
+          className="[&_input]:font-mono"
           disabled={readOnly || !isNew}
           description={
             isNew

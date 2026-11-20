@@ -53,8 +53,9 @@ export function CheckinPage({
   const activeView: CheckinView = canScan ? view : 'attendance'
   const items = events.map((item) => ({ value: item.id, label: item.name }))
 
+  // Narrow for phones, but left-aligned like every other page so the heading does not jump.
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
+    <div className="flex w-full max-w-3xl flex-col gap-5">
       <PageHeader
         eyebrow="Workspace"
         title="Check-in"

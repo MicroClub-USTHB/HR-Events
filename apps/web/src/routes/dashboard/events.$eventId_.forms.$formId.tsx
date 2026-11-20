@@ -5,7 +5,7 @@ import {
   stripSearchParams,
   useRouter,
 } from '@tanstack/react-router'
-import { ArrowLeft, Rows3 } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { z } from 'zod'
 import { meOptions } from '@/features/auth'
 import {
@@ -190,7 +190,7 @@ function FormRoute() {
           to="/dashboard/events/$eventId"
           params={{ eventId }}
           search={{ tab: 'forms' }}
-          className="paragraph-sm inline-flex min-h-11 items-center gap-1.5 rounded-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="paragraph-sm inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-sm font-medium whitespace-nowrap text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <ArrowLeft aria-hidden="true" className="size-4" />
           Back to the forms
@@ -201,7 +201,6 @@ function FormRoute() {
           </McTabsTrigger>
           {canReadResponses && (
             <McTabsTrigger value="responses" className="min-h-11">
-              <Rows3 aria-hidden="true" className="size-4" />
               Responses
             </McTabsTrigger>
           )}

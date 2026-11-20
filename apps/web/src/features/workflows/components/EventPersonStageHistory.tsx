@@ -2,6 +2,7 @@ import { useId } from 'react'
 import { McAlert } from '@/shared/components/ui/mc-alert'
 import { McButton } from '@/shared/components/ui/mc-button'
 import { McSkeleton } from '@/shared/components/ui/mc-skeleton'
+import { formatDateTime } from '@/shared/lib/date'
 import { toWorkflowError } from '../api/mappers'
 import { useStageHistory, useWorkflows } from '../api/queries'
 
@@ -10,11 +11,6 @@ interface EventPersonStageHistoryProps {
   eventId: string
   eventPersonId: string
 }
-
-const dateFormat = new Intl.DateTimeFormat(undefined, {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-})
 
 // Every stage move of one event person, oldest first (the history is append-only). Meant for the people drawer.
 export function EventPersonStageHistory({
@@ -87,7 +83,7 @@ export function EventPersonStageHistory({
               </span>
               <span className="paragraph-xs text-muted-foreground">
                 <time dateTime={move.at.toISOString()}>
-                  {dateFormat.format(move.at)}
+                  {formatDateTime(move.at)}
                 </time>{' '}
                 · by {move.actor}
               </span>

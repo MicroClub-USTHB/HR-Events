@@ -279,7 +279,7 @@ function EventDetail({
       <div className="flex flex-col gap-1.5">
         <span
           id={phaseLabelId}
-          className="paragraph-xs font-semibold tracking-wider text-muted-foreground uppercase"
+          className="paragraph-sm font-medium text-muted-foreground"
         >
           Phase
         </span>
@@ -449,7 +449,7 @@ function EventOverview({
           <h2 className="header-xs text-foreground">Description</h2>
           {/* Plain text, never HTML: line breaks are kept by CSS. */}
           <p className="paragraph-sm break-words whitespace-pre-line text-muted-foreground">
-            {event.description || 'No description.'}
+            {event.description || 'No description'}
           </p>
         </section>
       </McCard>
