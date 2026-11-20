@@ -9,6 +9,7 @@ export type {
   AttendanceFilters,
   CheckinEventOption,
   CheckinPerson,
+  CheckinCode,
   CheckinView,
   ReissuedCode,
   ScanFailure,

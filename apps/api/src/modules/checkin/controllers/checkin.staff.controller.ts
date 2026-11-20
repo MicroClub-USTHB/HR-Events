@@ -17,10 +17,14 @@ import {
 } from '@modules/auth/decorators/auth.permission.decorator';
 import { CheckinAttendanceSchema } from '@modules/checkin/dtos/checkin.attendance.dto';
 import type { CheckinAttendanceDto } from '@modules/checkin/dtos/checkin.attendance.dto';
+import { CheckinCodeSchema } from '@modules/checkin/dtos/checkin.code.dto';
+import type { CheckinCodeDto } from '@modules/checkin/dtos/checkin.code.dto';
 import { CheckinReissueSchema } from '@modules/checkin/dtos/checkin.reissue.dto';
 import type { CheckinReissueDto } from '@modules/checkin/dtos/checkin.reissue.dto';
 import { CheckinScanSchema } from '@modules/checkin/dtos/checkin.scan.dto';
 import type { CheckinScanDto } from '@modules/checkin/dtos/checkin.scan.dto';
+import { CheckinCodeRequestSchema } from '@modules/checkin/dtos/request/checkin.code.request.dto';
+import type { CheckinCodeRequestDto } from '@modules/checkin/dtos/request/checkin.code.request.dto';
 import { CheckinReissueRequestSchema } from '@modules/checkin/dtos/request/checkin.reissue.request.dto';
 import type { CheckinReissueRequestDto } from '@modules/checkin/dtos/request/checkin.reissue.request.dto';
 import { CheckinScanRequestSchema } from '@modules/checkin/dtos/request/checkin.scan.request.dto';
@@ -77,5 +81,20 @@ export class CheckinStaffController {
         params: CheckinReissueRequestDto,
     ): Promise<IResponseReturn<CheckinReissueDto>> {
         return this.checkinHttpService.reissue(params);
+    }
+
+    // Same permission as a reissue: whoever sees a code can check that person in.
+    @Get('/code/:eventPersonId')
+    @ApiSuccessResponse(
+        'Read the active QR code of an event person',
+        CheckinCodeSchema,
+        200,
+    )
+    @RequirePermission('events.create')
+    async getCode(
+        @Param({ schema: CheckinCodeRequestSchema })
+        params: CheckinCodeRequestDto,
+    ): Promise<IResponseReturn<CheckinCodeDto>> {
+        return this.checkinHttpService.getCode(params);
     }
 }

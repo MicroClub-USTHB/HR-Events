@@ -47,6 +47,17 @@ export interface CheckinAttendanceDto {
 }
 
 /**
+ * Response of `GET /v1/staff/checkin/code/:eventPersonId`: the active code's
+ * token, issue time and QR image (HR shows them in the person's details).
+ * @public
+ */
+export interface CheckinCodeResponseDto {
+  token: string
+  issuedAt: string
+  qr: string
+}
+
+/**
  * Response of `POST /v1/staff/checkin/reissue/:eventPersonId`: the fresh
  * token, its issue time and its QR image (HR reissues and shows the code).
  * @public
