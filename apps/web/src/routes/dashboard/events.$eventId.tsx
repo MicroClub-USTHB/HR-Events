@@ -29,7 +29,12 @@ import {
   TEMPLATE_READ_PERMISSIONS,
   emailTemplateListOptions,
 } from '@/features/email-templates'
-import { PeoplePanel, peopleKeys, peopleListOptions } from '@/features/people'
+import {
+  PeoplePanel,
+  TeamMembers,
+  peopleKeys,
+  peopleListOptions,
+} from '@/features/people'
 import type { PeopleFilters } from '@/features/people'
 import { personTypeListOptions, usePersonTypes } from '@/features/person-types'
 import {
@@ -202,7 +207,11 @@ const panels: EventTabPanels = {
   },
   teams: {
     render: (event) => (
-      <TeamsPanel eventId={event.id} eventArchived={event.archived} />
+      <TeamsPanel
+        eventId={event.id}
+        eventArchived={event.archived}
+        members={(teamId) => <TeamMembers eventId={event.id} teamId={teamId} />}
+      />
     ),
     badge: (event) => <TeamsCount eventId={event.id} />,
     overview: (event, openTab) => (
