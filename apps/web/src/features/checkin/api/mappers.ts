@@ -2,12 +2,13 @@ import { z } from 'zod'
 import { EnumCheckinStatusCodeError } from '@hr-event/contracts'
 import type {
   CheckinAttendanceDto,
-  CheckinReissueResponseDto,
+  CheckinCodeResponseDto,
   CheckinScanResponseDto,
 } from '@hr-event/contracts'
 import { ApiError } from '@/shared/types'
 import type {
   Attendance,
+  CheckinCode,
   ReissuedCode,
   ScanFailure,
   ScanOutcome,
@@ -36,14 +37,28 @@ export function toAttendance(dto: CheckinAttendanceDto): Attendance {
 // Only a PNG data URL may become an <img src>; anything else is refused rather than rendered.
 const PNG_DATA_URL = /^data:image\/png;base64,[A-Za-z0-9+/]+=*$/
 
-// The raw token is dropped: HR only needs the image to show or print.
+// The raw token a reissue sends is dropped: the reissue dialog only shows the image.
 export function toReissuedCode(
-  dto: CheckinReissueResponseDto,
+  dto: Pick<CheckinCodeResponseDto, 'qr' | 'issuedAt'>,
 ): ReissuedCode | null {
   if (!PNG_DATA_URL.test(dto.qr)) {
     return null
   }
   return { qrImage: dto.qr, issuedAt: new Date(dto.issuedAt) }
+}
+
+// A person's details keep the token, so HR can read it out when the QR will not scan.
+export function toCheckinCode(dto: CheckinCodeResponseDto): CheckinCode | null {
+  const image = toReissuedCode(dto)
+  return image && { ...image, token: dto.token }
+}
+
+/** The person holds no active code: not accepted yet, or never issued one. */
+export function isNoActiveCode(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    statusCodeOf(error) === EnumCheckinStatusCodeError.notFound
+  )
 }
 
 // The API's error body carries a 5-digit statusCode.

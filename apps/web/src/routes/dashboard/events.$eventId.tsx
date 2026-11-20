@@ -17,6 +17,7 @@ import {
 } from '@/features/events'
 import type { EventTabPanels, HrEvent } from '@/features/events'
 import { meOptions } from '@/features/auth'
+import { PersonCheckinCode } from '@/features/checkin'
 import { DiscordPanel, eventDiscordOptions } from '@/features/discord'
 import { FormsPanel, formListOptions } from '@/features/forms'
 import {
@@ -446,10 +447,13 @@ function PeopleTab({ event }: { event: HrEvent }) {
       personTypes={personTypes.data}
       personTypesFailed={personTypes.isError}
       personExtra={(eventPersonId) => (
-        <EventPersonStageHistory
-          eventId={event.id}
-          eventPersonId={eventPersonId}
-        />
+        <>
+          <PersonCheckinCode eventPersonId={eventPersonId} />
+          <EventPersonStageHistory
+            eventId={event.id}
+            eventPersonId={eventPersonId}
+          />
+        </>
       )}
     />
   )

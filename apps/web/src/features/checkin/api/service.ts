@@ -2,6 +2,7 @@ import { apiClient } from '@/shared/lib/api-client'
 import type { ApiResponse, PaginatedResponse } from '@/shared/types'
 import type {
   CheckinAttendanceDto,
+  CheckinCodeResponseDto,
   CheckinReissueResponseDto,
   CheckinScanRequestDto,
   CheckinScanResponseDto,
@@ -29,6 +30,13 @@ export const checkinService = {
     apiClient
       .post<ApiResponse<CheckinReissueResponseDto>>(
         `/v1/staff/checkin/reissue/${eventPersonId}`,
+      )
+      .then((res) => res.data.data),
+
+  getCode: (eventPersonId: string) =>
+    apiClient
+      .get<ApiResponse<CheckinCodeResponseDto>>(
+        `/v1/staff/checkin/code/${eventPersonId}`,
       )
       .then((res) => res.data.data),
 }

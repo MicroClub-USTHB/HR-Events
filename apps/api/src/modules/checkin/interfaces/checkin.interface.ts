@@ -38,3 +38,10 @@ export interface ICheckinReissue {
     issuedAt: Date;
     qr: string;
 }
+
+/** The active code of an event person as HR sees it: the token and its image. */
+export interface ICheckinCode {
+    token: string;
+    issuedAt: Date;
+    qr: string;
+}

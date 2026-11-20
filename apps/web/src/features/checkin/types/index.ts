@@ -1,5 +1,5 @@
-// UI types of check-in (scope S13). The QR token is an opaque server value: it only travels in a scan
-// request and in the reissue answer's image, and is never kept in a UI type.
+// UI types of check-in (scope S13). The QR token is an opaque server value: it travels in a scan request
+// and in images, and is kept in one UI type only, `CheckinCode`, shown to events.create in a person's details.
 
 /** Who a scanned or listed token belongs to. */
 export interface CheckinPerson {
@@ -43,10 +43,15 @@ export interface Attendance {
   person: CheckinPerson
 }
 
-/** The fresh code after a reissue: its image (a PNG data URL) and when it was issued. */
+/** The fresh code after a reissue: its image (a PNG data URL) and when it was issued, no raw token. */
 export interface ReissuedCode {
   qrImage: string
   issuedAt: Date
+}
+
+/** A person's active code in their details: the image plus the token, typed at the door when a QR will not scan. */
+export interface CheckinCode extends ReissuedCode {
+  token: string
 }
 
 /** An event the volunteer can check people in for. */

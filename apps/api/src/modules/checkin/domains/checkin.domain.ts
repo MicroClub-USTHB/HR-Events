@@ -14,6 +14,7 @@ import { CheckinTokenRevokedException } from '@modules/checkin/exceptions/checki
 import { CheckinWrongEventException } from '@modules/checkin/exceptions/checkin.wrong-event.exception';
 import type {
     ICheckinAttendance,
+    ICheckinCode,
     ICheckinPersonProfile,
     ICheckinReissue,
     ICheckinScanOutcome,
@@ -249,6 +250,23 @@ export class CheckinDomain {
                 qr: await this.renderQr(created.token),
             };
         });
+    }
+
+    /** The active code of an event person, read only: unlike a reissue, the code keeps working. */
+    async getCode(eventPersonId: string): Promise<ICheckinCode> {
+        const active =
+            await this.checkinRepository.findOneActiveByEventPersonId(
+                eventPersonId,
+            );
+        if (!active) {
+            throw new CheckinTokenNotFoundException();
+        }
+
+        return {
+            token: active.token,
+            issuedAt: active.issuedAt,
+            qr: await this.renderQr(active.token),
+        };
     }
 
     async renderQr(token: string): Promise<string> {

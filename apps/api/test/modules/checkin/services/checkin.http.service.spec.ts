@@ -18,6 +18,7 @@ describe('CheckinHttpService', () => {
     const checkinDomain = {
         scan: vi.fn(),
         reissue: vi.fn(),
+        getCode: vi.fn(),
         getListOffsetByStaff: vi.fn(),
     };
     const paginationService = {
@@ -140,5 +141,24 @@ describe('CheckinHttpService', () => {
                 qr: 'data:image/png;base64,qr',
             },
         });
+    });
+
+    it('maps the current code to the wire shape', async () => {
+        checkinDomain.getCode.mockResolvedValue({
+            token: 'active-token',
+            issuedAt: new Date('2026-12-02T00:00:00Z'),
+            qr: 'data:image/png;base64,qr',
+        });
+
+        await expect(
+            service.getCode({ eventPersonId: 'ep1' }),
+        ).resolves.toEqual({
+            data: {
+                token: 'active-token',
+                issuedAt: '2026-12-02T00:00:00.000Z',
+                qr: 'data:image/png;base64,qr',
+            },
+        });
+        expect(checkinDomain.getCode).toHaveBeenCalledWith('ep1');
     });
 });
