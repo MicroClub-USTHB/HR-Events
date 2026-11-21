@@ -13,6 +13,7 @@ export const DISCORD_FIELD_KEY = 'discord_id'
 export const SHORT_TEXT_MAX = 255
 export const LONG_TEXT_MAX = 2000
 export const EMAIL_MAX = 254
+export const TEAM_NAME_MAX = 120
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const PHONE_REGEX = /^\+?[0-9\s\-().]{6,25}$/
@@ -95,6 +96,9 @@ function answerSchema(field: PublicFormField): z.ZodType<PublicFormAnswer> {
       return choiceSchema(field)
     case 'multiple_choice':
       return multipleChoiceSchema(field)
+    // An existing team's name or a new one: the API joins or creates it when the answers are pulled.
+    case 'team':
+      return textSchema(field, TEAM_NAME_MAX)
     case 'file':
       // The API refuses file fields on a public form; a stored definition that still has one is caught there.
       return z.string()

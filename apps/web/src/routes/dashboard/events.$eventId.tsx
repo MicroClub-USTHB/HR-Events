@@ -17,6 +17,7 @@ import {
 } from '@/features/events'
 import type { EventTabPanels, HrEvent } from '@/features/events'
 import { meOptions } from '@/features/auth'
+import { PersonCheckinCode } from '@/features/checkin'
 import { DiscordPanel, eventDiscordOptions } from '@/features/discord'
 import { FormsPanel, formListOptions } from '@/features/forms'
 import {
@@ -28,7 +29,12 @@ import {
   TEMPLATE_READ_PERMISSIONS,
   emailTemplateListOptions,
 } from '@/features/email-templates'
-import { PeoplePanel, peopleKeys, peopleListOptions } from '@/features/people'
+import {
+  PeoplePanel,
+  TeamMembers,
+  peopleKeys,
+  peopleListOptions,
+} from '@/features/people'
 import type { PeopleFilters } from '@/features/people'
 import { personTypeListOptions, usePersonTypes } from '@/features/person-types'
 import {
@@ -201,7 +207,11 @@ const panels: EventTabPanels = {
   },
   teams: {
     render: (event) => (
-      <TeamsPanel eventId={event.id} eventArchived={event.archived} />
+      <TeamsPanel
+        eventId={event.id}
+        eventArchived={event.archived}
+        members={(teamId) => <TeamMembers eventId={event.id} teamId={teamId} />}
+      />
     ),
     badge: (event) => <TeamsCount eventId={event.id} />,
     overview: (event, openTab) => (
@@ -446,10 +456,13 @@ function PeopleTab({ event }: { event: HrEvent }) {
       personTypes={personTypes.data}
       personTypesFailed={personTypes.isError}
       personExtra={(eventPersonId) => (
-        <EventPersonStageHistory
-          eventId={event.id}
-          eventPersonId={eventPersonId}
-        />
+        <>
+          <PersonCheckinCode eventPersonId={eventPersonId} />
+          <EventPersonStageHistory
+            eventId={event.id}
+            eventPersonId={eventPersonId}
+          />
+        </>
       )}
     />
   )

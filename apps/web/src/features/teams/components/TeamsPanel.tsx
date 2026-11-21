@@ -1,5 +1,6 @@
-import { Archive, Pencil, Plus, UsersRound } from 'lucide-react'
+import { Archive, ChevronRight, Pencil, Plus, UsersRound } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import { ConfirmDialog } from '@/shared/components/common/ConfirmDialog'
 import { EmptyState } from '@/shared/components/common/EmptyState'
 import { McAlert } from '@/shared/components/ui/mc-alert'
@@ -8,6 +9,7 @@ import { McCard } from '@/shared/components/ui/mc-card'
 import { McSkeleton } from '@/shared/components/ui/mc-skeleton'
 import { toast } from '@/shared/components/ui/mc-sonner'
 import { useCan } from '@/shared/hooks/use-can'
+import { cn } from '@/shared/lib/utils'
 import { toTeamError } from '../api/mappers'
 import { useArchiveTeam } from '../api/mutations'
 import { useTeams } from '../api/queries'
@@ -18,10 +20,16 @@ interface TeamsPanelProps {
   eventId: string
   /** The teams of an archived event stay readable, but the API refuses every change (51002). */
   eventArchived: boolean
+  /** A team's members, shown when its row is opened. Filled by the route (people), so teams never imports people. */
+  members?: (teamId: string) => ReactNode
 }
 
 // The Teams tab of an event (scope S6): its participant teams.
-export function TeamsPanel({ eventId, eventArchived }: TeamsPanelProps) {
+export function TeamsPanel({
+  eventId,
+  eventArchived,
+  members,
+}: TeamsPanelProps) {
   const teams = useTeams(eventId)
   // Cosmetic: the API refuses every change without events.create.
   const editable = useCan('events.create') && !eventArchived
@@ -126,6 +134,7 @@ export function TeamsPanel({ eventId, eventArchived }: TeamsPanelProps) {
         <TeamList
           teams={teams.data}
           editable={editable}
+          members={members}
           onEdit={(team) => {
             setEditingId(team.id)
             setIsEditOpen(true)
@@ -186,52 +195,117 @@ export function TeamsPanel({ eventId, eventArchived }: TeamsPanelProps) {
 interface TeamListProps {
   teams: Team[]
   editable: boolean
+  members?: (teamId: string) => ReactNode
   onEdit: (team: Team) => void
   onArchive: (team: Team) => void
 }
 
-function TeamList({ teams, editable, onEdit, onArchive }: TeamListProps) {
+function TeamList({
+  teams,
+  editable,
+  members,
+  onEdit,
+  onArchive,
+}: TeamListProps) {
+  // Several teams can be open at once, to compare them.
+  const [openIds, setOpenIds] = useState<ReadonlySet<string>>(new Set())
+  const listId = useId()
+
+  function toggle(teamId: string) {
+    setOpenIds((current) => {
+      const next = new Set(current)
+      if (next.has(teamId)) {
+        next.delete(teamId)
+      } else {
+        next.add(teamId)
+      }
+      return next
+    })
+  }
+
   return (
     <McCard>
       <ul className="flex flex-col divide-y divide-border">
-        {teams.map((team) => (
-          <li
-            key={team.id}
-            className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-start"
-          >
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <p className="paragraph-md font-medium break-words text-foreground">
+        {teams.map((team) => {
+          const open = openIds.has(team.id)
+          const membersId = `${listId}-${team.id}`
+          const summary = (
+            <>
+              <span className="paragraph-md font-medium break-words text-foreground">
                 {team.name}
-              </p>
+              </span>
               {/* Plain text, never HTML: line breaks are kept by CSS. */}
-              <p className="paragraph-sm break-words whitespace-pre-line text-muted-foreground">
-                {team.description || 'No description.'}
-              </p>
-            </div>
-            {editable && (
-              <div className="flex gap-1 self-end sm:self-auto">
-                <McButton
-                  variant="tertiary"
-                  size="sm"
-                  icon="only"
-                  iconDefinition={<Pencil aria-hidden="true" />}
-                  aria-label={`Edit ${team.name}`}
-                  onClick={() => onEdit(team)}
-                  className="min-h-11 min-w-11"
-                />
-                <McButton
-                  variant="tertiary"
-                  size="sm"
-                  icon="only"
-                  iconDefinition={<Archive aria-hidden="true" />}
-                  aria-label={`Archive ${team.name}`}
-                  onClick={() => onArchive(team)}
-                  className="min-h-11 min-w-11"
-                />
+              <span className="paragraph-sm break-words whitespace-pre-line text-muted-foreground">
+                {team.description || 'No description'}
+              </span>
+            </>
+          )
+          return (
+            <li
+              key={team.id}
+              className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0"
+            >
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+                {members ? (
+                  // The whole name and description open the members, so the target is large.
+                  <button
+                    type="button"
+                    aria-expanded={open}
+                    aria-controls={membersId}
+                    onClick={() => toggle(team.id)}
+                    className="-m-1 flex min-h-11 min-w-0 flex-1 items-start gap-2 rounded-md p-1 text-left outline-none hover:bg-primary/5 focus-visible:ring-3 focus-visible:ring-ring/50"
+                  >
+                    <ChevronRight
+                      aria-hidden="true"
+                      className={cn(
+                        'mt-1 size-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none',
+                        open && 'rotate-90',
+                      )}
+                    />
+                    <span className="flex min-w-0 flex-col gap-0.5">
+                      {summary}
+                    </span>
+                  </button>
+                ) : (
+                  <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    {summary}
+                  </div>
+                )}
+                {editable && (
+                  <div className="flex gap-1 self-end sm:self-auto">
+                    <McButton
+                      variant="tertiary"
+                      size="sm"
+                      icon="only"
+                      iconDefinition={<Pencil aria-hidden="true" />}
+                      aria-label={`Edit ${team.name}`}
+                      onClick={() => onEdit(team)}
+                      className="min-h-11 min-w-11"
+                    />
+                    <McButton
+                      variant="tertiary"
+                      size="sm"
+                      icon="only"
+                      iconDefinition={<Archive aria-hidden="true" />}
+                      aria-label={`Archive ${team.name}`}
+                      onClick={() => onArchive(team)}
+                      className="min-h-11 min-w-11"
+                    />
+                  </div>
+                )}
               </div>
-            )}
-          </li>
-        ))}
+              {members && open && (
+                <section
+                  id={membersId}
+                  aria-label={`Members of ${team.name}`}
+                  className="ml-6 rounded-md border border-border p-3"
+                >
+                  {members(team.id)}
+                </section>
+              )}
+            </li>
+          )
+        })}
       </ul>
     </McCard>
   )

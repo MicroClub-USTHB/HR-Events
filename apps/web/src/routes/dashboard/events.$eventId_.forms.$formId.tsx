@@ -5,7 +5,7 @@ import {
   stripSearchParams,
   useRouter,
 } from '@tanstack/react-router'
-import { ArrowLeft, Rows3 } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { z } from 'zod'
 import { meOptions } from '@/features/auth'
 import {
@@ -19,6 +19,7 @@ import {
   formDetailOptions,
   useForm,
 } from '@/features/forms'
+import { personTypeListOptions, usePersonTypes } from '@/features/person-types'
 import {
   ResponsesNoAccess,
   ResponsesPanel,
@@ -90,6 +91,7 @@ export const Route = createFileRoute(
       throw notFound()
     }
     void context.queryClient.prefetchQuery(workflowListOptions(params.eventId))
+    void context.queryClient.prefetchQuery(personTypeListOptions())
     // The responses tab filters by team and by stage, and pages a list: prefetch them only when the member
     // may read answers (the guard has just cached the member).
     const me = context.queryClient.getQueryData(meOptions().queryKey)
@@ -166,6 +168,7 @@ function FormRoute() {
   const navigate = Route.useNavigate()
   // The form's workflow picker lists the event's workflows: the route composes both features.
   const workflows = useWorkflows(eventId)
+  const personTypes = usePersonTypes()
   const event = useEvent(eventId)
   const form = useForm(formId)
   const canReadResponses = useCan('events.responses.read')
@@ -187,7 +190,7 @@ function FormRoute() {
           to="/dashboard/events/$eventId"
           params={{ eventId }}
           search={{ tab: 'forms' }}
-          className="paragraph-sm inline-flex min-h-11 items-center gap-1.5 rounded-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="paragraph-sm inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-sm font-medium whitespace-nowrap text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <ArrowLeft aria-hidden="true" className="size-4" />
           Back to the forms
@@ -198,7 +201,6 @@ function FormRoute() {
           </McTabsTrigger>
           {canReadResponses && (
             <McTabsTrigger value="responses" className="min-h-11">
-              <Rows3 aria-hidden="true" className="size-4" />
               Responses
             </McTabsTrigger>
           )}
@@ -210,7 +212,14 @@ function FormRoute() {
           eventId={eventId}
           formId={formId}
           eventArchived={event.data?.archived === true}
-          workflows={workflows.data}
+          // The builder offers a team field only on participant workflows: the route joins both features.
+          workflows={workflows.data?.map(({ id, name, personTypeId }) => ({
+            id,
+            name,
+            forParticipants:
+              personTypes.data?.find((type) => type.id === personTypeId)
+                ?.name === 'participant',
+          }))}
           queue={<SubmissionStatusCard formId={formId} />}
         />
       </McTabsPanel>

@@ -19,8 +19,8 @@ real swappable seam), `worker` (interval job harness, no tables). Features live 
 | `staff`      | S5, S6    | `event_staff`                                                            | event (+ kit `mcid` for the membership check)  |
 | `person`     | S5, S12   | `person_types`, `persons`, `event_persons`, `person_identity_mismatches` | event, team                                    |
 | `workflow`   | S11       | `workflows`, `workflow_stages`, `stage_transitions`                      | event, person                                  |
-| `form`       | S7        | `forms`, `form_fields`                                                   | event, workflow                                |
-| `submission` | S8, S9    | `submissions`, `answers`, `ingest_cursors`, `registration_outbox`        | form, workflow, person                         |
+| `form`       | S7        | `forms`, `form_fields`                                                   | event, workflow, team                          |
+| `submission` | S8, S9    | `submissions`, `answers`, `ingest_cursors`, `registration_outbox`        | form, workflow, person, team                   |
 | `checkin`    | S13       | `qr_tokens`                                                              | workflow, person, team                         |
 | `review`     | S10       | `review_decisions`                                                       | event, submission, workflow, checkin, person   |
 | `email`      | S14       | `email_templates`, `email_sends`                                         | event, workflow, checkin, person (+ kit email) |
@@ -35,9 +35,11 @@ flowchart LR
   workflow --> person
   form --> event
   form --> workflow
+  form --> team
   submission --> form
   submission --> workflow
   submission --> person
+  submission --> team
   checkin --> workflow
   checkin --> person
   checkin --> team

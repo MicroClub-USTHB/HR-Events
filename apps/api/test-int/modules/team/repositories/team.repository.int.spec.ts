@@ -68,6 +68,30 @@ describe('TeamRepository', () => {
         });
     });
 
+    it('lists every team of one event by name, archived ones included', async () => {
+        await withIsolatedDatabase(async database => {
+            const repository = buildRepository(database);
+            await repository.create(buildData({ name: 'Media' }));
+            const archived = await repository.create(
+                buildData({ name: 'Alpha' }),
+            );
+            await repository.archiveById(archived.id);
+            await repository.create(buildData({ name: 'Logistics' }));
+            await repository.create(
+                buildData({ eventId: otherEventId, name: 'Other' }),
+            );
+
+            const teams = await repository.findAllByEventId(eventId);
+
+            expect(teams.map(team => team.name)).toEqual([
+                'Alpha',
+                'Logistics',
+                'Media',
+            ]);
+            expect(teams[0]?.archivedAt).toBeInstanceOf(Date);
+        });
+    });
+
     it('rejects a second team with the same name in the same event', async () => {
         await withIsolatedDatabase(async database => {
             const repository = buildRepository(database);

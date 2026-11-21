@@ -5,6 +5,7 @@ import {
 } from '@modules/form/constants/form.constant';
 import { EnumFormFieldType } from '@modules/form/enums/form.field-type.enum';
 import type { IFormField } from '@modules/form/interfaces/form.field.interface';
+import { TeamNameMaxLength } from '@modules/team/constants/team.constant';
 
 /**
  * One field of an MCID flat form schema (`@mcid/form-schema` `Field`).
@@ -46,6 +47,9 @@ export class FormMcidSchemaUtil {
                 return 'phone';
             case EnumFormFieldType.file:
                 return 'file';
+            // The team list changes after the schema is locked: MCID gets the team name as text.
+            case EnumFormFieldType.team:
+                return 'string';
         }
     }
 
@@ -62,6 +66,9 @@ export class FormMcidSchemaUtil {
         }
         if (field.type === EnumFormFieldType.short_text) {
             entry.maxLength = FormShortTextMaxLength;
+        }
+        if (field.type === EnumFormFieldType.team) {
+            entry.maxLength = TeamNameMaxLength;
         }
         if (
             field.type === EnumFormFieldType.single_choice ||

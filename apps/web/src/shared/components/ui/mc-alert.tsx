@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { CircleAlert, CircleCheck, Popcorn } from 'lucide-react';
+import { CircleAlert, CircleCheck, Info } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 
 type AlertVariant = 'success' | 'default' | 'destructive';
@@ -14,10 +14,9 @@ interface McAlertProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 const variantStyles: Record<AlertVariant, string> = {
-  success:
-    'border border-success rounded-lg w-fit max-w-[719px] pt-[12px] pb-[14px] pl-[12px] pr-[12px]',
-  default: 'border border-border rounded-lg w-fit max-w-[719px] pl-[16px] pr-3 py-3',
-  destructive: 'border border-destructive rounded-lg w-fit max-w-[719px] pl-[16px] pr-4 py-3',
+  success: 'border border-success rounded-lg w-fit max-w-[719px] px-4 py-3',
+  default: 'border border-border rounded-lg w-fit max-w-[719px] px-4 py-3',
+  destructive: 'border border-destructive rounded-lg w-fit max-w-[719px] px-4 py-3',
 };
 
 const titleStyles: Record<AlertVariant, string> = {
@@ -34,12 +33,12 @@ const descStyles: Record<AlertVariant, string> = {
 
 const iconMap: Record<AlertVariant, React.ReactNode> = {
   success: <CircleCheck className="size-4 shrink-0 stroke-2 text-success" />,
-  default: <Popcorn className="size-4 shrink-0 stroke-2 text-card-foreground" />,
+  default: <Info className="size-4 shrink-0 stroke-2 text-card-foreground" />,
   destructive: <CircleAlert className="size-4 shrink-0 stroke-2 text-destructive" />,
 };
 
 const iconGap: Record<AlertVariant, string> = {
-  success: 'gap-1',
+  success: 'gap-3',
   default: 'gap-3',
   destructive: 'gap-3',
 };

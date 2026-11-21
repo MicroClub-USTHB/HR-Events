@@ -8,6 +8,7 @@ import { McAlert } from '@/shared/components/ui/mc-alert'
 import { McBadge } from '@/shared/components/ui/mc-badge'
 import { McButton } from '@/shared/components/ui/mc-button'
 import { McSkeleton } from '@/shared/components/ui/mc-skeleton'
+import { formatDateTime } from '@/shared/lib/date'
 import { toReviewError } from '../api/mappers'
 import { useReviewHistory } from '../api/queries'
 import type {
@@ -29,7 +30,7 @@ const columns = column.columns([
     header: 'Date & Time',
     cell: (info) => (
       <span className="whitespace-nowrap text-muted-foreground">
-        {formatDate(info.getValue())}
+        {formatDateTime(info.getValue())}
       </span>
     ),
   }),
@@ -154,14 +155,4 @@ function OutcomeBadge({ outcome }: { outcome: DecisionOutcome }) {
     return <McBadge variant="secondary">Waitlisted</McBadge>
   }
   return <McBadge variant="destructive">Rejected</McBadge>
-}
-
-function formatDate(date: Date): string {
-  return new Intl.DateTimeFormat('en-GB', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(date)
 }

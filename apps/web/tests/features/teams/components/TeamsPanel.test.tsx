@@ -62,8 +62,36 @@ describe('TeamsPanel', () => {
     expect(screen.getByText('Hackathon, track A')).toBeVisible()
     expect(screen.getByText('Byte Busters')).toBeVisible()
     // A team without a description says so.
-    expect(screen.getByText('No description.')).toBeVisible()
+    expect(screen.getByText('No description')).toBeVisible()
     expect(screen.getAllByRole('button', { name: 'New team' })).toHaveLength(1)
+  })
+
+  it('opens and closes a team to show its members', async () => {
+    const user = userEvent.setup()
+    await renderWithRouter(
+      <TeamsPanel
+        eventId={eventDto.id}
+        eventArchived={false}
+        members={(teamId) => <p>Members of {teamId}</p>}
+      />,
+      { permissions: ['events.create'] },
+    )
+
+    const alpha = await screen.findByRole('button', { name: /^Team Alpha/ })
+    expect(alpha).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByText(`Members of ${teamDto.id}`)).toBeNull()
+
+    await user.click(alpha)
+    expect(alpha).toHaveAttribute('aria-expanded', 'true')
+    expect(
+      within(
+        screen.getByRole('region', { name: 'Members of Team Alpha' }),
+      ).getByText(`Members of ${teamDto.id}`),
+    ).toBeVisible()
+
+    await user.click(alpha)
+    expect(alpha).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByText(`Members of ${teamDto.id}`)).toBeNull()
   })
 
   it('shows the empty state when the event has no teams', async () => {

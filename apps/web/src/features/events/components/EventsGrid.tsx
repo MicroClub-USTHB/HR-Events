@@ -50,8 +50,8 @@ export function EventsGrid({
                 label="Dates"
               >
                 {formatDateTime(event.startsAt)}{' '}
-                {/* Screen readers would say "right arrow": they read "to" instead. */}
-                <span aria-hidden="true">→</span>
+                {/* The same dash as the event page header; screen readers read "to" instead. */}
+                <span aria-hidden="true">–</span>
                 <span className="sr-only">to</span>{' '}
                 {formatDateTime(event.endsAt)}
               </CardFact>

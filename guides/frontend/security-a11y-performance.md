@@ -12,7 +12,9 @@
 5. External links: `target="_blank"` needs `rel="noopener noreferrer"` (lint-enforced).
 6. **Personal data**: show form answers only to roles with `events.responses.read`; never log them to the console;
    never put them in URLs or query keys beyond ids.
-7. **QR tokens** are opaque server values: never derive, log or store them client-side beyond the scan result.
+7. **QR tokens** are opaque server values: never derive, log or store them client-side beyond the scan result. One exception
+   (owner decision, 20 Nov 2026): a person's details show their active code (QR and token text, to type at the door when a
+   QR will not scan) to members with `events.create` only, held in the Query cache and never persisted or logged.
 8. Do not add third-party scripts, analytics or fonts from new origins without asking (privacy of non-member participants).
 9. Treat all API data as untrusted: it is typed by contract but still rendered safely.
 

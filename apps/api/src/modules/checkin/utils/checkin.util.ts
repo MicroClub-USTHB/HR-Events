@@ -3,10 +3,12 @@ import { Injectable } from '@nestjs/common';
 import { toDataURL } from 'qrcode';
 import { CheckinTokenByteLength } from '@modules/checkin/constants/checkin.constant';
 import type { CheckinAttendanceDto } from '@modules/checkin/dtos/checkin.attendance.dto';
+import type { CheckinCodeDto } from '@modules/checkin/dtos/checkin.code.dto';
 import type { CheckinReissueDto } from '@modules/checkin/dtos/checkin.reissue.dto';
 import type { CheckinScanDto } from '@modules/checkin/dtos/checkin.scan.dto';
 import type {
     ICheckinAttendance,
+    ICheckinCode,
     ICheckinReissue,
     ICheckinScanOutcome,
 } from '@modules/checkin/interfaces/checkin.interface';
@@ -47,6 +49,14 @@ export class CheckinUtil {
             token: reissue.token,
             issuedAt: reissue.issuedAt.toISOString(),
             qr: reissue.qr,
+        };
+    }
+
+    mapCode(code: ICheckinCode): CheckinCodeDto {
+        return {
+            token: code.token,
+            issuedAt: code.issuedAt.toISOString(),
+            qr: code.qr,
         };
     }
 }

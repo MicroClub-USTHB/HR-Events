@@ -5,7 +5,9 @@ import type {
     IResponseReturn,
 } from '@common/response/interfaces/response.interface';
 import type { CheckinAttendanceDto } from '@modules/checkin/dtos/checkin.attendance.dto';
+import type { CheckinCodeDto } from '@modules/checkin/dtos/checkin.code.dto';
 import type { CheckinReissueDto } from '@modules/checkin/dtos/checkin.reissue.dto';
+import type { CheckinCodeRequestDto } from '@modules/checkin/dtos/request/checkin.code.request.dto';
 import type { CheckinScanDto } from '@modules/checkin/dtos/checkin.scan.dto';
 import type { CheckinReissueRequestDto } from '@modules/checkin/dtos/request/checkin.reissue.request.dto';
 import type { CheckinScanRequestDto } from '@modules/checkin/dtos/request/checkin.scan.request.dto';
@@ -52,5 +54,13 @@ export class CheckinHttpService {
         const reissue = await this.checkinDomain.reissue(params.eventPersonId);
 
         return { data: this.checkinUtil.mapReissue(reissue) };
+    }
+
+    async getCode(
+        params: CheckinCodeRequestDto,
+    ): Promise<IResponseReturn<CheckinCodeDto>> {
+        const code = await this.checkinDomain.getCode(params.eventPersonId);
+
+        return { data: this.checkinUtil.mapCode(code) };
     }
 }

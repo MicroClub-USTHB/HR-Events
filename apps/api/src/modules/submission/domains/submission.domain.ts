@@ -13,6 +13,7 @@ import {
     FormReservedDiscordFieldKey,
 } from '@modules/form/constants/form.constant';
 import { FormDomain } from '@modules/form/domains/form.domain';
+import { EnumFormFieldType } from '@modules/form/enums/form.field-type.enum';
 import { EnumFormPurpose } from '@modules/form/enums/form.purpose.enum';
 import type { IFormWithFields } from '@modules/form/interfaces/form.interface';
 import { PersonMismatchSource } from '@modules/person/constants/person.constant';
@@ -73,6 +74,46 @@ export class SubmissionDomain {
             return String(value);
         }
         return null;
+    }
+
+    /**
+     * The team field's answer puts the participant in that team of the event, created when it does not
+     * exist yet. The latest pulled submission wins. A failure leaves the team to HR and never blocks intake.
+     */
+    private async joinTeamFromAnswer(
+        form: IFormWithFields,
+        eventPersonId: string,
+        payload: Record<string, unknown>,
+    ): Promise<void> {
+        const teamField = form.fields.find(
+            f => f.type === EnumFormFieldType.team,
+        );
+        const teamName = teamField
+            ? this.extractString(payload[teamField.key])
+            : null;
+        if (!teamName) {
+            return;
+        }
+
+        try {
+            const team = await this.teamDomain.findOrCreateByName(
+                form.eventId,
+                teamName,
+            );
+            if (!team) {
+                this.logger.warn(
+                    `Event person ${eventPersonId} named an archived team: left without a team`,
+                );
+                return;
+            }
+            await this.personDomain.assignTeam(eventPersonId, {
+                teamId: team.id,
+            });
+        } catch (error) {
+            this.logger.warn(
+                `Event person ${eventPersonId} could not join a team: ${error instanceof Error ? error.name : 'Unknown error'}`,
+            );
+        }
     }
 
     private async ingestRecord(
@@ -194,6 +235,10 @@ export class SubmissionDomain {
                 unlinkedReason = 'No matching participant found in event';
                 wasUnlinked = true;
             }
+        }
+
+        if (eventPersonId && form.purpose === EnumFormPurpose.registration) {
+            await this.joinTeamFromAnswer(form, eventPersonId, payload);
         }
 
         const submission = await this.submissionRepository.createInTx(tx, {

@@ -177,6 +177,38 @@ describe('FormBuilderPage', () => {
     ).toHaveAttribute('aria-disabled', 'true')
   })
 
+  it('offers the team field only on a registration form for participants', async () => {
+    answerForm(draftFormDto)
+    const user = userEvent.setup()
+    await renderWithRouter(
+      <FormBuilderPage
+        eventId={eventDto.id}
+        formId={draftFormDto.id}
+        eventArchived={false}
+        workflows={[{ ...workflows[0], forParticipants: true }]}
+      />,
+      { permissions: ['events.create'] },
+    )
+
+    await user.click(await screen.findByRole('button', { name: 'New field' }))
+    await user.click(screen.getByRole('combobox', { name: 'Type' }))
+    expect(
+      await screen.findByRole('option', { name: 'Team (join or create)' }),
+    ).not.toHaveAttribute('aria-disabled', 'true')
+  })
+
+  it('disables the team field when the workflow is not for participants', async () => {
+    answerForm(draftFormDto)
+    const user = userEvent.setup()
+    await renderBuilder()
+
+    await user.click(await screen.findByRole('button', { name: 'New field' }))
+    await user.click(screen.getByRole('combobox', { name: 'Type' }))
+    expect(
+      await screen.findByRole('option', { name: /^Team \(join or create\)/ }),
+    ).toHaveAttribute('aria-disabled', 'true')
+  })
+
   it('warns that an open form is locked and offers no new field', async () => {
     answerForm({ ...draftFormDto, status: 'open', webhookLinked: true })
     await renderBuilder()
@@ -269,5 +301,25 @@ describe('FormBuilderPage', () => {
     expect(
       await screen.findByText('Link the webhook by hand for now'),
     ).toBeVisible()
+  })
+
+  it('links an open form to its public page, even for a read-only member', async () => {
+    answerForm({ ...draftFormDto, status: 'open' })
+    await renderBuilder(['events.review'])
+
+    const link = await screen.findByRole('link', { name: 'Open public form' })
+    expect(link).toHaveAttribute('href', '/f/hackathon-2026')
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(screen.getByRole('button', { name: 'Copy link' })).toBeVisible()
+  })
+
+  it('has no public link while the form is a draft', async () => {
+    answerForm(draftFormDto)
+    await renderBuilder()
+
+    await screen.findByRole('region', { name: 'Fields' })
+    expect(
+      screen.queryByRole('link', { name: 'Open public form' }),
+    ).not.toBeInTheDocument()
   })
 })

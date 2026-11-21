@@ -12,4 +12,5 @@ export enum EnumFormFieldType {
     email = 'email',
     phone = 'phone',
     file = 'file',
+    team = 'team',
 }

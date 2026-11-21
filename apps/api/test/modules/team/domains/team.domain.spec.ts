@@ -50,6 +50,7 @@ describe('TeamDomain', () => {
         create: vi.fn(),
         updateById: vi.fn(),
         archiveById: vi.fn(),
+        findAllByEventId: vi.fn(),
     };
     const eventDomain = { getOneById: vi.fn() };
     const databaseUtil = { isUniqueViolation: vi.fn() };
@@ -259,5 +260,71 @@ describe('TeamDomain', () => {
             TeamArchivedException,
         );
         expect(teamRepository.archiveById).not.toHaveBeenCalled();
+    });
+
+    describe('teams chosen on a registration form', () => {
+        const alpha = buildTeam({ name: 'Alpha' });
+        const archived = buildTeam({
+            id: '1c1c1c1c-8f0f-4a53-9a43-2a5f3f2d9e11',
+            name: 'Old',
+            archivedAt: new Date('2026-10-02T00:00:00.000Z'),
+        });
+
+        it('lists only the teams a participant can join', async () => {
+            teamRepository.findAllByEventId.mockResolvedValue([
+                alpha,
+                archived,
+            ]);
+
+            await expect(domain.getJoinableNames(eventId)).resolves.toEqual([
+                'Alpha',
+            ]);
+        });
+
+        it('joins an existing team whatever the case and spaces', async () => {
+            teamRepository.findAllByEventId.mockResolvedValue([alpha]);
+
+            await expect(
+                domain.findOrCreateByName(eventId, '  aLPHA '),
+            ).resolves.toBe(alpha);
+            expect(teamRepository.create).not.toHaveBeenCalled();
+        });
+
+        it('creates the team when the event has none of that name', async () => {
+            teamRepository.findAllByEventId.mockResolvedValue([alpha]);
+            const created = buildTeam({ name: 'Bravo' });
+            teamRepository.create.mockResolvedValue(created);
+
+            await expect(
+                domain.findOrCreateByName(eventId, ' Bravo '),
+            ).resolves.toBe(created);
+            expect(teamRepository.create).toHaveBeenCalledWith({
+                eventId,
+                name: 'Bravo',
+                description: '',
+            });
+        });
+
+        it('never joins or recreates an archived team', async () => {
+            teamRepository.findAllByEventId.mockResolvedValue([archived]);
+
+            await expect(
+                domain.findOrCreateByName(eventId, 'old'),
+            ).resolves.toBeNull();
+            expect(teamRepository.create).not.toHaveBeenCalled();
+        });
+
+        it('joins the team another registration created meanwhile', async () => {
+            const bravo = buildTeam({ name: 'Bravo' });
+            teamRepository.findAllByEventId
+                .mockResolvedValueOnce([])
+                .mockResolvedValueOnce([bravo]);
+            teamRepository.create.mockRejectedValue(new Error('duplicate key'));
+            databaseUtil.isUniqueViolation.mockReturnValue(true);
+
+            await expect(
+                domain.findOrCreateByName(eventId, 'bravo'),
+            ).resolves.toBe(bravo);
+        });
     });
 });

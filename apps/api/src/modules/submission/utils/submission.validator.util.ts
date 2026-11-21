@@ -6,6 +6,7 @@ import {
 } from '@modules/form/constants/form.constant';
 import type { IFormField } from '@modules/form/interfaces/form.field.interface';
 import type { ISubmissionValidationError } from '@modules/submission/exceptions/submission.validation.exception';
+import { TeamNameMaxLength } from '@modules/team/constants/team.constant';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** RFC 5321 limit on a full address. */
@@ -45,6 +46,22 @@ export class SubmissionValidatorUtil {
                         field: key,
                         message:
                             'Must be a valid Discord snowflake ID (17-20 digits)',
+                    });
+                }
+                break;
+            }
+            case 'team': {
+                if (typeof val !== 'string' || val.trim() === '') {
+                    errors.push({
+                        field: key,
+                        message: 'Choose a team or name a new one',
+                    });
+                    break;
+                }
+                if (val.trim().length > TeamNameMaxLength) {
+                    errors.push({
+                        field: key,
+                        message: `Must be at most ${TeamNameMaxLength} characters`,
                     });
                 }
                 break;

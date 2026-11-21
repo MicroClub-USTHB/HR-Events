@@ -431,6 +431,35 @@ describe('CheckinDomain', () => {
         });
     });
 
+    describe('getCode', () => {
+        it('refuses when the event person holds no active token', async () => {
+            checkinRepository.findOneActiveByEventPersonId.mockResolvedValue(
+                null,
+            );
+
+            await expect(domain.getCode(eventPersonId)).rejects.toBeInstanceOf(
+                CheckinTokenNotFoundException,
+            );
+            expect(checkinUtil.renderQr).not.toHaveBeenCalled();
+        });
+
+        it('renders the active token without revoking or issuing one', async () => {
+            checkinRepository.findOneActiveByEventPersonId.mockResolvedValue(
+                buildToken(),
+            );
+            checkinUtil.renderQr.mockResolvedValue('data:image/png;base64,qr');
+
+            await expect(domain.getCode(eventPersonId)).resolves.toEqual({
+                token,
+                issuedAt: new Date('2026-12-02T00:00:00Z'),
+                qr: 'data:image/png;base64,qr',
+            });
+            expect(checkinUtil.renderQr).toHaveBeenCalledWith(token);
+            expect(checkinRepository.revokeActiveInTx).not.toHaveBeenCalled();
+            expect(checkinRepository.issueInTx).not.toHaveBeenCalled();
+        });
+    });
+
     describe('renderQr', () => {
         it('delegates to the util', async () => {
             checkinUtil.renderQr.mockResolvedValue('data:image/png;base64,qr');

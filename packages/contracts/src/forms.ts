@@ -13,6 +13,8 @@ export type FormStatus = "draft" | "open" | "closed";
 /**
  * Allowed field types of an event form (spec "Data model", S7).
  * 'file' is present in the list but disabled in phase 1 until MCID supports files.
+ * 'team' (at most one per form, registration forms for participants only) lets a participant join or
+ * create a team of the event; its public options are the event's team names.
  * @public
  */
 export type FormFieldType =
@@ -23,7 +25,8 @@ export type FormFieldType =
   | "dropdown"
   | "email"
   | "phone"
-  | "file";
+  | "file"
+  | "team";
 
 /**
  * Wire shape of a FormField (spec "Data model"): camelCase, ISO-8601 strings.

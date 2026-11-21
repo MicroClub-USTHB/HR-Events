@@ -28,9 +28,13 @@ export function useReissueCode(eventId: string) {
   return useMutation({
     mutationFn: (eventPersonId: string) =>
       checkinService.reissue(eventPersonId).then(toReissuedCode),
+    // The person's details show the code too: drop the old one there.
     onSettled: () =>
-      queryClient.invalidateQueries({
-        queryKey: checkinKeys.eventLists(eventId),
-      }),
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: checkinKeys.eventLists(eventId),
+        }),
+        queryClient.invalidateQueries({ queryKey: checkinKeys.codes() }),
+      ]),
   })
 }
