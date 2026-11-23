@@ -3,7 +3,6 @@ import { AppUnknownException } from '@app/exceptions/app.unknown.exception';
 import type { IPaginationOffsetParams } from '@common/pagination/interfaces/pagination.interface';
 import { EventDomain } from '@modules/event/domains/event.domain';
 import type { EventPhaseRepository } from '@modules/event/repositories/event.phase.repository';
-import type { EventMultiaiOutboxRepository } from '@modules/event/repositories/event.multiai-outbox.repository';
 import type { EventRepository } from '@modules/event/repositories/event.repository';
 import { EventArchivedException } from '@modules/event/exceptions/event.archived.exception';
 import { EventInvalidDatesException } from '@modules/event/exceptions/event.invalid-dates.exception';
@@ -49,14 +48,10 @@ describe('EventDomain', () => {
     const eventPhaseRepository = {
         findOneById: vi.fn(),
     };
-    const multiaiOutboxRepository = {
-        enqueue: vi.fn(),
-    };
     const domain = new EventDomain(
         eventRepository as unknown as EventRepository,
         eventPhaseRepository as unknown as EventPhaseRepository,
         new DatabaseUtil(),
-        multiaiOutboxRepository as unknown as EventMultiaiOutboxRepository,
     );
 
     beforeEach(() => {
@@ -173,36 +168,6 @@ describe('EventDomain', () => {
             await expect(domain.create(createDto, null)).rejects.toBeInstanceOf(
                 AppUnknownException,
             );
-        });
-
-        it('queues the new event for MultiAi exactly once', async () => {
-            eventPhaseRepository.findOneById.mockResolvedValue({ id: phaseId });
-            eventRepository.create.mockResolvedValue(event);
-
-            await domain.create(createDto, null);
-
-            expect(multiaiOutboxRepository.enqueue).toHaveBeenCalledTimes(1);
-            expect(multiaiOutboxRepository.enqueue).toHaveBeenCalledWith(
-                event.id,
-            );
-        });
-
-        it('still returns the event when queueing for MultiAi fails', async () => {
-            eventPhaseRepository.findOneById.mockResolvedValue({ id: phaseId });
-            eventRepository.create.mockResolvedValue(event);
-            multiaiOutboxRepository.enqueue.mockRejectedValue(
-                new Error('db down'),
-            );
-
-            await expect(domain.create(createDto, null)).resolves.toBe(event);
-        });
-
-        it('does not queue anything when the create is rejected', async () => {
-            await expect(
-                domain.create({ ...createDto, endsAt: new Date(0) }, null),
-            ).rejects.toThrow();
-
-            expect(multiaiOutboxRepository.enqueue).not.toHaveBeenCalled();
         });
 
         it('creates a valid event through the repository with the creator', async () => {

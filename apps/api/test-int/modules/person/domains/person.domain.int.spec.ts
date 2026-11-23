@@ -6,7 +6,6 @@ import { eventTable } from '@modules/event/tables/event.table';
 import { EventSearchUtil } from '@modules/event/utils/event.search.util';
 import { EventDomain } from '@modules/event/domains/event.domain';
 import { EventRepository } from '@modules/event/repositories/event.repository';
-import { EventMultiaiOutboxRepository } from '@modules/event/repositories/event.multiai-outbox.repository';
 import { EventPhaseRepository } from '@modules/event/repositories/event.phase.repository';
 import { personTypeTable } from '@modules/person/tables/person.type.table';
 import { PersonDomain } from '@modules/person/domains/person.domain';
@@ -57,7 +56,6 @@ function buildDomains(database: ITestDatabaseService): {
         ),
         new EventPhaseRepository(database as DatabaseService),
         databaseUtil,
-        new EventMultiaiOutboxRepository(database as DatabaseService),
     );
     const teamDomain = new TeamDomain(
         new TeamRepository(database as DatabaseService, paginationService),

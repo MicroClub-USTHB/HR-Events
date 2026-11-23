@@ -10,13 +10,6 @@ import { eventMultiaiOutboxTable } from '@modules/event/tables/event.multiai-out
 export class EventMultiaiOutboxRepository implements IEventMultiaiOutboxRepository {
     constructor(private readonly databaseService: DatabaseService) {}
 
-    async enqueue(eventId: string): Promise<void> {
-        await this.databaseService.client
-            .insert(eventMultiaiOutboxTable)
-            .values({ eventId })
-            .onConflictDoNothing({ target: eventMultiaiOutboxTable.eventId });
-    }
-
     async claimDue(
         limit: number,
         lockSeconds: number,

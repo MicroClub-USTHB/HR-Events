@@ -14,6 +14,7 @@ import type {
     IEventRepository,
 } from '@modules/event/interfaces/event.repository.interface';
 import { EventSearchUtil } from '@modules/event/utils/event.search.util';
+import { eventMultiaiOutboxTable } from '@modules/event/tables/event.multiai-outbox.table';
 import { eventTable } from '@modules/event/tables/event.table';
 
 @Injectable()
@@ -73,12 +74,19 @@ export class EventRepository implements IEventRepository {
         dto: EventCreateRequestDto,
         createdBy: string | null,
     ): Promise<IEvent> {
-        const rows = await this.databaseService.client
-            .insert(eventTable)
-            .values({ ...dto, createdBy })
-            .returning();
+        // The MultiAi outbox row is written with the event so a crash can never lose the sync.
+        return this.databaseService.withTransaction(async tx => {
+            const rows = await tx
+                .insert(eventTable)
+                .values({ ...dto, createdBy })
+                .returning();
+            const created = rows[0] as IEvent;
+            await tx
+                .insert(eventMultiaiOutboxTable)
+                .values({ eventId: created.id });
 
-        return rows[0] as IEvent;
+            return created;
+        });
     }
 
     async updateById(

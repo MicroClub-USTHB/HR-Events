@@ -5,6 +5,7 @@ import type { EventCreateRequestDto } from '@modules/event/dtos/request/event.cr
 import { EventRepository } from '@modules/event/repositories/event.repository';
 import { EventSearchUtil } from '@modules/event/utils/event.search.util';
 import { eventPhaseTable } from '@modules/event/tables/event.phase.table';
+import { eventMultiaiOutboxTable } from '@modules/event/tables/event.multiai-outbox.table';
 import { eventTable } from '@modules/event/tables/event.table';
 import type { ITestDatabaseService } from '@testint/support/isolation';
 import { withIsolatedDatabase } from '@testint/support/isolation';
@@ -58,6 +59,43 @@ describe('EventRepository', () => {
 
             const found = await repository.findOneById(created.id);
             expect(found).toEqual(created);
+        });
+    });
+
+    it('queues the event for MultiAi in the same transaction as the insert', async () => {
+        await withIsolatedDatabase(async database => {
+            const phaseId = await buildPhase(database);
+            const repository = buildRepository(database);
+            const created = await repository.create(
+                buildDto('queued', '2026-03-01T10:00:00.000Z', phaseId),
+                null,
+            );
+
+            const rows = await database.client
+                .select()
+                .from(eventMultiaiOutboxTable)
+                .where(eq(eventMultiaiOutboxTable.eventId, created.id));
+            expect(rows).toHaveLength(1);
+            expect(rows[0]?.status).toBe('pending');
+        });
+    });
+
+    it('leaves no event and no outbox row when the create fails', async () => {
+        await withIsolatedDatabase(async database => {
+            const repository = buildRepository(database);
+            const missingPhase = '7c1f1a0e-0000-4000-8000-000000000000';
+
+            await expect(
+                repository.create(
+                    buildDto('bad', '2026-03-01T10:00:00.000Z', missingPhase),
+                    null,
+                ),
+            ).rejects.toThrow();
+        });
+        await withIsolatedDatabase(async database => {
+            expect(
+                await database.client.select().from(eventMultiaiOutboxTable),
+            ).toHaveLength(0);
         });
     });
 

@@ -1,7 +1,6 @@
 import type { IEventMultiaiOutbox } from '@modules/event/interfaces/event.multiai-outbox.interface';
 
 export interface IEventMultiaiOutboxRepository {
-    enqueue(eventId: string): Promise<void>;
     claimDue(
         limit: number,
         lockSeconds: number,

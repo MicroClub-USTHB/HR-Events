@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { DatabaseUtil } from '@common/database/utils/database.util';
 import { AppUnknownException } from '@app/exceptions/app.unknown.exception';
 import type { IPaginationOffsetParams } from '@common/pagination/interfaces/pagination.interface';
@@ -14,35 +14,16 @@ import type {
     IEventUpdateData,
 } from '@modules/event/interfaces/event.interface';
 import type { IEventListOptions } from '@modules/event/interfaces/event.repository.interface';
-import { EventMultiaiOutboxRepository } from '@modules/event/repositories/event.multiai-outbox.repository';
 import { EventPhaseRepository } from '@modules/event/repositories/event.phase.repository';
 import { EventRepository } from '@modules/event/repositories/event.repository';
 
 @Injectable()
 export class EventDomain {
-    private readonly logger = new Logger(EventDomain.name);
-
     constructor(
         private readonly eventRepository: EventRepository,
         private readonly eventPhaseRepository: EventPhaseRepository,
         private readonly databaseUtil: DatabaseUtil,
-        private readonly eventMultiaiOutboxRepository: EventMultiaiOutboxRepository,
     ) {}
-
-    /**
-     * Queues the event for the MultiAi sync. A queue failure never fails the
-     * create: the backfill script re-queues any event that has no row.
-     */
-    private async queueForMultiai(eventId: string): Promise<void> {
-        try {
-            await this.eventMultiaiOutboxRepository.enqueue(eventId);
-        } catch (error) {
-            this.logger.error(
-                `Could not queue event ${eventId} for the MultiAi sync`,
-                error,
-            );
-        }
-    }
 
     async getListOffsetByStaff(
         params: IPaginationOffsetParams,
@@ -79,19 +60,14 @@ export class EventDomain {
             }
         }
 
-        let created: IEvent;
         try {
-            created = await this.eventRepository.create(dto, createdBy);
+            return await this.eventRepository.create(dto, createdBy);
         } catch (error) {
             if (this.databaseUtil.isForeignKeyViolation(error)) {
                 throw new EventPhaseNotFoundException();
             }
             throw new AppUnknownException(error);
         }
-
-        await this.queueForMultiai(created.id);
-
-        return created;
     }
 
     async update(id: string, dto: EventUpdateRequestDto): Promise<IEvent> {

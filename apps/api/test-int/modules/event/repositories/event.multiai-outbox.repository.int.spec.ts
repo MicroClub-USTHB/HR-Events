@@ -1,9 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import type { DatabaseService } from '@common/database/services/database.service';
 import { EventMultiaiOutboxRepository } from '@modules/event/repositories/event.multiai-outbox.repository';
+import { eventMultiaiOutboxTable } from '@modules/event/tables/event.multiai-outbox.table';
 import { eventTable } from '@modules/event/tables/event.table';
 import type { ITestDatabaseService } from '@testint/support/isolation';
 import { withIsolatedDatabase } from '@testint/support/isolation';
+
+async function enqueue(
+    database: ITestDatabaseService,
+    eventId: string,
+): Promise<void> {
+    await database.client
+        .insert(eventMultiaiOutboxTable)
+        .values({ eventId })
+        .onConflictDoNothing();
+}
 
 function build(database: ITestDatabaseService): EventMultiaiOutboxRepository {
     return new EventMultiaiOutboxRepository(database as DatabaseService);
@@ -29,8 +40,8 @@ describe('EventMultiaiOutboxRepository (integration)', () => {
             const repository = build(database);
             const eventId = await buildEvent(database);
 
-            await repository.enqueue(eventId);
-            await repository.enqueue(eventId);
+            await enqueue(database, eventId);
+            await enqueue(database, eventId);
 
             const rows = await repository.claimDue(10, 60);
             expect(rows).toHaveLength(1);
@@ -45,9 +56,9 @@ describe('EventMultiaiOutboxRepository (integration)', () => {
             const a = await buildEvent(database);
             const b = await buildEvent(database);
             const c = await buildEvent(database);
-            await repository.enqueue(a);
-            await repository.enqueue(b);
-            await repository.enqueue(c);
+            await enqueue(database, a);
+            await enqueue(database, b);
+            await enqueue(database, c);
 
             const first = await repository.claimDue(10, 60);
             expect(first).toHaveLength(3);
@@ -74,7 +85,7 @@ describe('EventMultiaiOutboxRepository (integration)', () => {
     it('markFailed with no retry time is terminal', async () => {
         await withIsolatedDatabase(async database => {
             const repository = build(database);
-            await repository.enqueue(await buildEvent(database));
+            await enqueue(database, await buildEvent(database));
             const [row] = await repository.claimDue(10, 60);
 
             await repository.markFailed(row!.id, 'gave up', null);
