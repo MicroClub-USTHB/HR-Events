@@ -9,10 +9,7 @@ function build(database: ITestDatabaseService): EventMultiaiOutboxRepository {
     return new EventMultiaiOutboxRepository(database as DatabaseService);
 }
 
-async function buildEvent(
-    database: ITestDatabaseService,
-    archived = false,
-): Promise<string> {
+async function buildEvent(database: ITestDatabaseService): Promise<string> {
     const [row] = await database.client
         .insert(eventTable)
         .values({
@@ -20,7 +17,6 @@ async function buildEvent(
             startsAt: new Date('2026-03-01T10:00:00.000Z'),
             endsAt: new Date('2026-03-01T12:00:00.000Z'),
             location: 'room',
-            archivedAt: archived ? new Date() : null,
         })
         .returning({ id: eventTable.id });
 
@@ -84,19 +80,6 @@ describe('EventMultiaiOutboxRepository (integration)', () => {
             await repository.markFailed(row!.id, 'gave up', null);
 
             expect(await repository.claimDue(10, 0)).toHaveLength(0);
-        });
-    });
-
-    it('enqueueMissing adds only non-archived events without a row', async () => {
-        await withIsolatedDatabase(async database => {
-            const repository = build(database);
-            const queued = await buildEvent(database);
-            await buildEvent(database);
-            await buildEvent(database, true);
-            await repository.enqueue(queued);
-
-            expect(await repository.enqueueMissing()).toBe(1);
-            expect(await repository.enqueueMissing()).toBe(0);
         });
     });
 });

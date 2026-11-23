@@ -4,7 +4,6 @@ import { DatabaseService } from '@common/database/services/database.service';
 import { EnumEventMultiaiOutboxStatus } from '@modules/event/enums/event.multiai-outbox-status.enum';
 import type { IEventMultiaiOutbox } from '@modules/event/interfaces/event.multiai-outbox.interface';
 import type { IEventMultiaiOutboxRepository } from '@modules/event/interfaces/event.multiai-outbox.repository.interface';
-import { eventTable } from '@modules/event/tables/event.table';
 import { eventMultiaiOutboxTable } from '@modules/event/tables/event.multiai-outbox.table';
 
 @Injectable()
@@ -16,26 +15,6 @@ export class EventMultiaiOutboxRepository implements IEventMultiaiOutboxReposito
             .insert(eventMultiaiOutboxTable)
             .values({ eventId })
             .onConflictDoNothing({ target: eventMultiaiOutboxTable.eventId });
-    }
-
-    async enqueueMissing(): Promise<number> {
-        const missing = await this.databaseService.client
-            .select({ eventId: eventTable.id })
-            .from(eventTable)
-            .where(
-                sql`${eventTable.archivedAt} IS NULL AND NOT EXISTS (SELECT 1 FROM ${eventMultiaiOutboxTable} o WHERE o.event_id = ${eventTable.id})`,
-            );
-        if (!missing.length) {
-            return 0;
-        }
-
-        const rows = await this.databaseService.client
-            .insert(eventMultiaiOutboxTable)
-            .values(missing)
-            .onConflictDoNothing({ target: eventMultiaiOutboxTable.eventId })
-            .returning({ id: eventMultiaiOutboxTable.id });
-
-        return rows.length;
     }
 
     async claimDue(

@@ -51,6 +51,7 @@ never at boot:
 
 ```bash
 pnpm --filter @hr-event/api db:seed   # builds, then runs apps/api/scripts/db-seed.mjs (needs DATABASE_URL)
+pnpm --filter @hr-event/api db:backfill-multiai   # builds, then queues every existing event for the MultiAi sync (idempotent; needs DATABASE_URL)
 ```
 
 - The seed function (`src/migration/<name>.util.ts`) takes an `IDatabaseClient` and only touches tables; the
