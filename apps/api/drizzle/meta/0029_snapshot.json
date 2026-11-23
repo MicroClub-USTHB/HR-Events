@@ -1,5 +1,5 @@
 {
-  "id": "697a6d61-918e-409a-a799-9207782d039b",
+  "id": "37041da2-4509-4324-8eba-4d34898b951f",
   "prevId": "d3ba0e47-6f6b-48e2-8c68-d9a9e42f3aa4",
   "version": "7",
   "dialect": "postgresql",
@@ -596,21 +596,7 @@
           "with": {}
         }
       },
-      "foreignKeys": {
-        "multiai_event_outbox_event_id_events_id_fk": {
-          "name": "multiai_event_outbox_event_id_events_id_fk",
-          "tableFrom": "multiai_event_outbox",
-          "tableTo": "events",
-          "columnsFrom": [
-            "event_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
+      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "multiai_event_outbox_event_id_unique": {

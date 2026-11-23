@@ -7,16 +7,12 @@ import {
     uuid,
 } from 'drizzle-orm/pg-core';
 import type { EnumEventMultiaiOutboxStatus } from '@modules/event/enums/event.multiai-outbox-status.enum';
-import { eventTable } from '@modules/event/tables/event.table';
 
 export const eventMultiaiOutboxTable = pgTable(
     'multiai_event_outbox',
     {
         id: uuid('id').primaryKey().defaultRandom(),
-        eventId: uuid('event_id')
-            .notNull()
-            .unique()
-            .references(() => eventTable.id),
+        eventId: uuid('event_id').notNull().unique(),
         status: text('status')
             .notNull()
             .default('pending')

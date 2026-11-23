@@ -12,5 +12,4 @@ CREATE TABLE "multiai_event_outbox" (
 	CONSTRAINT "multiai_event_outbox_event_id_unique" UNIQUE("event_id")
 );
 --> statement-breakpoint
-ALTER TABLE "multiai_event_outbox" ADD CONSTRAINT "multiai_event_outbox_event_id_events_id_fk" FOREIGN KEY ("event_id") REFERENCES "public"."events"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "multiai_event_outbox_worker_idx" ON "multiai_event_outbox" USING btree ("status","next_attempt_at");
