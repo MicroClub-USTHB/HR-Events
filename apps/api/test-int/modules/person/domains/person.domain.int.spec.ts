@@ -6,6 +6,7 @@ import { eventTable } from '@modules/event/tables/event.table';
 import { EventSearchUtil } from '@modules/event/utils/event.search.util';
 import { EventDomain } from '@modules/event/domains/event.domain';
 import { EventRepository } from '@modules/event/repositories/event.repository';
+import { EventMultiaiOutboxRepository } from '@modules/event/repositories/event.multiai-outbox.repository';
 import { EventPhaseRepository } from '@modules/event/repositories/event.phase.repository';
 import { personTypeTable } from '@modules/person/tables/person.type.table';
 import { PersonDomain } from '@modules/person/domains/person.domain';
@@ -42,9 +43,7 @@ function buildDomains(database: ITestDatabaseService): {
 } {
     const paginationService = new PaginationService();
     const databaseUtil = new DatabaseUtil();
-    const personRepository = new PersonRepository(
-        database as DatabaseService,
-    );
+    const personRepository = new PersonRepository(database as DatabaseService);
     const eventPersonRepository = new EventPersonRepository(
         database as DatabaseService,
         paginationService,
@@ -58,6 +57,7 @@ function buildDomains(database: ITestDatabaseService): {
         ),
         new EventPhaseRepository(database as DatabaseService),
         databaseUtil,
+        new EventMultiaiOutboxRepository(database as DatabaseService),
     );
     const teamDomain = new TeamDomain(
         new TeamRepository(database as DatabaseService, paginationService),
@@ -65,7 +65,10 @@ function buildDomains(database: ITestDatabaseService): {
         databaseUtil,
     );
     const personTypeDomain = new PersonTypeDomain(
-        new PersonTypeRepository(database as DatabaseService, paginationService),
+        new PersonTypeRepository(
+            database as DatabaseService,
+            paginationService,
+        ),
         databaseUtil,
     );
     const mcidMemberService = {
@@ -379,7 +382,9 @@ describe('PersonDomain', () => {
                 .assignTeam(eventPersonId, { teamId: otherTeamId })
                 .catch((error: unknown) => error);
 
-            expect(caught).toBeInstanceOf(EventPersonTeamEventMismatchException);
+            expect(caught).toBeInstanceOf(
+                EventPersonTeamEventMismatchException,
+            );
         });
     });
 

@@ -370,9 +370,7 @@ describe('EventPersonRepository', () => {
             expect(byStage).toEqual([nour.id]);
             expect(byName).toEqual([aya.id]);
             expect(otherEvent).toEqual([]);
-            expect(details.map(detail => detail.name)).toEqual([
-                'Nour Amrani',
-            ]);
+            expect(details.map(detail => detail.name)).toEqual(['Nour Amrani']);
             expect(await repository.findDetailsByIds([])).toEqual([]);
         });
     });

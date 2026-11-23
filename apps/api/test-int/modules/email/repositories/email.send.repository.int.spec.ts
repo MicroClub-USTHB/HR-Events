@@ -62,7 +62,9 @@ describe('EmailSendRepository (integration)', () => {
             ]);
 
             expect(await repository.findOneById(created.id)).toEqual(created);
-            expect(await repository.findOneById(crypto.randomUUID())).toBeNull();
+            expect(
+                await repository.findOneById(crypto.randomUUID()),
+            ).toBeNull();
         });
     });
 
@@ -189,8 +191,14 @@ describe('EmailSendRepository (integration)', () => {
                     status: 'pending',
                     nextAttemptAt: new Date(now.getTime() + 600_000),
                 }),
-                insertData({ status: 'sent', nextAttemptAt: new Date(now.getTime() - 60_000) }),
-                insertData({ status: 'failed', nextAttemptAt: new Date(now.getTime() - 60_000) }),
+                insertData({
+                    status: 'sent',
+                    nextAttemptAt: new Date(now.getTime() - 60_000),
+                }),
+                insertData({
+                    status: 'failed',
+                    nextAttemptAt: new Date(now.getTime() - 60_000),
+                }),
             ]);
 
             const claimed = await repository.claimDueForSendInTx(
@@ -226,9 +234,7 @@ describe('EmailSendRepository (integration)', () => {
             );
             expect(stale).toHaveLength(2);
             expect(
-                stale
-                    .map(row => row.attempts)
-                    .sort((a, b) => a - b),
+                stale.map(row => row.attempts).sort((a, b) => a - b),
             ).toEqual([1, 2]);
         });
     });

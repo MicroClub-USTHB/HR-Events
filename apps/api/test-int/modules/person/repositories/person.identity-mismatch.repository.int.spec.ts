@@ -236,7 +236,10 @@ describe('PersonIdentityMismatchRepository (integration)', () => {
             expect(list.data).toHaveLength(1);
             expect(list.data[0]).toMatchObject({
                 keptPerson: { personId: kept.id, eventPersonId: null },
-                otherPerson: { personId: other.id, eventPersonId: otherLink.id },
+                otherPerson: {
+                    personId: other.id,
+                    eventPersonId: otherLink.id,
+                },
             });
             expect(
                 (await eventPersons.findOneDetailById(otherLink.id))
