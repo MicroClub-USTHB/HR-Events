@@ -10,6 +10,8 @@ export const AppEnvSchema = z
         PORT: z.coerce.number().int().positive().default(4000),
         DATABASE_URL: z.string().min(1),
         WEB_ORIGIN: z.string().url().default('http://localhost:3000'),
+        // Reverse-proxy hops to trust for the client IP (0 = none, 1 = Caddy in front)
+        TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
 
         // MCID
         MCID_BASE_URL: z.string().url().default('http://localhost:3001'),
