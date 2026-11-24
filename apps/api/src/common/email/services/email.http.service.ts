@@ -17,15 +17,19 @@ export class EmailHttpService implements IEmailSender {
     constructor(private readonly configService: ConfigService) {}
 
     // Read lazily: the sender is built for every provider, but only used for http.
-    private get api(): NonNullable<IEmailConfig['http']> {
-        const { http } = this.configService.getOrThrow<IEmailConfig>('email');
-        if (!http) {
+    private get settings(): {
+        from: string;
+        http: NonNullable<IEmailConfig['http']>;
+    } {
+        const { from, http } =
+            this.configService.getOrThrow<IEmailConfig>('email');
+        if (!http || !from) {
             throw new Error(
                 'EMAIL_PROVIDER=http needs EMAIL_HTTP_API_KEY and EMAIL_FROM',
             );
         }
 
-        return http;
+        return { from, http };
     }
 
     private async errorCodeOf(response: Response): Promise<string | null> {
@@ -44,9 +48,9 @@ export class EmailHttpService implements IEmailSender {
      * the recipient), because the send domain stores it as the last error.
      */
     async send(options: IEmailSendOptions): Promise<IEmailSendResult> {
-        const api = this.api;
+        const { from, http: api } = this.settings;
         const body = {
-            from: api.from,
+            from,
             to: [options.to],
             subject: options.subject,
             html: options.html,

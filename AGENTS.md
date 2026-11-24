@@ -77,10 +77,15 @@ pnpm exec intent list   # TanStack skills (run from the repo root)
 | api | `WORKERS_ENABLED` | `true` (`true` / `false`) |
 | api | `QUEUE_INTERVAL_SECONDS` | `10` |
 | api | `PULL_INTERVAL_SECONDS` | `60` |
-| api | `EMAIL_PROVIDER` | `log` (`log` / `gmail` / `http`; `http` is the real sender, `gmail` is not implemented) |
-| api | `EMAIL_HTTP_API_KEY` | `dev_email_http_api_key` (email API key; required when `EMAIL_PROVIDER=http`, server only) |
+| api | `EMAIL_PROVIDER` | `log` (`log` / `http` / `smtp`; `log` sends nothing and is refused in production) |
+| api | `EMAIL_FROM` | `HR Events <hr@localhost.test>` (sender shown to recipients; required for `http` and `smtp`) |
+| api | `EMAIL_HTTP_API_KEY` | `dev_email_http_api_key` (email API key; required for `http`, server only) |
 | api | `EMAIL_HTTP_BASE_URL` | `https://app.bortocall.org/v1` |
-| api | `EMAIL_FROM` | `HR Events <hr@localhost.test>` (sender on a verified sending domain; required for `http`) |
+| api | `EMAIL_SMTP_HOST` | `localhost` (mail server; required for `smtp`) |
+| api | `EMAIL_SMTP_PORT` | `587` |
+| api | `EMAIL_SMTP_TLS` | `starttls` (`tls` = implicit TLS on 465, `starttls`, `none` = plain, refused in production) |
+| api | `EMAIL_SMTP_USER` | `dev_smtp_user` (login; needs `EMAIL_SMTP_PASSWORD` too, omit both for an open relay) |
+| api | `EMAIL_SMTP_PASSWORD` | `dev_smtp_password` |
 | api | `SESSION_SECRET` | `dev_session_secret_0123456789...` (64 hex characters / min 32 chars) |
 | api | `SESSION_TTL_SECONDS` | `604800` (7 days) |
 | api | `PERMISSION_CACHE_TTL_SECONDS` | `60` |

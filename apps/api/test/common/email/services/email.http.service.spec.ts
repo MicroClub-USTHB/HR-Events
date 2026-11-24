@@ -4,10 +4,10 @@ import type { IEmailConfig } from '@configs/email.config';
 
 const config: IEmailConfig = {
     provider: 'http',
+    from: 'microclub <noreply@bortocall.com>',
     http: {
         apiKey: 'http_test_key',
         baseUrl: 'https://email-api.test/v1',
-        from: 'HR Events <hr@club.test>',
         timeoutMs: 5000,
     },
 };
@@ -63,7 +63,7 @@ describe('EmailHttpService', () => {
             'Content-Type': 'application/json',
         });
         expect(JSON.parse(init.body as string)).toEqual({
-            from: 'HR Events <hr@club.test>',
+            from: 'microclub <noreply@bortocall.com>',
             to: ['person@example.com'],
             subject: 'You are in',
             html: '<p>Hi</p>',

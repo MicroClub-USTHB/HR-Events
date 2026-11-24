@@ -126,11 +126,14 @@ docker exec hr-events-postgres-1 pg_dump -U hr_events hr_events | gzip > hr-even
 
 ## Production blockers (read before the first deploy)
 
-1. **Email goes through an HTTP email API.** `EMAIL_PROVIDER=http` needs `EMAIL_HTTP_API_KEY` (a key with the
-   `send:transactional` permission; its secret goes only into `/opt/hr-events/.env`, never into git or the images)
-   and `EMAIL_FROM`, a sender on a domain you verified in the email provider's console (DNS records published).
-   Without a verified domain the API answers 422 `unverified_sender` and every send is recorded as failed and
-   retried. `log` is still refused in production and `gmail` is not implemented.
+1. **Email: pick `http` or `smtp`.** The API refuses `log` in production and stops at boot if the variables of the
+   chosen type are missing (each type validates only its own).
+   - `EMAIL_PROVIDER=http`: `EMAIL_HTTP_API_KEY` (a key with the `send:transactional` permission) and `EMAIL_FROM`.
+   - `EMAIL_PROVIDER=smtp`: `EMAIL_SMTP_HOST`, `EMAIL_FROM`, usually `EMAIL_SMTP_USER` + `EMAIL_SMTP_PASSWORD`, and
+     `EMAIL_SMTP_TLS` (`starttls` on 587 or `tls` on 465; `none` is refused in production).
+   `EMAIL_FROM` must be on a domain verified with the provider (DNS records published); otherwise sends fail
+   (http answers 422 `unverified_sender`) and are recorded as failed and retried. Secrets go only into
+   `/opt/hr-events/.env`, never into git or the images.
 2. **MCID credentials** (`MCID_API_KEY`, `MCID_PROJECT_ID`, `MCID_SERVER_ID`, base URL) must be the real ones, and the
    redirect URI above registered. The three MCID values keep dev defaults without an error, so a missing value
    silently points at localhost; the compose file therefore requires them.
