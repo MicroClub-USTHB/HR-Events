@@ -126,12 +126,11 @@ docker exec hr-events-postgres-1 pg_dump -U hr_events hr_events | gzip > hr-even
 
 ## Production blockers (read before the first deploy)
 
-1. **The API cannot start with `NODE_ENV=production` today.** `common/email/email.module.ts` refuses to boot in
-   production with `EMAIL_PROVIDER=log`, and `gmail` is "not implemented yet" (see `guides/backend/config-env.md`).
-   Until a real provider exists the options are: implement it (phase 1, S14), or run with `NODE_ENV=development`,
-   which turns the production safeguards off (Swagger on, cookies not `Secure`, dev-secret checks relaxed,
-   emails only logged). The example file defaults to `production` so the blocker is visible; the deploy health
-   check will fail and roll back until this is resolved.
+1. **Email goes through Spread.** `EMAIL_PROVIDER=spread` needs `SPREAD_API_KEY` (a key with the
+   `send:transactional` permission; its secret goes only into `/opt/hr-events/.env`, never into git or the images)
+   and `EMAIL_FROM`, a sender on a domain you verified in the Spread console (DNS records published). Without a
+   verified domain Spread answers 422 `unverified_sender` and every send is recorded as failed and retried.
+   `log` is still refused in production and `gmail` is not implemented.
 2. **MCID credentials** (`MCID_API_KEY`, `MCID_PROJECT_ID`, `MCID_SERVER_ID`, base URL) must be the real ones, and the
    redirect URI above registered. The three MCID values keep dev defaults without an error, so a missing value
    silently points at localhost; the compose file therefore requires them.

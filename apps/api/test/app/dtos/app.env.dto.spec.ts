@@ -93,4 +93,37 @@ describe('AppEnvSchema', () => {
             'http://localhost:3000/dashboard',
         );
     });
+
+    describe('EMAIL_PROVIDER=spread', () => {
+        const spread = {
+            ...validBase,
+            EMAIL_PROVIDER: 'spread' as const,
+            SPREAD_API_KEY: 'spread_key',
+            EMAIL_FROM: 'HR Events <hr@club.test>',
+        };
+
+        it('accepts the spread provider with its key and sender', () => {
+            const parsed = AppEnvSchema.parse(spread);
+            expect(parsed.EMAIL_PROVIDER).toBe('spread');
+            expect(parsed.SPREAD_BASE_URL).toBe('https://app.bortocall.org/v1');
+        });
+
+        it.each(['SPREAD_API_KEY', 'EMAIL_FROM'])(
+            'requires %s when the provider is spread',
+            name => {
+                const { [name]: _removed, ...rest } = spread as Record<
+                    string,
+                    string
+                >;
+
+                expect(() => AppEnvSchema.parse(rest)).toThrow(name);
+            },
+        );
+
+        it('does not require them for the log provider', () => {
+            expect(() =>
+                AppEnvSchema.parse({ ...validBase, EMAIL_PROVIDER: 'log' }),
+            ).not.toThrow();
+        });
+    });
 });

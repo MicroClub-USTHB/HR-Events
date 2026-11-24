@@ -47,7 +47,15 @@ export const AppEnvSchema = z
         PULL_INTERVAL_SECONDS: z.coerce.number().int().positive().default(60),
 
         // Email
-        EMAIL_PROVIDER: z.enum(['log', 'gmail']).default('log'),
+        EMAIL_PROVIDER: z.enum(['log', 'gmail', 'spread']).default('log'),
+        // Spread (transactional email API): the key stays on the server, never in the web app
+        SPREAD_API_KEY: z.string().min(1).optional(),
+        SPREAD_BASE_URL: z
+            .string()
+            .url()
+            .default('https://app.bortocall.org/v1'),
+        // Sender on a verified Spread domain, e.g. "HR Events <hr@club.example>"
+        EMAIL_FROM: z.string().min(3).optional(),
 
         // Auth & Sessions
         SESSION_SECRET: z.string().min(32).optional(),
@@ -63,6 +71,18 @@ export const AppEnvSchema = z
             .default('http://localhost:3000/dashboard'),
     })
     .superRefine((data, ctx) => {
+        if (data.EMAIL_PROVIDER === 'spread') {
+            for (const name of ['SPREAD_API_KEY', 'EMAIL_FROM'] as const) {
+                if (!data[name]) {
+                    ctx.addIssue({
+                        code: z.ZodIssueCode.custom,
+                        path: [name],
+                        message: `${name} is required when EMAIL_PROVIDER=spread`,
+                    });
+                }
+            }
+        }
+
         if (data.NODE_ENV === 'production') {
             if (
                 !data.MCID_API_KEY ||

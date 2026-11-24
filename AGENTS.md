@@ -77,7 +77,10 @@ pnpm exec intent list   # TanStack skills (run from the repo root)
 | api | `WORKERS_ENABLED` | `true` (`true` / `false`) |
 | api | `QUEUE_INTERVAL_SECONDS` | `10` |
 | api | `PULL_INTERVAL_SECONDS` | `60` |
-| api | `EMAIL_PROVIDER` | `log` (`log` / `gmail`) |
+| api | `EMAIL_PROVIDER` | `log` (`log` / `gmail` / `spread`; `spread` is the real sender, `gmail` is not implemented) |
+| api | `SPREAD_API_KEY` | `dev_spread_api_key` (Spread API key; required when `EMAIL_PROVIDER=spread`, server only) |
+| api | `SPREAD_BASE_URL` | `https://app.bortocall.org/v1` |
+| api | `EMAIL_FROM` | `HR Events <hr@localhost.test>` (sender on a verified Spread domain; required for `spread`) |
 | api | `SESSION_SECRET` | `dev_session_secret_0123456789...` (64 hex characters / min 32 chars) |
 | api | `SESSION_TTL_SECONDS` | `604800` (7 days) |
 | api | `PERMISSION_CACHE_TTL_SECONDS` | `60` |

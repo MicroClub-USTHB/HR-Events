@@ -3,8 +3,13 @@ import { Test } from '@nestjs/testing';
 import { EmailModule } from '@common/email/email.module';
 import { EMAIL_SENDER_TOKEN } from '@common/email/interfaces/email.interface';
 import { EmailLogService } from '@common/email/services/email.log.service';
+import { EmailSpreadService } from '@common/email/services/email.spread.service';
 
-function compileWith(env: string, provider: string): Promise<unknown> {
+function compileWith(
+    env: string,
+    provider: string,
+    spread?: Record<string, unknown>,
+): Promise<unknown> {
     return Test.createTestingModule({
         imports: [
             ConfigModule.forRoot({
@@ -12,7 +17,7 @@ function compileWith(env: string, provider: string): Promise<unknown> {
                 ignoreEnvFile: true,
                 load: [
                     registerAs('app', () => ({ env })),
-                    registerAs('email', () => ({ provider })),
+                    registerAs('email', () => ({ provider, spread })),
                 ],
             }),
             EmailModule,
@@ -45,4 +50,32 @@ describe('EmailModule', () => {
             );
         },
     );
+
+    const spreadConfig = {
+        apiKey: 'k',
+        baseUrl: 'https://spread.test/v1',
+        from: 'HR <hr@club.test>',
+        timeoutMs: 5000,
+    };
+
+    it.each(['development', 'production'])(
+        'provides the Spread sender in %s',
+        async env => {
+            const moduleRef = (await compileWith(
+                env,
+                'spread',
+                spreadConfig,
+            )) as { get: (token: symbol) => unknown };
+
+            expect(moduleRef.get(EMAIL_SENDER_TOKEN)).toBeInstanceOf(
+                EmailSpreadService,
+            );
+        },
+    );
+
+    it('refuses the Spread provider without its settings', async () => {
+        await expect(compileWith('production', 'spread')).rejects.toThrow(
+            'EMAIL_PROVIDER=spread needs SPREAD_API_KEY and EMAIL_FROM',
+        );
+    });
 });
