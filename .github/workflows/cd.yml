@@ -1,0 +1,160 @@
+name: CD
+
+# dev  -> builds and pushes images (tag `dev`), no deploy
+# main -> builds, pushes (tag `latest`) and deploys to the VPS
+on:
+  push:
+    branches: [main, dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  REGISTRY: ghcr.io
+  OWNER: microclub-usthb
+
+jobs:
+  build:
+    name: build ${{ matrix.app }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        app: [api, web]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Require the public URL for the web build
+        if: matrix.app == 'web'
+        env:
+          HR_PUBLIC_URL: ${{ vars.HR_PUBLIC_URL }}
+        run: |
+          case "$HR_PUBLIC_URL" in
+            https://*) ;;
+            *) echo "::error::set the repository variable HR_PUBLIC_URL (e.g. https://hr.164-68-103-224.sslip.io)"; exit 1 ;;
+          esac
+
+      - name: Image tags
+        id: tags
+        run: |
+          image="${REGISTRY}/${OWNER}/hr-events-${{ matrix.app }}"
+          floating=dev
+          [ "${GITHUB_REF_NAME}" = "main" ] && floating=latest
+          {
+            echo "image=${image}"
+            echo "list<<EOF"
+            echo "${image}:sha-${GITHUB_SHA}"
+            echo "${image}:${floating}"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      # amd64 only: the server is x86_64. VITE_* values are compiled into the
+      # web bundle, so the public URL is a build argument (repo variable
+      # HR_PUBLIC_URL, e.g. https://hr.164-68-103-224.sslip.io).
+      - name: Build (loaded locally for the smoke test)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/${{ matrix.app }}/Dockerfile
+          platforms: linux/amd64
+          load: true
+          tags: smoke:${{ matrix.app }}
+          build-args: |
+            ${{ matrix.app == 'web' && format('VITE_API_URL={0}/api', vars.HR_PUBLIC_URL) || '' }}
+            ${{ matrix.app == 'web' && format('VITE_PUBLIC_FORM_PRIVACY_NOTICE={0}', vars.HR_FORM_PRIVACY_NOTICE) || '' }}
+          cache-from: type=gha,scope=${{ matrix.app }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.app }}
+
+      # The web runtime prunes build tooling from node_modules; this boots the
+      # image and renders the home page so a bad prune fails the build.
+      - name: Smoke test web
+        if: matrix.app == 'web'
+        run: |
+          docker run -d --name smoke -p 127.0.0.1:3000:3000 smoke:web
+          for _ in $(seq 1 30); do
+            code="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/ || true)"
+            [ "$code" = "200" ] && exit 0
+            sleep 2
+          done
+          docker logs smoke
+          exit 1
+
+      - name: Push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/${{ matrix.app }}/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.tags.outputs.list }}
+          build-args: |
+            ${{ matrix.app == 'web' && format('VITE_API_URL={0}/api', vars.HR_PUBLIC_URL) || '' }}
+            ${{ matrix.app == 'web' && format('VITE_PUBLIC_FORM_PRIVACY_NOTICE={0}', vars.HR_FORM_PRIVACY_NOTICE) || '' }}
+          cache-from: type=gha,scope=${{ matrix.app }}
+
+  deploy:
+    name: deploy to VPS
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: deploy-hr-events-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: SSH setup
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          if [ -n "$VPS_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            ssh-keyscan -T 10 "$VPS_HOST" > ~/.ssh/known_hosts
+          fi
+
+      - name: Ship compose + deploy script
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+        run: |
+          scp -i ~/.ssh/deploy_key deploy/compose.prod.yml deploy/deploy.sh \
+            "${VPS_USER}@${VPS_HOST}:/opt/hr-events/"
+
+      # The workflow token is only used to pull the private images during this
+      # run and is removed from the server afterwards. .env stays on the server.
+      - name: Deploy
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_ACTOR: ${{ github.actor }}
+          RUN_MIGRATIONS: ${{ vars.RUN_MIGRATIONS || 'true' }}
+        run: |
+          printf '%s' "$GH_TOKEN" | ssh -i ~/.ssh/deploy_key "${VPS_USER}@${VPS_HOST}" \
+            "docker login ghcr.io -u '${GH_ACTOR}' --password-stdin >/dev/null"
+          ssh -i ~/.ssh/deploy_key "${VPS_USER}@${VPS_HOST}" \
+            "cd /opt/hr-events && chmod +x deploy.sh && RUN_MIGRATIONS='${RUN_MIGRATIONS}' ./deploy.sh '${GITHUB_SHA}'" \
+            && status=0 || status=$?
+          ssh -i ~/.ssh/deploy_key "${VPS_USER}@${VPS_HOST}" "docker logout ghcr.io >/dev/null" || true
+          exit "$status"
+
+      - name: Cleanup
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
