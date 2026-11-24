@@ -94,24 +94,26 @@ describe('AppEnvSchema', () => {
         );
     });
 
-    describe('EMAIL_PROVIDER=spread', () => {
-        const spread = {
+    describe('EMAIL_PROVIDER=http', () => {
+        const http = {
             ...validBase,
-            EMAIL_PROVIDER: 'spread' as const,
-            SPREAD_API_KEY: 'spread_key',
+            EMAIL_PROVIDER: 'http' as const,
+            EMAIL_HTTP_API_KEY: 'http_key',
             EMAIL_FROM: 'HR Events <hr@club.test>',
         };
 
-        it('accepts the spread provider with its key and sender', () => {
-            const parsed = AppEnvSchema.parse(spread);
-            expect(parsed.EMAIL_PROVIDER).toBe('spread');
-            expect(parsed.SPREAD_BASE_URL).toBe('https://app.bortocall.org/v1');
+        it('accepts the http provider with its key and sender', () => {
+            const parsed = AppEnvSchema.parse(http);
+            expect(parsed.EMAIL_PROVIDER).toBe('http');
+            expect(parsed.EMAIL_HTTP_BASE_URL).toBe(
+                'https://app.bortocall.org/v1',
+            );
         });
 
-        it.each(['SPREAD_API_KEY', 'EMAIL_FROM'])(
-            'requires %s when the provider is spread',
+        it.each(['EMAIL_HTTP_API_KEY', 'EMAIL_FROM'])(
+            'requires %s when the provider is http',
             name => {
-                const { [name]: _removed, ...rest } = spread as Record<
+                const { [name]: _removed, ...rest } = http as Record<
                     string,
                     string
                 >;

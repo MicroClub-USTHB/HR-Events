@@ -1,19 +1,19 @@
 import type { ConfigService } from '@nestjs/config';
-import { EmailSpreadService } from '@common/email/services/email.spread.service';
+import { EmailHttpService } from '@common/email/services/email.http.service';
 import type { IEmailConfig } from '@configs/email.config';
 
 const config: IEmailConfig = {
-    provider: 'spread',
-    spread: {
-        apiKey: 'spread_test_key',
-        baseUrl: 'https://spread.test/v1',
+    provider: 'http',
+    http: {
+        apiKey: 'http_test_key',
+        baseUrl: 'https://email-api.test/v1',
         from: 'HR Events <hr@club.test>',
         timeoutMs: 5000,
     },
 };
 
-function build(): EmailSpreadService {
-    return new EmailSpreadService({
+function build(): EmailHttpService {
+    return new EmailHttpService({
         getOrThrow: () => config,
     } as unknown as ConfigService);
 }
@@ -24,7 +24,7 @@ const options = {
     html: '<p>Hi</p>',
 };
 
-describe('EmailSpreadService', () => {
+describe('EmailHttpService', () => {
     const fetchMock = vi.fn();
 
     beforeEach(() => {
@@ -56,10 +56,10 @@ describe('EmailSpreadService', () => {
 
         expect(result).toEqual({ success: true, messageId: 'm-1' });
         const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-        expect(url).toBe('https://spread.test/v1/messages');
+        expect(url).toBe('https://email-api.test/v1/messages');
         expect(init.method).toBe('POST');
         expect(init.headers).toMatchObject({
-            Authorization: 'Bearer spread_test_key',
+            Authorization: 'Bearer http_test_key',
             'Content-Type': 'application/json',
         });
         expect(JSON.parse(init.body as string)).toEqual({
@@ -138,7 +138,7 @@ describe('EmailSpreadService', () => {
         expect(await build().send(options)).toEqual({ success: false });
     });
 
-    it('throws with the status and Spread error code, never the key or address', async () => {
+    it('throws with the status and the error code, never the key or address', async () => {
         accept(
             { code: 'unverified_sender', message: 'from is not verified' },
             422,
@@ -147,10 +147,10 @@ describe('EmailSpreadService', () => {
         const failure = build().send(options);
 
         await expect(failure).rejects.toThrow(
-            'Spread responded HTTP 422 (unverified_sender)',
+            'Email API responded HTTP 422 (unverified_sender)',
         );
         await failure.catch((error: Error) => {
-            expect(error.message).not.toContain('spread_test_key');
+            expect(error.message).not.toContain('http_test_key');
             expect(error.message).not.toContain('person@example.com');
         });
     });
@@ -161,7 +161,7 @@ describe('EmailSpreadService', () => {
         );
 
         await expect(build().send(options)).rejects.toThrow(
-            'Spread responded HTTP 502',
+            'Email API responded HTTP 502',
         );
     });
 
@@ -169,7 +169,7 @@ describe('EmailSpreadService', () => {
         fetchMock.mockRejectedValue(new Error('connect ECONNREFUSED'));
 
         await expect(build().send(options)).rejects.toThrow(
-            'Spread request failed: connect ECONNREFUSED',
+            'Email API request failed: connect ECONNREFUSED',
         );
     });
 });

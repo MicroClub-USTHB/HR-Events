@@ -7,25 +7,25 @@ import type {
 } from '@common/email/interfaces/email.interface';
 import type { IEmailConfig } from '@configs/email.config';
 
-interface ISpreadAccepted {
+interface IEmailHttpAccepted {
     message_id?: string;
     accepted?: string[];
 }
 
 @Injectable()
-export class EmailSpreadService implements IEmailSender {
+export class EmailHttpService implements IEmailSender {
     constructor(private readonly configService: ConfigService) {}
 
-    // Read lazily: the sender is built for every provider, but only used for spread.
-    private get spread(): NonNullable<IEmailConfig['spread']> {
-        const { spread } = this.configService.getOrThrow<IEmailConfig>('email');
-        if (!spread) {
+    // Read lazily: the sender is built for every provider, but only used for http.
+    private get api(): NonNullable<IEmailConfig['http']> {
+        const { http } = this.configService.getOrThrow<IEmailConfig>('email');
+        if (!http) {
             throw new Error(
-                'EMAIL_PROVIDER=spread needs SPREAD_API_KEY and EMAIL_FROM',
+                'EMAIL_PROVIDER=http needs EMAIL_HTTP_API_KEY and EMAIL_FROM',
             );
         }
 
-        return spread;
+        return http;
     }
 
     private async errorCodeOf(response: Response): Promise<string | null> {
@@ -39,14 +39,14 @@ export class EmailSpreadService implements IEmailSender {
     }
 
     /**
-     * Sends one transactional email through Spread. Failures throw a message
-     * that carries only the status and Spread's error code (never the key or
+     * Sends one transactional email through the email API. Failures throw a message
+     * that carries only the status and the API's error code (never the key or
      * the recipient), because the send domain stores it as the last error.
      */
     async send(options: IEmailSendOptions): Promise<IEmailSendResult> {
-        const spread = this.spread;
+        const api = this.api;
         const body = {
-            from: spread.from,
+            from: api.from,
             to: [options.to],
             subject: options.subject,
             html: options.html,
@@ -75,29 +75,29 @@ export class EmailSpreadService implements IEmailSender {
 
         let response: Response;
         try {
-            response = await fetch(`${spread.baseUrl}/messages`, {
+            response = await fetch(`${api.baseUrl}/messages`, {
                 method: 'POST',
                 headers: {
-                    Authorization: `Bearer ${spread.apiKey}`,
+                    Authorization: `Bearer ${api.apiKey}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify(body),
-                signal: AbortSignal.timeout(spread.timeoutMs),
+                signal: AbortSignal.timeout(api.timeoutMs),
             });
         } catch (error) {
             throw new Error(
-                `Spread request failed: ${error instanceof Error ? error.message : String(error)}`,
+                `Email API request failed: ${error instanceof Error ? error.message : String(error)}`,
             );
         }
 
         if (!response.ok) {
             const code = await this.errorCodeOf(response);
             throw new Error(
-                `Spread responded HTTP ${response.status}${code ? ` (${code})` : ''}`,
+                `Email API responded HTTP ${response.status}${code ? ` (${code})` : ''}`,
             );
         }
 
-        const result = (await response.json()) as ISpreadAccepted;
+        const result = (await response.json()) as IEmailHttpAccepted;
         if (!result.accepted?.length) {
             return { success: false };
         }

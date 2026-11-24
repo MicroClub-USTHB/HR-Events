@@ -3,12 +3,12 @@ import { Test } from '@nestjs/testing';
 import { EmailModule } from '@common/email/email.module';
 import { EMAIL_SENDER_TOKEN } from '@common/email/interfaces/email.interface';
 import { EmailLogService } from '@common/email/services/email.log.service';
-import { EmailSpreadService } from '@common/email/services/email.spread.service';
+import { EmailHttpService } from '@common/email/services/email.http.service';
 
 function compileWith(
     env: string,
     provider: string,
-    spread?: Record<string, unknown>,
+    http?: Record<string, unknown>,
 ): Promise<unknown> {
     return Test.createTestingModule({
         imports: [
@@ -17,7 +17,7 @@ function compileWith(
                 ignoreEnvFile: true,
                 load: [
                     registerAs('app', () => ({ env })),
-                    registerAs('email', () => ({ provider, spread })),
+                    registerAs('email', () => ({ provider, http })),
                 ],
             }),
             EmailModule,
@@ -51,31 +51,29 @@ describe('EmailModule', () => {
         },
     );
 
-    const spreadConfig = {
+    const httpConfig = {
         apiKey: 'k',
-        baseUrl: 'https://spread.test/v1',
+        baseUrl: 'https://email-api.test/v1',
         from: 'HR <hr@club.test>',
         timeoutMs: 5000,
     };
 
     it.each(['development', 'production'])(
-        'provides the Spread sender in %s',
+        'provides the HTTP sender in %s',
         async env => {
-            const moduleRef = (await compileWith(
-                env,
-                'spread',
-                spreadConfig,
-            )) as { get: (token: symbol) => unknown };
+            const moduleRef = (await compileWith(env, 'http', httpConfig)) as {
+                get: (token: symbol) => unknown;
+            };
 
             expect(moduleRef.get(EMAIL_SENDER_TOKEN)).toBeInstanceOf(
-                EmailSpreadService,
+                EmailHttpService,
             );
         },
     );
 
-    it('refuses the Spread provider without its settings', async () => {
-        await expect(compileWith('production', 'spread')).rejects.toThrow(
-            'EMAIL_PROVIDER=spread needs SPREAD_API_KEY and EMAIL_FROM',
+    it('refuses the http provider without its settings', async () => {
+        await expect(compileWith('production', 'http')).rejects.toThrow(
+            'EMAIL_PROVIDER=http needs EMAIL_HTTP_API_KEY and EMAIL_FROM',
         );
     });
 });

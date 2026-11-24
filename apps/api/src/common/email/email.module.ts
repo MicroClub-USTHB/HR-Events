@@ -2,33 +2,33 @@ import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { EMAIL_SENDER_TOKEN } from '@common/email/interfaces/email.interface';
 import { EmailLogService } from '@common/email/services/email.log.service';
-import { EmailSpreadService } from '@common/email/services/email.spread.service';
+import { EmailHttpService } from '@common/email/services/email.http.service';
 import type { IAppConfig } from '@configs/app.config';
 import type { IEmailConfig } from '@configs/email.config';
 
 @Module({
     providers: [
         EmailLogService,
-        EmailSpreadService,
+        EmailHttpService,
         {
             provide: EMAIL_SENDER_TOKEN,
             useFactory: (
                 configService: ConfigService,
                 logSender: EmailLogService,
-                spreadSender: EmailSpreadService,
+                httpSender: EmailHttpService,
             ) => {
                 const appConfig = configService.getOrThrow<IAppConfig>('app');
                 const emailConfig =
                     configService.getOrThrow<IEmailConfig>('email');
 
-                if (emailConfig.provider === 'spread') {
-                    if (!emailConfig.spread) {
+                if (emailConfig.provider === 'http') {
+                    if (!emailConfig.http) {
                         throw new Error(
-                            'EMAIL_PROVIDER=spread needs SPREAD_API_KEY and EMAIL_FROM',
+                            'EMAIL_PROVIDER=http needs EMAIL_HTTP_API_KEY and EMAIL_FROM',
                         );
                     }
 
-                    return spreadSender;
+                    return httpSender;
                 }
                 if (emailConfig.provider !== 'log') {
                     throw new Error(
@@ -43,7 +43,7 @@ import type { IEmailConfig } from '@configs/email.config';
 
                 return logSender;
             },
-            inject: [ConfigService, EmailLogService, EmailSpreadService],
+            inject: [ConfigService, EmailLogService, EmailHttpService],
         },
     ],
     exports: [EMAIL_SENDER_TOKEN, EmailLogService],

@@ -2,8 +2,8 @@ import { registerAs } from '@nestjs/config';
 import { AppEnvSchema } from '@app/dtos/app.env.dto';
 
 export interface IEmailConfig {
-    provider: 'log' | 'gmail' | 'spread';
-    spread?: {
+    provider: 'log' | 'gmail' | 'http';
+    http?: {
         apiKey: string;
         baseUrl: string;
         from: string;
@@ -16,11 +16,11 @@ export default registerAs('email', (): IEmailConfig => {
 
     return {
         provider: env.EMAIL_PROVIDER,
-        spread:
-            env.SPREAD_API_KEY && env.EMAIL_FROM
+        http:
+            env.EMAIL_HTTP_API_KEY && env.EMAIL_FROM
                 ? {
-                      apiKey: env.SPREAD_API_KEY,
-                      baseUrl: env.SPREAD_BASE_URL.replace(/\/+$/, ''),
+                      apiKey: env.EMAIL_HTTP_API_KEY,
+                      baseUrl: env.EMAIL_HTTP_BASE_URL.replace(/\/+$/, ''),
                       from: env.EMAIL_FROM,
                       timeoutMs: 10000,
                   }

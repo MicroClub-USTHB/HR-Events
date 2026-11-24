@@ -42,10 +42,10 @@ development; production must set the real value.
 | `WORKERS_ENABLED` | `true` | `false` (or `0`) turns every interval job off; any other value leaves them on | `common/worker` |
 | `QUEUE_INTERVAL_SECONDS` | `10` | tune per environment | the email queue job (not built yet) |
 | `PULL_INTERVAL_SECONDS` | `60` | tune per environment | the submission pull job (not built yet) |
-| `EMAIL_PROVIDER` | `log` | `spread` in production: `log` is refused at boot and `gmail` is not implemented; `spread` needs `SPREAD_API_KEY` and `EMAIL_FROM` | `common/email` |
-| `SPREAD_API_KEY` | `dev_spread_api_key` | the Spread key (`send:transactional` permission), server env only, never logged | `common/email` (`EmailSpreadService`) |
-| `SPREAD_BASE_URL` | `https://app.bortocall.org/v1` | leave as is unless Spread moves | `common/email` |
-| `EMAIL_FROM` | `HR Events <hr@localhost.test>` | a sender on a **verified Spread domain** (the API answers 422 `unverified_sender` otherwise) | `common/email` |
+| `EMAIL_PROVIDER` | `log` | `http` in production: `log` is refused at boot and `gmail` is not implemented; `http` needs `EMAIL_HTTP_API_KEY` and `EMAIL_FROM` | `common/email` |
+| `EMAIL_HTTP_API_KEY` | `dev_email_http_api_key` | the API key (`send:transactional` permission), server env only, never logged | `common/email` (`EmailHttpService`) |
+| `EMAIL_HTTP_BASE_URL` | `https://app.bortocall.org/v1` | the email API's `/v1` base URL | `common/email` |
+| `EMAIL_FROM` | `HR Events <hr@localhost.test>` | a sender on a **verified sending domain** (the API answers 422 `unverified_sender` otherwise) | `common/email` |
 
 `MCID_BASE_URL`, `MCID_PROJECT_ID` and `MCID_SERVER_ID` keep their dev defaults without an error in production, so set
 all three explicitly there.
