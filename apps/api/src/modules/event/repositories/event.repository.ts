@@ -118,7 +118,9 @@ export class EventRepository implements IEventRepository {
             const rows = await tx
                 .update(eventTable)
                 .set({ ...data, updatedAt: new Date() })
-                .where(and(eq(eventTable.id, id), isNull(eventTable.archivedAt)))
+                .where(
+                    and(eq(eventTable.id, id), isNull(eventTable.archivedAt)),
+                )
                 .returning();
 
             const updated = (rows[0] as IEvent) ?? null;
@@ -137,7 +139,9 @@ export class EventRepository implements IEventRepository {
             const rows = await tx
                 .update(eventTable)
                 .set({ archivedAt: now, updatedAt: now })
-                .where(and(eq(eventTable.id, id), isNull(eventTable.archivedAt)))
+                .where(
+                    and(eq(eventTable.id, id), isNull(eventTable.archivedAt)),
+                )
                 .returning();
 
             const archived = (rows[0] as IEvent) ?? null;
