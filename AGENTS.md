@@ -70,6 +70,8 @@ pnpm exec intent list   # TanStack skills (run from the repo root)
 | api | `MCID_PROJECT_ID` | `dev_mcid_project_id` |
 | api | `MCID_SERVER_ID` | `dev_mcid_server_id` |
 | api | `MCID_REDIRECT_URI` | `http://localhost:4000/v1/public/auth/callback` |
+| api | `MULTIAI_BASE_URL` | `http://localhost:8000` (MultiAi backend; event sync is off unless both MULTIAI vars are set) |
+| api | `MULTIAI_SERVICE_KEY` | `dev_multiai_service_key` (shared secret sent as `X-Service-Key` to MultiAi) |
 | api | `SECRETS_ENCRYPTION_KEY` | `0123456789abcdef...` (64 hex characters) |
 | api | `WORKERS_ENABLED` | `true` (`true` / `false`) |
 | api | `QUEUE_INTERVAL_SECONDS` | `10` |

@@ -145,11 +145,7 @@ describe('RegistrationOutboxRepository (Integration)', () => {
 
             expect(await repository.countPendingByFormId(formId)).toBe(2);
 
-            await repository.markFailed(
-                row1.id,
-                'MCID down 503',
-                new Date(),
-            );
+            await repository.markFailed(row1.id, 'MCID down 503', new Date());
 
             expect(await repository.findLastErrorByFormId(formId)).toBe(
                 'MCID down 503',

@@ -21,6 +21,10 @@ export const AppEnvSchema = z
             .url()
             .default('http://localhost:4000/v1/public/auth/callback'),
 
+        // MultiAi event sync (disabled unless both are set)
+        MULTIAI_BASE_URL: z.string().url().optional(),
+        MULTIAI_SERVICE_KEY: z.string().min(1).optional(),
+
         // Secrets encryption (AES-256-GCM 32-byte key represented as 64 hex characters)
         SECRETS_ENCRYPTION_KEY: z
             .string()

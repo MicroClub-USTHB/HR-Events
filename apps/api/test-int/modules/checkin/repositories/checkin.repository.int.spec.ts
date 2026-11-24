@@ -156,11 +156,14 @@ describe('CheckinRepository (integration)', () => {
     it('records the arrival once: the second conditional update matches nothing', async () => {
         await withIsolatedDatabase(async database => {
             const repository = buildRepository(database);
-            const issued = await repository.issueInTx(database.client as never, {
-                eventPersonId,
-                eventId,
-                token: 'scan-token',
-            });
+            const issued = await repository.issueInTx(
+                database.client as never,
+                {
+                    eventPersonId,
+                    eventId,
+                    token: 'scan-token',
+                },
+            );
 
             const first = await repository.checkinInTx(
                 database.client as never,
@@ -184,11 +187,14 @@ describe('CheckinRepository (integration)', () => {
     it('never checks in a revoked token', async () => {
         await withIsolatedDatabase(async database => {
             const repository = buildRepository(database);
-            const issued = await repository.issueInTx(database.client as never, {
-                eventPersonId,
-                eventId,
-                token: 'revoked-scan-token',
-            });
+            const issued = await repository.issueInTx(
+                database.client as never,
+                {
+                    eventPersonId,
+                    eventId,
+                    token: 'revoked-scan-token',
+                },
+            );
             await repository.revokeActiveInTx(
                 database.client as never,
                 eventPersonId,
@@ -233,10 +239,11 @@ describe('CheckinRepository (integration)', () => {
                 issuedAt: new Date('2026-12-03T08:00:00Z'),
             });
 
-            const result = await repository.findActiveWithPaginationOffsetByStaff(
-                { page: 1, pageSize: 20, limit: 20, offset: 0 },
-                eventId,
-            );
+            const result =
+                await repository.findActiveWithPaginationOffsetByStaff(
+                    { page: 1, pageSize: 20, limit: 20, offset: 0 },
+                    eventId,
+                );
 
             expect(result.total).toBe(2);
             expect(result.data.map(row => row.token)).toEqual([
@@ -252,10 +259,9 @@ describe('CheckinRepository (integration)', () => {
     it('records exactly one arrival when two scans race on two connections', async () => {
         const pool = new Pool({ connectionString: readDatabaseUrl(), max: 2 });
         const raceService = buildRaceService(drizzle(pool));
-        const repository = new CheckinRepository(
-            raceService,
-            { toResponse: (data: unknown) => data } as never,
-        );
+        const repository = new CheckinRepository(raceService, {
+            toResponse: (data: unknown) => data,
+        } as never);
         try {
             const seeded = await pool.query(
                 `insert into qr_tokens (event_person_id, event_id, token)
