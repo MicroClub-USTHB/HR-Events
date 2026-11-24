@@ -8,6 +8,7 @@ dist-ssr
 coverage
 .env
 .env.*
+!deploy/.env.production.example
 !.env.example
 .DS_Store
 *.local
