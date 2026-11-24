@@ -1,10 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { and, count, desc, eq, ilike, isNull } from 'drizzle-orm';
+import type { IDatabaseTransactionClient } from '@common/database/interfaces/database.interface';
 import { DatabaseService } from '@common/database/services/database.service';
 import type { IPaginationOffsetParams } from '@common/pagination/interfaces/pagination.interface';
 import { PaginationService } from '@common/pagination/services/pagination.service';
 import type { IResponsePaginationReturn } from '@common/response/interfaces/response.interface';
 import type { EventCreateRequestDto } from '@modules/event/dtos/request/event.create.request.dto';
+import { EnumEventMultiaiOutboxStatus } from '@modules/event/enums/event.multiai-outbox-status.enum';
 import type {
     IEvent,
     IEventUpdateData,
@@ -24,6 +26,27 @@ export class EventRepository implements IEventRepository {
         private readonly paginationService: PaginationService,
         private readonly eventSearchUtil: EventSearchUtil,
     ) {}
+
+    private async enqueueMultiaiOutbox(
+        tx: IDatabaseTransactionClient,
+        eventId: string,
+    ): Promise<void> {
+        await tx
+            .insert(eventMultiaiOutboxTable)
+            .values({ eventId })
+            .onConflictDoUpdate({
+                target: eventMultiaiOutboxTable.eventId,
+                set: {
+                    status: EnumEventMultiaiOutboxStatus.pending,
+                    attempts: 0,
+                    nextAttemptAt: new Date(),
+                    lockedUntil: null,
+                    lastError: null,
+                    sentAt: null,
+                    updatedAt: new Date(),
+                },
+            });
+    }
 
     async findWithPaginationOffsetByStaff(
         { page, pageSize, limit, offset }: IPaginationOffsetParams,
@@ -81,9 +104,7 @@ export class EventRepository implements IEventRepository {
                 .values({ ...dto, createdBy })
                 .returning();
             const created = rows[0] as IEvent;
-            await tx
-                .insert(eventMultiaiOutboxTable)
-                .values({ eventId: created.id });
+            await this.enqueueMultiaiOutbox(tx, created.id);
 
             return created;
         });
@@ -93,23 +114,39 @@ export class EventRepository implements IEventRepository {
         id: string,
         data: IEventUpdateData,
     ): Promise<IEvent | null> {
-        const rows = await this.databaseService.client
-            .update(eventTable)
-            .set({ ...data, updatedAt: new Date() })
-            .where(and(eq(eventTable.id, id), isNull(eventTable.archivedAt)))
-            .returning();
+        return this.databaseService.withTransaction(async tx => {
+            const rows = await tx
+                .update(eventTable)
+                .set({ ...data, updatedAt: new Date() })
+                .where(and(eq(eventTable.id, id), isNull(eventTable.archivedAt)))
+                .returning();
 
-        return rows[0] ?? null;
+            const updated = (rows[0] as IEvent) ?? null;
+            if (!updated) {
+                return null;
+            }
+
+            await this.enqueueMultiaiOutbox(tx, updated.id);
+            return updated;
+        });
     }
 
     async archiveById(id: string): Promise<IEvent | null> {
         const now = new Date();
-        const rows = await this.databaseService.client
-            .update(eventTable)
-            .set({ archivedAt: now, updatedAt: now })
-            .where(and(eq(eventTable.id, id), isNull(eventTable.archivedAt)))
-            .returning();
+        return this.databaseService.withTransaction(async tx => {
+            const rows = await tx
+                .update(eventTable)
+                .set({ archivedAt: now, updatedAt: now })
+                .where(and(eq(eventTable.id, id), isNull(eventTable.archivedAt)))
+                .returning();
 
-        return rows[0] ?? null;
+            const archived = (rows[0] as IEvent) ?? null;
+            if (!archived) {
+                return null;
+            }
+
+            await this.enqueueMultiaiOutbox(tx, archived.id);
+            return archived;
+        });
     }
 }
