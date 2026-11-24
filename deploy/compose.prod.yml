@@ -1,0 +1,142 @@
+# HR-Events production stack (one compose project, its own networks).
+#
+#   cd /opt/hr-events
+#   TAG=sha-<commit> docker compose -f compose.prod.yml --env-file .env up -d --wait
+#
+# deploy.sh does this (plus pull, migrations and rollback). Nothing is
+# published except 127.0.0.1:14000 (api) and 127.0.0.1:13001 (web); the host
+# Caddy terminates TLS (see hr-events.caddy). The API runs its background
+# workers in-process (WorkerService), so there is no separate worker service.
+
+name: hr-events
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: hr_events
+      POSTGRES_DB: hr_events
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    # Tuned for a small shared host (container limit 192 MB).
+    command:
+      - postgres
+      - -c
+      - shared_buffers=64MB
+      - -c
+      - effective_cache_size=128MB
+      - -c
+      - max_connections=30
+      - -c
+      - work_mem=4MB
+      - -c
+      - maintenance_work_mem=32MB
+      - -c
+      - wal_compression=on
+    volumes:
+      - hr_pgdata:/var/lib/postgresql/data
+    networks: [data]
+    mem_limit: 192m
+    cpus: 1.0
+    pids_limit: 100
+    logging: *logging
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hr_events -d hr_events"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  # One-shot, run by deploy.sh: `docker compose --profile tools run --rm migrate`.
+  # Applies apps/api/drizzle and the idempotent seeds (person types, email
+  # templates, default workflows).
+  migrate:
+    profiles: ["tools"]
+    image: ghcr.io/microclub-usthb/hr-events-api:${TAG:?set TAG, e.g. sha-<commit>}
+    restart: "no"
+    command: ["sh", "-c", "node scripts/db-migrate.mjs && node scripts/db-seed.mjs"]
+    environment:
+      DATABASE_URL: postgres://hr_events:${POSTGRES_PASSWORD}@postgres:5432/hr_events
+      NODE_OPTIONS: --max-old-space-size=160
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [data]
+    mem_limit: 256m
+    cpus: 1.0
+    pids_limit: 100
+    logging: *logging
+
+  api:
+    image: ghcr.io/microclub-usthb/hr-events-api:${TAG:?set TAG, e.g. sha-<commit>}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:14000:4000"
+    # Reaches MultiAi's /internal/events through the host loopback
+    # (127.0.0.1:18000); that route is not exposed by Caddy.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      PORT: "4000"
+      NODE_OPTIONS: --max-old-space-size=240
+      DATABASE_URL: postgres://hr_events:${POSTGRES_PASSWORD}@postgres:5432/hr_events
+      WEB_ORIGIN: https://${HR_HOST:?set HR_HOST in .env}
+      # Caddy is the single proxy in front: trust exactly one hop for the client IP
+      TRUST_PROXY_HOPS: '1'
+      WEB_LOGIN_REDIRECT: https://${HR_HOST}/dashboard
+      MCID_BASE_URL: ${MCID_BASE_URL:?set MCID_BASE_URL in .env}
+      MCID_API_KEY: ${MCID_API_KEY:?set MCID_API_KEY in .env}
+      MCID_PROJECT_ID: ${MCID_PROJECT_ID:?set MCID_PROJECT_ID in .env}
+      MCID_SERVER_ID: ${MCID_SERVER_ID:?set MCID_SERVER_ID in .env}
+      MCID_REDIRECT_URI: https://${HR_HOST}/api/v1/public/auth/callback
+      SECRETS_ENCRYPTION_KEY: ${SECRETS_ENCRYPTION_KEY:?set SECRETS_ENCRYPTION_KEY in .env}
+      SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in .env}
+      SESSION_TTL_SECONDS: ${SESSION_TTL_SECONDS:-604800}
+      PERMISSION_CACHE_TTL_SECONDS: ${PERMISSION_CACHE_TTL_SECONDS:-60}
+      EMAIL_PROVIDER: ${EMAIL_PROVIDER:-log}
+      WORKERS_ENABLED: ${WORKERS_ENABLED:-true}
+      QUEUE_INTERVAL_SECONDS: ${QUEUE_INTERVAL_SECONDS:-10}
+      PULL_INTERVAL_SECONDS: ${PULL_INTERVAL_SECONDS:-60}
+      MULTIAI_BASE_URL: ${MULTIAI_BASE_URL:-http://host.docker.internal:18000}
+      MULTIAI_SERVICE_KEY: ${MULTIAI_SERVICE_KEY:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [data, edge]
+    mem_limit: 320m
+    cpus: 1.0
+    pids_limit: 200
+    logging: *logging
+    # healthcheck comes from the image (any HTTP answer from a public route)
+
+  web:
+    image: ghcr.io/microclub-usthb/hr-events-web:${TAG:?set TAG, e.g. sha-<commit>}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:13001:3000"
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      NODE_OPTIONS: --max-old-space-size=120
+    networks: [edge]
+    mem_limit: 160m
+    cpus: 0.5
+    pids_limit: 100
+    logging: *logging
+    # healthcheck comes from the image
+
+networks:
+  # internal: the database has no route to the outside world.
+  data:
+    internal: true
+  edge: {}
+
+volumes:
+  hr_pgdata: {}

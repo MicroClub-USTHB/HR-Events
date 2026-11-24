@@ -65,6 +65,7 @@ pnpm exec intent list   # TanStack skills (run from the repo root)
 | api | `DATABASE_URL` | `postgres://postgres:postgres@localhost:5432/hr_events` (required) |
 | api | `DATABASE_URL_TEST` | `postgres://postgres:postgres@localhost:5432/hr_events_test` (integration tests only; must end in `_test`) |
 | api | `WEB_ORIGIN` | `http://localhost:3000` (CORS) |
+| api | `TRUST_PROXY_HOPS` | `0` (reverse-proxy hops to trust for the client IP; `1` behind Caddy) |
 | api | `MCID_BASE_URL` | `http://localhost:3001` |
 | api | `MCID_API_KEY` | `dev_mcid_api_key` |
 | api | `MCID_PROJECT_ID` | `dev_mcid_project_id` |

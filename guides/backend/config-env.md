@@ -35,6 +35,7 @@ development; production must set the real value.
 | `MCID_PROJECT_ID` | `dev_mcid_project_id` | the registered project id | SSO authorize URL, code exchange |
 | `MCID_SERVER_ID` | `dev_mcid_server_id` | the main server id | permission checks, member lookup |
 | `MCID_REDIRECT_URI` | `http://localhost:4000/v1/public/auth/callback` | the registered callback | SSO authorize URL, code exchange |
+| `TRUST_PROXY_HOPS` | `0` | `1` behind one reverse proxy (Caddy); at `0` the throttler and logs see the proxy's address instead of the visitor | `main.ts` via `configs/proxy.config`, the throttler |
 | `MULTIAI_BASE_URL` | unset | the MultiAi backend URL; sync is off unless this and the key are set | MultiAi event sync (`modules/multiai-sync`) |
 | `MULTIAI_SERVICE_KEY` | unset | the shared secret MultiAi checks as `HR_EVENTS_SERVICE_KEY` | `X-Service-Key` header of the MultiAi event sync call |
 | `SECRETS_ENCRYPTION_KEY` | a public 64-hex key | **required**, 64 hex characters, boot fails with the dev value | AES-256-GCM for webhook signing secrets |
