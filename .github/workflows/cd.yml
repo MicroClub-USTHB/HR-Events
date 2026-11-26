@@ -1,7 +1,7 @@
 name: CD
 
-# dev  -> builds and pushes images (tag `dev`), no deploy
-# main -> builds, pushes (tag `latest`) and deploys to the VPS
+# dev  -> builds and pushes images (tag `dev`)
+# main -> builds and pushes images (tag `latest`); Watchtower on the server pulls them
 on:
   push:
     branches: [main, dev]
@@ -101,60 +101,3 @@ jobs:
             ${{ matrix.app == 'web' && format('VITE_API_URL={0}/api', vars.HR_PUBLIC_URL) || '' }}
             ${{ matrix.app == 'web' && format('VITE_PUBLIC_FORM_PRIVACY_NOTICE={0}', vars.HR_FORM_PRIVACY_NOTICE) || '' }}
           cache-from: type=gha,scope=${{ matrix.app }}
-
-  deploy:
-    name: deploy to VPS
-    needs: build
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    environment: production
-    concurrency:
-      group: deploy-hr-events-production
-      cancel-in-progress: false
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: SSH setup
-        env:
-          VPS_HOST: ${{ secrets.VPS_HOST }}
-          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
-          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
-        run: |
-          install -m 700 -d ~/.ssh
-          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-          if [ -n "$VPS_KNOWN_HOSTS" ]; then
-            printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          else
-            ssh-keyscan -T 10 "$VPS_HOST" > ~/.ssh/known_hosts
-          fi
-
-      - name: Ship compose + deploy script
-        env:
-          VPS_HOST: ${{ secrets.VPS_HOST }}
-          VPS_USER: ${{ secrets.VPS_USER }}
-        run: |
-          scp -i ~/.ssh/deploy_key deploy/compose.prod.yml deploy/deploy.sh \
-            "${VPS_USER}@${VPS_HOST}:/opt/hr-events/"
-
-      # The workflow token is only used to pull the private images during this
-      # run and is removed from the server afterwards. .env stays on the server.
-      - name: Deploy
-        env:
-          VPS_HOST: ${{ secrets.VPS_HOST }}
-          VPS_USER: ${{ secrets.VPS_USER }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_ACTOR: ${{ github.actor }}
-          RUN_MIGRATIONS: ${{ vars.RUN_MIGRATIONS || 'true' }}
-        run: |
-          printf '%s' "$GH_TOKEN" | ssh -i ~/.ssh/deploy_key "${VPS_USER}@${VPS_HOST}" \
-            "docker login ghcr.io -u '${GH_ACTOR}' --password-stdin >/dev/null"
-          ssh -i ~/.ssh/deploy_key "${VPS_USER}@${VPS_HOST}" \
-            "cd /opt/hr-events && chmod +x deploy.sh && RUN_MIGRATIONS='${RUN_MIGRATIONS}' ./deploy.sh '${GITHUB_SHA}'" \
-            && status=0 || status=$?
-          ssh -i ~/.ssh/deploy_key "${VPS_USER}@${VPS_HOST}" "docker logout ghcr.io >/dev/null" || true
-          exit "$status"
-
-      - name: Cleanup
-        if: always()
-        run: rm -f ~/.ssh/deploy_key

@@ -7,7 +7,7 @@ import { Pool } from 'pg';
 
 // Applies the committed SQL migrations (apps/api/drizzle) with the runtime
 // dependencies only (no drizzle-kit). Safe to run on every deploy: applied
-// migrations are skipped. Used by the production image and deploy/deploy.sh.
+// migrations are skipped. Used by the production image (API start-up and the `migrate` one-shot).
 const here = dirname(fileURLToPath(import.meta.url));
 const appRoot = resolve(here, '..');
 const envFile = resolve(appRoot, '.env');
