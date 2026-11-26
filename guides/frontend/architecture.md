@@ -41,7 +41,7 @@ src/
 │   └── index.ts               public barrel
 ├── shared/
 │   ├── components/ui/         mcoli-ui primitives (mc-*), added only by the mcoli CLI
-│   ├── components/common/     DataTable, ThemeToggle, Header, Footer, LandingHero, AppSidebar, DashboardTopBar, MobileNav, UserMenu,
+│   ├── components/common/     DataTable, ThemeToggle, Header, Footer, LandingHero (+ LandingPreview, LandingFlow, LandingTour, LandingDemo, LandingFeatures, LandingAccess, Reveal), AppSidebar, DashboardTopBar, MobileNav, UserMenu,
 │   │                          AccessProvider, DashboardSkeleton, DashboardError, BrandMark, BrandPanel, StatePill, ErrorBoundary, EmptyState, ConfirmDialog, Pager, PageHeader, ...
 │   ├── hooks/  stores/        cross-feature only (use-can.ts: useCan, usePermissions)
 │   ├── lib/                   api-client.ts, env.ts, theme.ts, utils.ts (cn), route-access.ts, access.ts, hard-redirect.ts

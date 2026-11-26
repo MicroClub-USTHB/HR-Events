@@ -54,6 +54,12 @@
   /* Highlight: marks the one person or team in focus (the robotics accent). Never a button, never body text. */
   --color-highlight: var(--highlight);
   --color-highlight-foreground: var(--highlight-foreground);
+  /* Landing hero glows: faint grey tints (the landing keeps blue for buttons and calls to action only). */
+  --color-landing: var(--landing);
+  --color-glow: var(--glow);
+  --color-glow-accent: var(--glow-accent);
+  --color-glow-blue: var(--glow-blue);
+  --color-landing-ink: var(--landing-ink);
   --color-surface: var(--surface);
   --color-surface-foreground: var(--surface-foreground);
   --color-border: var(--border);
@@ -127,6 +133,18 @@
   --sidebar-accent-foreground: #ffffff;
   --sidebar-border: #2d3748;
   --sidebar-ring: #00b8cc;
+  /* The landing page's surface: pure black in dark mode (owner request, Nov 2026). */
+  --landing: #000000;
+  --grid-strength: 22%;
+  --glow: color-mix(in oklab, var(--foreground) 4%, transparent);
+  --glow-accent: color-mix(in oklab, var(--foreground) 3%, transparent);
+  /* A touch of brand blue behind the landing's closing section; fainter in dark mode, where blue on black glows more. */
+  --glow-blue: color-mix(in oklab, var(--primary) 6%, transparent);
+  /* Landing greys, dark: neutral greys (gray-950 / 900 / 600), not the dashboard's blue-tinted slate. */
+  --landing-card: #171717;
+  --landing-muted: #262626;
+  --landing-border: #333333;
+  --landing-ink: #333333;
 }
 
 @layer base {
@@ -186,6 +204,41 @@
 /* Display face for the wordmark and large counts (header-* fix their own size). */
 @utility font-display {
     font-family: var(--font-plus-jakarta-sans), Plus Jakarta Sans, system-ui, sans-serif;
+}
+
+/* The landing page on neutral greys (owner request, Nov 2026). Set on the landing's root, it swaps the surface
+   tokens for greys; blue is kept for what to act on (buttons, the call to action), where you are (the active item,
+   the row in focus), the brand mark and the one point each block makes. */
+@utility landing-greys {
+    --card: var(--landing-card);
+    --popover: var(--landing-card);
+    --muted: var(--landing-muted);
+    --surface: var(--landing-muted);
+    --border: var(--landing-border);
+    --input: var(--landing-card);
+    --sidebar: var(--landing-muted);
+    --sidebar-border: var(--landing-border);
+}
+
+/* Grid of large boxes at the very top of the landing: 1px lines every 50px, in the foreground colour (black in light
+   mode, white in dark mode, where black would vanish on the navy page). Full strength under the header, gone by the
+   middle of the hero; the mask only fades the grid layer, never the content above it. */
+@utility bg-grid {
+    --grid-line: color-mix(in oklab, var(--foreground) var(--grid-strength), transparent);
+    background-image:
+      linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size: 50px 50px;
+    background-position: -1px -1px;
+    -webkit-mask-image: linear-gradient(to bottom, black 0%, black 10%, transparent 55%);
+    mask-image: linear-gradient(to bottom, black 0%, black 10%, transparent 55%);
+}
+
+/* With bg-grid, for a section in the middle of the page: the grid sits behind the centred content only and fades
+   out toward the empty edges. */
+@utility grid-fade-center {
+    -webkit-mask-image: radial-gradient(ellipse 50% 55% at 50% 50%, black 45%, transparent 100%);
+    mask-image: radial-gradient(ellipse 50% 55% at 50% 50%, black 45%, transparent 100%);
 }
 
 /* Brand signature: the logo's frame corners drawn around the one thing in focus (the open event, the headcount). */
@@ -281,7 +334,25 @@
   --sidebar-accent-foreground: #0b0e24;
   --sidebar-border: #d1d5db;
   --sidebar-ring: #001eff;
+  /* The landing page's surface: white, so its sections read apart from the grey dashboard page. */
+  --landing: #ffffff;
+  --grid-strength: 50%;
+  --glow: color-mix(in oklab, var(--foreground) 5%, transparent);
+  --glow-accent: color-mix(in oklab, var(--foreground) 4%, transparent);
+  --glow-blue: color-mix(in oklab, var(--primary) 10%, transparent);
+  /* Landing greys, light: white cards, gray-blue-50 fills, gray-100 borders, gray-1000 ink tiles. */
+  --landing-card: #ffffff;
+  --landing-muted: #f0f0f0;
+  --landing-border: #cccccc;
+  --landing-ink: #1a1a1a;
 }
+/* In-page links (the landing's "See how it works") glide instead of jumping, unless the reader asks for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
 @theme {
   --animate-rise: rise 600ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
