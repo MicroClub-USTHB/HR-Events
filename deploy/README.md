@@ -18,7 +18,7 @@ as its own compose project and its own networks, next to the other apps on the h
 internet -> host Caddy (:443, TLS) -> /api/*  -> 127.0.0.1:14000  api  (NestJS, /api prefix stripped)
                                    -> else    -> 127.0.0.1:13001  web  (TanStack Start SSR)
 api -> postgres               (private `data` network, internal: no route outside, no published port)
-api -> host.docker.internal:18000   (MultiAi /internal/events over the host loopback)
+api -> multai-api-1:8000             (MultiAi /internal/events over the external Docker network multai_egress)
 ```
 
 - One host name: the browser calls `https://<HR_HOST>/api/v1/...` on the same origin, so there is no CORS

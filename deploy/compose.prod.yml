@@ -81,10 +81,10 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:14000:4000"
-    # Reaches MultiAi's /internal/events through the host loopback
-    # (127.0.0.1:18000); that route is not exposed by Caddy.
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+    # MultiAi's /internal/events is not exposed by Caddy. It is reached over MultiAi's own
+    # Docker network (multai_egress, see below) by container name. The old route through
+    # host.docker.internal does not work on Linux: that name resolves to the docker0 gateway,
+    # and MultiAi's API listens on 127.0.0.1 only.
     environment:
       NODE_ENV: ${NODE_ENV:-production}
       PORT: "4000"
@@ -117,12 +117,12 @@ services:
       WORKERS_ENABLED: ${WORKERS_ENABLED:-true}
       QUEUE_INTERVAL_SECONDS: ${QUEUE_INTERVAL_SECONDS:-10}
       PULL_INTERVAL_SECONDS: ${PULL_INTERVAL_SECONDS:-60}
-      MULTIAI_BASE_URL: ${MULTIAI_BASE_URL:-http://host.docker.internal:18000}
+      MULTIAI_BASE_URL: ${MULTIAI_BASE_URL:-http://multai-api-1:8000}
       MULTIAI_SERVICE_KEY: ${MULTIAI_SERVICE_KEY:-}
     depends_on:
       postgres:
         condition: service_healthy
-    networks: [data, edge]
+    networks: [data, edge, multai]
     labels:
       com.centurylinklabs.watchtower.enable: "true"
     mem_limit: 320m
@@ -154,6 +154,11 @@ networks:
   data:
     internal: true
   edge: {}
+  # MultiAi's network, created by its stack (/opt/multai). MultiAi must be running
+  # before this stack is started, or compose reports the network as missing.
+  multai:
+    name: multai_egress
+    external: true
 
 volumes:
   hr_pgdata: {}
