@@ -118,7 +118,7 @@ function McSelectTrigger({
       )}
 
       {variant === 'dot-leading' && (
-        <span className={cn('dot size-2 shrink-0 rounded-full', dotColor ?? 'bg-green-500')} />
+        <span className={cn('dot size-2 shrink-0 rounded-full', dotColor ?? 'bg-success')} />
       )}
 
       {children}

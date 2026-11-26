@@ -5,7 +5,6 @@ import {
 import { EmptyState } from '@/shared/components/common/EmptyState'
 import { Pager } from '@/shared/components/common/Pager'
 import { McAlert } from '@/shared/components/ui/mc-alert'
-import { McBadge } from '@/shared/components/ui/mc-badge'
 import { McButton } from '@/shared/components/ui/mc-button'
 import { McSkeleton } from '@/shared/components/ui/mc-skeleton'
 import { formatDateTime } from '@/shared/lib/date'
@@ -16,6 +15,7 @@ import type {
   ReviewDecision,
   ReviewHistoryFilters,
 } from '../types'
+import { StatePill } from '@/shared/components/common/StatePill'
 
 interface ReviewHistoryListProps {
   eventId: string
@@ -149,10 +149,10 @@ export function ReviewHistoryList({
 
 function OutcomeBadge({ outcome }: { outcome: DecisionOutcome }) {
   if (outcome === 'accepted') {
-    return <McBadge variant="primary">Accepted</McBadge>
+    return <StatePill tone="success">Accepted</StatePill>
   }
   if (outcome === 'waitlisted') {
-    return <McBadge variant="secondary">Waitlisted</McBadge>
+    return <StatePill tone="warning">Waitlisted</StatePill>
   }
-  return <McBadge variant="destructive">Rejected</McBadge>
+  return <StatePill tone="destructive">Rejected</StatePill>
 }

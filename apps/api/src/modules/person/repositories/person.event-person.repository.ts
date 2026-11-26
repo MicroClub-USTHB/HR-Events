@@ -6,6 +6,7 @@ import type { IPaginationOffsetParams } from '@common/pagination/interfaces/pagi
 import { PaginationService } from '@common/pagination/services/pagination.service';
 import type { IResponsePaginationReturn } from '@common/response/interfaces/response.interface';
 import type {
+    IEventPeopleSummary,
     IEventPerson,
     IEventPersonDetail,
     IEventPersonInsertData,
@@ -244,6 +245,48 @@ export class EventPersonRepository implements IEventPersonRepository {
             .returning();
 
         return rows[0] ?? null;
+    }
+
+    async summarizeByEventId(eventId: string): Promise<IEventPeopleSummary> {
+        const client = this.databaseService.client;
+        const inEvent = eq(eventPersonTable.eventId, eventId);
+        const [byType, byStage, mismatches] = await Promise.all([
+            client
+                .select({ typeId: eventPersonTable.typeId, count: count() })
+                .from(eventPersonTable)
+                .where(inEvent)
+                .groupBy(eventPersonTable.typeId)
+                .orderBy(asc(eventPersonTable.typeId)),
+            client
+                .select({
+                    workflowId: eventPersonTable.workflowId,
+                    stageId: eventPersonTable.stageId,
+                    count: count(),
+                })
+                .from(eventPersonTable)
+                .where(inEvent)
+                .groupBy(eventPersonTable.workflowId, eventPersonTable.stageId)
+                .orderBy(
+                    asc(eventPersonTable.workflowId),
+                    asc(eventPersonTable.stageId),
+                ),
+            client
+                .select({ total: count() })
+                .from(eventPersonTable)
+                .where(
+                    and(
+                        inEvent,
+                        sql`exists (select 1 from ${personIdentityMismatchTable} where ${personIdentityMismatchTable.resolvedAt} is null and (${personIdentityMismatchTable.keptPersonId} = ${eventPersonTable.personId} or ${personIdentityMismatchTable.otherPersonId} = ${eventPersonTable.personId}))`,
+                    ),
+                ),
+        ]);
+
+        return {
+            total: byType.reduce((sum, row) => sum + row.count, 0),
+            byType,
+            byStage,
+            unresolvedMismatches: mismatches[0]?.total ?? 0,
+        };
     }
 
     async countByWorkflowId(workflowId: string): Promise<number> {

@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { CadreLockup } from './CadreMark'
 import { ThemeToggle } from './ThemeToggle'
 import { buttonVariants } from '@/shared/components/ui/mc-button'
 
@@ -9,8 +10,12 @@ export function Header() {
         aria-label="Main"
         className="mx-auto flex max-w-7xl items-center justify-between py-3"
       >
-        <Link to="/" className="header-xs text-foreground no-underline">
-          HR Event
+        <Link
+          to="/"
+          aria-label="cadre, home"
+          className="rounded-lg text-foreground no-underline outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <CadreLockup compact className="[&_svg]:text-primary" />
         </Link>
         <div className="flex items-center gap-2">
           <ThemeToggle />

@@ -14,9 +14,9 @@ interface McAlertProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 const variantStyles: Record<AlertVariant, string> = {
-  success: 'border border-success rounded-lg w-fit max-w-[719px] px-4 py-3',
-  default: 'border border-border rounded-lg w-fit max-w-[719px] px-4 py-3',
-  destructive: 'border border-destructive rounded-lg w-fit max-w-[719px] px-4 py-3',
+  success: 'border border-success/40 bg-success/5 rounded-lg w-full max-w-3xl px-4 py-3',
+  default: 'border border-border bg-card rounded-lg w-full max-w-3xl px-4 py-3',
+  destructive: 'border border-destructive/40 bg-destructive/5 rounded-lg w-full max-w-3xl px-4 py-3',
 };
 
 const titleStyles: Record<AlertVariant, string> = {

@@ -62,10 +62,6 @@ async function renderSettings(
   await renderWithRouter(<Harness />, {
     permissions,
   })
-  const toggle = screen.queryByRole('button', { name: 'Email templates' })
-  if (toggle) {
-    await userEvent.click(toggle)
-  }
 }
 
 const kindSection = (name: string) => screen.getByRole('region', { name })

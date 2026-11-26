@@ -2,7 +2,12 @@ import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { Menu } from 'lucide-react'
 import { usePermissions } from '@/shared/hooks/use-can'
-import { DASHBOARD_NAV } from '@/shared/lib/dashboard-nav'
+import { useOpenEvent } from '@/shared/hooks/use-open-event'
+import {
+  DASHBOARD_NAV,
+  EVENT_SECTIONS,
+  canSeeSection,
+} from '@/shared/lib/dashboard-nav'
 import { canOpen } from '@/shared/lib/route-access'
 import { McButton } from '@/shared/components/ui/mc-button'
 import {
@@ -14,12 +19,25 @@ import {
   McDrawerTrigger,
 } from '@/shared/components/ui/mc-drawer'
 
-/** Phones have no sidebar: the same items open in a drawer. */
+/** Phones have no sidebar: the same items (the open event's sections, then the club areas) open in a drawer. */
 export function MobileNav() {
   const [open, setOpen] = useState(false)
   const navigate = useNavigate()
   const permissions = usePermissions()
-  const visible = DASHBOARD_NAV.filter((item) => canOpen(item.to, permissions))
+  const { eventId } = useOpenEvent()
+  const canOpenEvents = canOpen('/dashboard/events', permissions)
+  const sections = eventId
+    ? EVENT_SECTIONS.filter(
+        (item) =>
+          canSeeSection(item, permissions) &&
+          (item.tab === 'checkin' || canOpenEvents),
+      )
+    : []
+  const club = DASHBOARD_NAV.filter(
+    (item) =>
+      canOpen(item.to, permissions) &&
+      !(eventId && item.to === '/dashboard/check-in'),
+  )
 
   return (
     <McDrawer open={open} onOpenChange={setOpen}>
@@ -37,7 +55,26 @@ export function MobileNav() {
         <McDrawerHeader>
           <McDrawerTitle>Menu</McDrawerTitle>
         </McDrawerHeader>
-        {visible.map((item) => (
+        {eventId &&
+          sections.map((item) => (
+            <McDrawerNavItem
+              key={item.tab}
+              icon={<item.icon aria-hidden="true" />}
+              onClick={() => {
+                setOpen(false)
+                void (item.tab === 'checkin'
+                  ? navigate({ to: '/dashboard/check-in', search: { eventId } })
+                  : navigate({
+                      to: '/dashboard/events/$eventId',
+                      params: { eventId },
+                      search: { tab: item.tab },
+                    }))
+              }}
+            >
+              {item.label}
+            </McDrawerNavItem>
+          ))}
+        {club.map((item) => (
           <McDrawerNavItem
             key={item.to}
             icon={<item.icon aria-hidden="true" />}

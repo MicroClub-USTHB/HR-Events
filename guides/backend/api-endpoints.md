@@ -70,6 +70,7 @@ Event staff records: a club member on one event's staff with a free-text departm
 | `PUT /v1/staff/person-type/update/:id` | create | rename (409 for the built-in `staff` and `participant`) |
 | `POST /v1/staff/person-type/archive/:id` | create | archive (409 for the built-in types; hidden from new workflows, existing ones keep working) |
 | `GET /v1/staff/person/list` | create, review or read | event persons of an event (filters: workflow, stage, team, type, search); each item has `hasUnresolvedMismatch` |
+| `GET /v1/staff/person/summary` | create, review or read | headcount of an event's people (`eventId`): `total`, `byType` (`typeId`, `count`), `byStage` (`workflowId`, `stageId`, `count`) and `unresolvedMismatches`; feeds the event overview (owner-approved 20 Nov 2026) |
 | `GET /v1/staff/person/get/:eventPersonId` | create, review or read | one event person with its person and `hasUnresolvedMismatch` (any unresolved mismatch of that person, whichever event found it; never answers) |
 | `GET /v1/staff/person/mismatch/list` | create, review or read | identity mismatches of an event: found in it, or either person is in it (`eventId`, `resolved` default false, `page`); both persons side by side with their `eventPersonId` in that event (null when not in it) |
 | `PUT /v1/staff/person/mismatch/resolve/:id` | create | mark a mismatch resolved (records who and when; 404 unknown, 409 already resolved). Corrections go through `person/update` |

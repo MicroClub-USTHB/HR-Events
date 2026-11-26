@@ -115,7 +115,8 @@ export function EmailComposer({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid gap-4 sm:grid-cols-2">
+      {/* The two choices and the two actions on one row on a wide screen. */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-start">
         <LabelledSelect
           label="Workflow"
           items={(workflows ?? []).map(({ id, name }) => ({
@@ -135,37 +136,36 @@ export function EmailComposer({
           onChange={setKind}
           hint={KIND_DESCRIPTIONS[kind]}
         />
-      </div>
-
-      <div className="flex flex-wrap gap-2">
-        <McButton
-          variant="secondary"
-          icon="leading"
-          iconDefinition={<Eye aria-hidden="true" />}
-          disabled={!target}
-          isLoading={preview.isPending}
-          onClick={() => {
-            if (target) {
-              preview.mutate(target)
-            }
-          }}
-          className="min-h-11"
-        >
-          Preview
-        </McButton>
-        <McButton
-          icon="leading"
-          iconDefinition={<Send aria-hidden="true" />}
-          disabled={recipientCount === 0 || preview.isPending}
-          onClick={() => {
-            send.reset()
-            sent.current = false
-            setIsConfirming(true)
-          }}
-          className="min-h-11"
-        >
-          Send
-        </McButton>
+        <div className="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-1 lg:pt-6.5">
+          <McButton
+            variant="secondary"
+            icon="leading"
+            iconDefinition={<Eye aria-hidden="true" />}
+            disabled={!target}
+            isLoading={preview.isPending}
+            onClick={() => {
+              if (target) {
+                preview.mutate(target)
+              }
+            }}
+            className="min-h-11"
+          >
+            Preview
+          </McButton>
+          <McButton
+            icon="leading"
+            iconDefinition={<Send aria-hidden="true" />}
+            disabled={recipientCount === 0 || preview.isPending}
+            onClick={() => {
+              send.reset()
+              sent.current = false
+              setIsConfirming(true)
+            }}
+            className="min-h-11"
+          >
+            Send
+          </McButton>
+        </div>
       </div>
       {!shownPreview && (
         <p className="paragraph-sm text-muted-foreground">

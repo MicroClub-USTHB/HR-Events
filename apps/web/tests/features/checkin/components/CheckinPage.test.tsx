@@ -1,9 +1,7 @@
 import { screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import type { EventPermission } from '@hr-event/contracts'
 import { describe, expect, it, vi } from 'vitest'
 import { CheckinPage } from '@/features/checkin'
-import type { CheckinView } from '@/features/checkin'
 import { eventDto } from '../../../mocks/handlers'
 import { attendanceHandler } from '../../../mocks/checkin'
 import { renderWithRouter } from '../../../mocks/render-with-router'
@@ -17,29 +15,24 @@ const events = [
 async function renderPage({
   permissions = ['events.checkin'],
   eventId = eventDto.id,
-  view = 'scan',
   eventList = events,
 }: {
   permissions?: EventPermission[]
   eventId?: string
-  view?: CheckinView
   eventList?: typeof events
 } = {}) {
   const onEventChange = vi.fn()
-  const onViewChange = vi.fn()
   await renderWithRouter(
     <CheckinPage
       events={eventList}
       eventId={eventId}
-      view={view}
       filters={{ page: 1, pageSize: 20 }}
       onEventChange={onEventChange}
-      onViewChange={onViewChange}
       onPageChange={() => {}}
     />,
     { permissions },
   )
-  return { onEventChange, onViewChange }
+  return { onEventChange }
 }
 
 describe('CheckinPage', () => {
@@ -58,31 +51,23 @@ describe('CheckinPage', () => {
     expect(screen.getByText('No events to check in')).toBeVisible()
   })
 
-  it('opens on the scan tab for a volunteer', async () => {
+  it('shows the scanner and the attendance together to a volunteer', async () => {
+    server.use(attendanceHandler())
     await renderPage()
 
-    expect(screen.getByRole('tab', { name: 'Scan' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    )
+    expect(screen.getByRole('heading', { name: 'Scanner' })).toBeVisible()
     expect(screen.getByRole('button', { name: 'Start camera' })).toBeVisible()
-  })
-
-  it('reports a tab change to the route', async () => {
-    const { onViewChange } = await renderPage()
-
-    await userEvent
-      .setup()
-      .click(screen.getByRole('tab', { name: 'Attendance' }))
-
-    expect(onViewChange).toHaveBeenCalledWith('attendance')
+    expect(screen.getByRole('heading', { name: 'Attendance' })).toBeVisible()
+    expect(await screen.findByText('Sara B.')).toBeVisible()
   })
 
   it('shows only the attendance to a member who cannot scan', async () => {
     server.use(attendanceHandler())
     await renderPage({ permissions: ['events.create'] })
 
-    expect(screen.queryByRole('tab', { name: 'Scan' })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('heading', { name: 'Scanner' }),
+    ).not.toBeInTheDocument()
     expect(await screen.findByText('Sara B.')).toBeVisible()
   })
 })

@@ -42,7 +42,7 @@ src/
 ├── shared/
 │   ├── components/ui/         mcoli-ui primitives (mc-*), added only by the mcoli CLI
 │   ├── components/common/     DataTable, ThemeToggle, Header, Footer, LandingHero, AppSidebar, DashboardTopBar, MobileNav, UserMenu,
-│   │                          AccessProvider, DashboardSkeleton, DashboardError, TerminalPanel, ScanlineBackdrop, ErrorBoundary, EmptyState, ConfirmDialog, Pager, PageHeader, ...
+│   │                          AccessProvider, DashboardSkeleton, DashboardError, CadreMark, BrandPanel, StatePill, ErrorBoundary, EmptyState, ConfirmDialog, Pager, PageHeader, ...
 │   ├── hooks/  stores/        cross-feature only (use-can.ts: useCan, usePermissions)
 │   ├── lib/                   api-client.ts, env.ts, theme.ts, utils.ts (cn), route-access.ts, access.ts, hard-redirect.ts
 │   ├── styles/globals.css     Tailwind v4 + mcoli-ui light/dark tokens

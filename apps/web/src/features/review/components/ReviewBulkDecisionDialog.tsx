@@ -209,7 +209,7 @@ export function ReviewBulkDecisionDialog({
             )}
 
             <div className="flex flex-col gap-1 rounded-md border border-border bg-muted/40 p-3">
-              <span className="paragraph-xs font-semibold tracking-wider text-muted-foreground uppercase">
+              <span className="paragraph-xs font-medium text-muted-foreground">
                 Selected candidates ({selectedPeople.length})
               </span>
               <p className="paragraph-sm text-foreground">

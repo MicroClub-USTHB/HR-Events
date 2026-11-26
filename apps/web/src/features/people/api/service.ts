@@ -2,6 +2,7 @@ import { apiClient } from '@/shared/lib/api-client'
 import type { ApiResponse, PaginatedResponse } from '@/shared/types'
 import type {
   AssignEventPersonTeamDto,
+  EventPeopleSummaryDto,
   EventPersonDto,
   PersonMismatchDto,
   ResolvedPersonMismatchDto,
@@ -17,6 +18,13 @@ export const peopleService = {
         params,
       })
       .then((res) => res.data),
+
+  summary: (eventId: string) =>
+    apiClient
+      .get<ApiResponse<EventPeopleSummaryDto>>('/v1/staff/person/summary', {
+        params: { eventId },
+      })
+      .then((res) => res.data.data),
 
   get: (eventPersonId: string) =>
     apiClient

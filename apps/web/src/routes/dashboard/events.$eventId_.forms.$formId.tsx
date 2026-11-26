@@ -1,11 +1,9 @@
 import {
-  Link,
   createFileRoute,
   notFound,
   stripSearchParams,
   useRouter,
 } from '@tanstack/react-router'
-import { ArrowLeft } from 'lucide-react'
 import { z } from 'zod'
 import { meOptions } from '@/features/auth'
 import {
@@ -185,16 +183,8 @@ function FormRoute() {
       }
       className="flex flex-col gap-4"
     >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <Link
-          to="/dashboard/events/$eventId"
-          params={{ eventId }}
-          search={{ tab: 'forms' }}
-          className="paragraph-sm inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-sm font-medium whitespace-nowrap text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
-        >
-          <ArrowLeft aria-hidden="true" className="size-4" />
-          Back to the forms
-        </Link>
+      {/* The breadcrumb leads back to the forms; the tabs switch between building and reading answers. */}
+      <div>
         <McTabsList variant="line">
           <McTabsTrigger value="builder" className="min-h-11">
             Builder

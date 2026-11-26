@@ -1,7 +1,5 @@
 import { RotateCw, TriangleAlert } from 'lucide-react'
-import { ScanlineBackdrop } from '@/shared/components/common/ScanlineBackdrop'
-import { TerminalPanel } from '@/shared/components/common/TerminalPanel'
-import type { TerminalLine } from '@/shared/components/common/TerminalPanel'
+import { BrandPanel } from '@/shared/components/common/BrandPanel'
 import { McButton } from '@/shared/components/ui/mc-button'
 import { McCard } from '@/shared/components/ui/mc-card'
 import { ApiError } from '@/shared/types'
@@ -11,53 +9,32 @@ interface DashboardErrorProps {
   onRetry: () => void
 }
 
-interface Fault {
-  message: string
-  line: TerminalLine
-}
-
 // A failure that is not 401 or 403 says nothing about the session, so it offers a retry instead of the login page.
 // During an MCID outage only check-in must keep working (spec); whether /auth/me still answers then is the API's call.
-function diagnose(error: unknown): Fault {
+function diagnose(error: unknown): string {
   if (error instanceof ApiError && error.status === 0) {
-    return {
-      message:
-        'The server cannot be reached. Check your connection, then retry.',
-      line: { label: 'network', value: 'offline', tone: 'destructive' },
-    }
+    return 'The server cannot be reached. Check your connection, then retry.'
   }
   if (error instanceof ApiError && error.status === 503) {
-    return {
-      message:
-        'Micro Club sign-in is unavailable right now. Retry in a moment.',
-      line: { label: 'sign-in', value: 'unavailable', tone: 'destructive' },
-    }
+    return 'Micro Club sign-in is unavailable right now. Retry in a moment.'
   }
-  return {
-    message: 'Something went wrong while opening the dashboard.',
-    line: { label: 'dashboard', value: 'error', tone: 'destructive' },
-  }
+  return 'Something went wrong while opening the dashboard.'
 }
 
 export function DashboardError({ error, onRetry }: DashboardErrorProps) {
-  const fault = diagnose(error)
+  const message = diagnose(error)
 
   return (
-    <main className="relative isolate flex min-h-svh items-center justify-center overflow-hidden bg-background p-4">
-      <ScanlineBackdrop tone="warning" />
+    <main className="flex min-h-svh items-center justify-center bg-background p-4">
       <McCard className="max-w-3xl animate-rise gap-6 p-6 md:flex-row md:items-stretch">
         <div className="order-last md:order-none md:w-5/12">
-          <TerminalPanel
-            title="hr_event — fault"
-            lines={[fault.line]}
-            prompt="retry"
-          />
+          <BrandPanel caption="We'll be right back." />
         </div>
         <div className="flex flex-1 flex-col justify-center gap-4">
           <div className="flex flex-col gap-1">
-            <p className="flex items-center gap-1.5 font-mono paragraph-xs uppercase tracking-widest text-warning">
+            <p className="flex items-center gap-1.5 paragraph-xs font-medium text-warning">
               <TriangleAlert className="size-3.5" aria-hidden="true" />
-              {'// something went wrong'}
+              Something went wrong
             </p>
             <h1 className="header-xs sm:header-sm text-card-foreground">
               The dashboard could not be opened
@@ -66,7 +43,7 @@ export function DashboardError({ error, onRetry }: DashboardErrorProps) {
               role="alert"
               className="paragraph-sm sm:paragraph-md text-muted-foreground"
             >
-              {fault.message}
+              {message}
             </p>
           </div>
           <McButton

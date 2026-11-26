@@ -40,6 +40,7 @@ function buildDetail(
 describe('PersonHttpService', () => {
     const personDomain = {
         getListOffsetByStaff: vi.fn(),
+        getSummaryByEventId: vi.fn(),
         getOneDetailById: vi.fn(),
         updatePerson: vi.fn(),
         assignTeam: vi.fn(),
@@ -54,6 +55,21 @@ describe('PersonHttpService', () => {
         new PersonUtil(),
         paginationService as unknown as PaginationService,
     );
+
+    it("wraps the event's headcount as the response data", async () => {
+        const summary = {
+            total: 1,
+            byType: [{ typeId, count: 1 }],
+            byStage: [{ workflowId, stageId, count: 1 }],
+            unresolvedMismatches: 0,
+        };
+        personDomain.getSummaryByEventId.mockResolvedValue(summary);
+
+        await expect(service.getSummary({ eventId })).resolves.toEqual({
+            data: summary,
+        });
+        expect(personDomain.getSummaryByEventId).toHaveBeenCalledWith(eventId);
+    });
 
     it('maps the event person page to response DTOs and keeps the page metadata', async () => {
         personDomain.getListOffsetByStaff.mockResolvedValue({

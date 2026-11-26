@@ -13,7 +13,8 @@ const buttonVariants = cva(
     variants: {
       variant: {
         primary:
-          'bg-primary text-primary-foreground hover:bg-secondary-foreground hover:text-secondary active:bg-secondary-foreground active:text-secondary active:ring-4 active:ring-secondary disabled:bg-muted disabled:text-muted-foreground',
+          // Cadre: secondary-foreground equals the primary teal, so hover darkens the primary itself.
+          'bg-primary text-primary-foreground hover:bg-primary/90 active:bg-primary/85 active:ring-4 active:ring-secondary disabled:bg-muted disabled:text-muted-foreground',
         secondary:
           // The border keeps the button visible on cards, which share the secondary colour in dark mode.
           'border-border bg-secondary text-secondary-foreground hover:bg-accent hover:text-accent-foreground active:bg-accent active:text-accent-foreground active:ring-4 active:ring-secondary disabled:bg-muted disabled:text-muted-foreground',

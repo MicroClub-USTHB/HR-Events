@@ -30,7 +30,18 @@ export function AttendancePanel({
   const [reissuing, setReissuing] = useState<Attendance>()
 
   return (
-    <section aria-label="Attendance" className="flex flex-col gap-4">
+    <section
+      aria-labelledby="attendance-heading"
+      className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 sm:p-5"
+    >
+      <div className="flex items-baseline justify-between gap-3">
+        <h2
+          id="attendance-heading"
+          className="font-display text-base font-semibold text-foreground"
+        >
+          Attendance
+        </h2>
+      </div>
       {/* A failed background refresh keeps the last data: the alert is for having no data at all. */}
       {attendance.data === undefined && !attendance.isError ? (
         <AttendanceSkeleton />

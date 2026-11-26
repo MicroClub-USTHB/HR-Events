@@ -69,3 +69,11 @@ export interface PersonError {
   message: string
   fields: Partial<Record<string, string>>
 }
+
+// A workflow and its stages in order, as the overview's headcount needs them (the route reads them from the
+// workflows feature).
+export interface SummaryWorkflow {
+  id: string
+  name: string
+  stages: PeopleOption[]
+}

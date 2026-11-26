@@ -7,7 +7,7 @@ export function PublicFormShell({ children }: { children: ReactNode }) {
     <div className="flex min-h-svh flex-col bg-background">
       <header className="border-b border-border px-4">
         <div className="mx-auto flex w-full max-w-2xl items-center justify-between py-3">
-          <p className="header-xs text-foreground">HR Event</p>
+          <p className="header-xs text-foreground">Micro Club</p>
           <ThemeToggle />
         </div>
       </header>
@@ -19,7 +19,7 @@ export function PublicFormShell({ children }: { children: ReactNode }) {
       </main>
       <footer className="border-t border-border px-4 py-6">
         <p className="paragraph-sm mx-auto w-full max-w-2xl text-muted-foreground">
-          Micro Club &middot; HR Event Platform
+          Micro Club &middot; USTHB
         </p>
       </footer>
     </div>

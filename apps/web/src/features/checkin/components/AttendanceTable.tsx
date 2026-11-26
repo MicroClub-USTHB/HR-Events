@@ -4,10 +4,12 @@ import {
   DataTable,
   createDataTableColumns,
 } from '@/shared/components/common/DataTable'
-import { McBadge } from '@/shared/components/ui/mc-badge'
 import { McButton } from '@/shared/components/ui/mc-button'
 import { formatDateTime, formatPersonType } from '../lib/format'
 import type { Attendance } from '../types'
+import { StatePill } from '@/shared/components/common/StatePill'
+import { PersonIdentity } from '@/shared/components/common/PersonIdentity'
+import { McBadge } from '@/shared/components/ui/mc-badge'
 
 // The row action reaches the cell through context, so the columns stay at module scope (stable references).
 const ReissueContext = createContext<(row: Attendance) => void>(() => {})
@@ -18,21 +20,26 @@ const baseColumns = [
   column.accessor((row) => row.person.name, {
     id: 'name',
     header: 'Name',
-    cell: (info) => (
-      <span className="font-medium break-words text-foreground">
-        {info.getValue()}
-      </span>
-    ),
+    cell: (info) => <PersonIdentity name={info.getValue()} />,
   }),
   column.accessor((row) => row.person.type, {
     id: 'type',
     header: 'Type',
-    cell: (info) => formatPersonType(info.getValue()),
+    cell: (info) => (
+      <McBadge variant="tag">{formatPersonType(info.getValue())}</McBadge>
+    ),
   }),
   column.accessor((row) => row.person.team, {
     id: 'team',
     header: 'Team',
-    cell: (info) => info.getValue() ?? '—',
+    cell: (info) => {
+      const team = info.getValue()
+      return team ? (
+        <McBadge variant="tag">{team}</McBadge>
+      ) : (
+        <span className="text-muted-foreground">—</span>
+      )
+    },
   }),
   column.accessor('checkedInAt', {
     header: 'Arrival',
@@ -41,7 +48,7 @@ const baseColumns = [
       return arrival ? (
         <time dateTime={arrival.toISOString()}>{formatDateTime(arrival)}</time>
       ) : (
-        <McBadge variant="secondary">Not arrived</McBadge>
+        <StatePill tone="neutral">Not arrived</StatePill>
       )
     },
   }),

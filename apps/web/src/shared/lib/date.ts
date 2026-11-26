@@ -10,3 +10,15 @@ const dateTimeFormat = new Intl.DateTimeFormat('en-GB', {
 export function formatDateTime(date: Date): string {
   return dateTimeFormat.format(date)
 }
+
+const dayFormat = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'Africa/Algiers',
+})
+
+/** "12–13 Dec 2026", or one day when both fall on it ("12 Dec 2026"), in Algiers time. */
+export function formatDateRange(start: Date, end: Date): string {
+  return dayFormat.formatRange(start, end)
+}

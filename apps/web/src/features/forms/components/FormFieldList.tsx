@@ -17,6 +17,7 @@ import {
 import { CSS } from '@dnd-kit/utilities'
 import { GripVertical, Plus } from 'lucide-react'
 import { useId } from 'react'
+import type { ReactNode } from 'react'
 import { McAlert } from '@/shared/components/ui/mc-alert'
 import { McButton } from '@/shared/components/ui/mc-button'
 import { sortableAnnouncements } from '@/shared/lib/sortable-announcements'
@@ -34,6 +35,8 @@ interface FormFieldListProps {
   onSelect: (selected: string) => void
   /** False for members without events.create, or an archived form. */
   editable: boolean
+  /** The editor of the selected field, opened under it; for a new field, at the end of the list. */
+  editor?: ReactNode
 }
 
 // The builder's field list (scope S7): pick a field to edit it, drag the handle (or focus it and use
@@ -44,6 +47,7 @@ export function FormFieldList({
   selected,
   onSelect,
   editable,
+  editor,
 }: FormFieldListProps) {
   const reorder = useReorderFormFields(form.id)
   const canReorder = editable && !form.schemaLocked
@@ -72,10 +76,13 @@ export function FormFieldList({
   return (
     <section
       aria-labelledby={headingId}
-      className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4"
+      className="flex flex-col gap-3 rounded-xl border border-border bg-card p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id={headingId} className="header-xs text-foreground">
+        <h2
+          id={headingId}
+          className="font-display text-base font-semibold text-foreground"
+        >
           Fields
         </h2>
         {editable && !form.schemaLocked && (
@@ -133,9 +140,16 @@ export function FormFieldList({
                 onSelect={() => onSelect(field.id)}
                 canReorder={canReorder}
                 instructionsId={instructionsId}
-              />
+              >
+                {selected === field.id ? editor : null}
+              </SortableFieldRow>
             ))}
           </ol>
+          {selected === NEW_FIELD && editor && (
+            <div className="rounded-lg border border-primary/40 bg-card">
+              {editor}
+            </div>
+          )}
         </SortableContext>
       </DndContext>
     </section>
@@ -143,6 +157,7 @@ export function FormFieldList({
 }
 
 interface SortableFieldRowProps {
+  children?: ReactNode
   field: FormField
   isSelected: boolean
   onSelect: () => void
@@ -151,6 +166,7 @@ interface SortableFieldRowProps {
 }
 
 function SortableFieldRow({
+  children,
   field,
   isSelected,
   onSelect,
@@ -172,44 +188,47 @@ function SortableFieldRow({
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cn(
-        'flex items-stretch gap-1 rounded-md border border-border bg-background',
-        isSelected && 'border-primary bg-primary/10',
+        'flex flex-col rounded-lg border border-border bg-card transition-colors',
+        isSelected ? 'border-primary/40' : 'hover:border-primary/30',
         isDragging && 'relative z-10 shadow-md',
       )}
     >
-      {canReorder && (
+      <div className="flex items-stretch gap-1">
+        {canReorder && (
+          <McButton
+            type="button"
+            ref={setActivatorNodeRef}
+            {...attributes}
+            {...listeners}
+            variant="tertiary"
+            size="sm"
+            icon="only"
+            iconDefinition={<GripVertical aria-hidden="true" />}
+            aria-label={`Move ${field.label}`}
+            aria-describedby={instructionsId}
+            className="min-h-11 min-w-11 cursor-grab touch-none bg-transparent text-muted-foreground"
+          />
+        )}
         <McButton
           type="button"
-          ref={setActivatorNodeRef}
-          {...attributes}
-          {...listeners}
           variant="tertiary"
-          size="sm"
-          icon="only"
-          iconDefinition={<GripVertical aria-hidden="true" />}
-          aria-label={`Move ${field.label}`}
-          aria-describedby={instructionsId}
-          className="min-h-11 min-w-11 cursor-grab touch-none bg-transparent text-muted-foreground"
-        />
-      )}
-      <McButton
-        type="button"
-        variant="tertiary"
-        onClick={onSelect}
-        aria-pressed={isSelected}
-        className="min-h-11 min-w-0 flex-1 flex-col items-start justify-start gap-0.5 rounded-md bg-transparent px-3 py-2 text-left font-normal whitespace-normal"
-      >
-        <span className="paragraph-md font-medium break-words text-foreground">
-          {field.label}
-          {field.required && (
-            <span className="text-muted-foreground"> (required)</span>
-          )}
-        </span>
-        <span className="paragraph-sm text-muted-foreground">
-          {FIELD_TYPE_LABELS[field.type]} ·{' '}
-          <span className="font-mono">{field.key}</span>
-        </span>
-      </McButton>
+          onClick={onSelect}
+          aria-pressed={isSelected}
+          className="min-h-11 min-w-0 flex-1 flex-col items-start justify-start gap-0.5 rounded-md bg-transparent px-3 py-2 text-left font-normal whitespace-normal"
+        >
+          <span className="paragraph-md font-medium break-words text-foreground">
+            {field.label}
+            {field.required && (
+              <span className="text-muted-foreground"> (required)</span>
+            )}
+          </span>
+          <span className="paragraph-sm text-muted-foreground">
+            {FIELD_TYPE_LABELS[field.type]} ·{' '}
+            <span className="font-mono">{field.key}</span>
+          </span>
+        </McButton>
+      </div>
+      {children}
     </li>
   )
 }

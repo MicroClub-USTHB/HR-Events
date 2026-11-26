@@ -4,11 +4,11 @@ import {
   DataTable,
   createDataTableColumns,
 } from '@/shared/components/common/DataTable'
-import { McBadge } from '@/shared/components/ui/mc-badge'
 import { McButton } from '@/shared/components/ui/mc-button'
 import { STATUS_LABELS, formatDateTime } from '../lib/deliveries'
 import { KIND_LABELS } from '../lib/labels'
 import type { EmailDelivery, SendStatus } from '../types'
+import { StatePill, type StateTone } from '@/shared/components/common/StatePill'
 
 interface ResendState {
   onResend: (row: EmailDelivery) => void
@@ -23,13 +23,10 @@ const ResendContext = createContext<ResendState>({
 })
 
 // The label always says the status: colour is never the only signal.
-const STATUS_VARIANTS: Record<
-  SendStatus,
-  'secondary' | 'default' | 'outline' | 'destructive'
-> = {
-  pending: 'secondary',
-  sending: 'default',
-  sent: 'outline',
+const STATUS_TONES: Record<SendStatus, StateTone> = {
+  pending: 'neutral',
+  sending: 'info',
+  sent: 'success',
   failed: 'destructive',
 }
 
@@ -56,9 +53,9 @@ const columns = column.columns([
   column.accessor('status', {
     header: 'Status',
     cell: (info) => (
-      <McBadge variant={STATUS_VARIANTS[info.getValue()]}>
+      <StatePill tone={STATUS_TONES[info.getValue()]}>
         {STATUS_LABELS[info.getValue()]}
-      </McBadge>
+      </StatePill>
     ),
   }),
   column.accessor('attempts', {

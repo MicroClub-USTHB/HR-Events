@@ -10,24 +10,33 @@ type ScanResultPanelProps =
   | { outcome: ScanOutcome; onNext: () => void }
   | { failure: ScanFailure; onNext: () => void; onRetry: () => void }
 
-// A tinted surface with the regular foreground keeps the text readable (the solid status fills with their
-// light foregrounds fall under 4.5:1); the border and icon carry the status colour.
+// A faint tint of the status colour with the regular foreground keeps the text readable; the icon, the status
+// line and the border carry the colour. Colour is never the only signal: every state has its own icon and words.
 const tone = {
-  success: { panel: 'border-success bg-success/10', icon: 'text-success' },
-  warning: { panel: 'border-warning bg-warning/10', icon: 'text-warning' },
-  error: { panel: 'border-error bg-error/10', icon: 'text-error' },
+  success: {
+    panel: 'border-success/40 bg-success/5',
+    badge: 'bg-success/15 text-success',
+  },
+  warning: {
+    panel: 'border-warning/40 bg-warning/5',
+    badge: 'bg-warning/15 text-warning',
+  },
+  error: {
+    panel: 'border-error/40 bg-error/5',
+    badge: 'bg-error/15 text-error',
+  },
 }
 
-// The answer to one scan, in large type for a phone held at arm's length. Colour is never the only signal:
-// every state has its own icon and heading.
+// The answer to one scan, readable at arm's length: who it is in large type, the status above it, and the
+// next action as one large button.
 export function ScanResultPanel(props: ScanResultPanelProps) {
   // The likely next action takes focus: retry after a lost scan, otherwise the next scan.
   const focusRef = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     focusRef.current?.focus()
   }, [])
-  const retryable = 'failure' in props && props.failure.kind === 'retryable'
 
+  const retryable = 'failure' in props && props.failure.kind === 'retryable'
   let state: keyof typeof tone
   let icon: ReactNode
   let heading: string
@@ -37,49 +46,73 @@ export function ScanResultPanel(props: ScanResultPanelProps) {
     const { outcome } = props
     state = outcome.alreadyCheckedIn ? 'warning' : 'success'
     icon = outcome.alreadyCheckedIn ? (
-      <TriangleAlert aria-hidden="true" className="size-10 shrink-0" />
+      <TriangleAlert aria-hidden="true" className="size-5" />
     ) : (
-      <CircleCheck aria-hidden="true" className="size-10 shrink-0" />
+      <CircleCheck aria-hidden="true" className="size-5" />
     )
     heading = outcome.alreadyCheckedIn ? 'Already checked in' : 'Checked in'
+    const facts = [
+      { term: 'Type', value: formatPersonType(outcome.person.type) },
+      { term: 'Team', value: outcome.person.team ?? 'No team' },
+      {
+        term: outcome.alreadyCheckedIn ? 'First arrival' : 'Arrival',
+        value: (
+          <time dateTime={outcome.checkedInAt.toISOString()}>
+            {formatTime(outcome.checkedInAt)}
+          </time>
+        ),
+      },
+    ]
     body = (
       <>
-        <p className="header-sm">{outcome.person.name}</p>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 paragraph-lg">
-          <dt>Type</dt>
-          <dd className="font-medium">
-            {formatPersonType(outcome.person.type)}
-          </dd>
-          <dt>Team</dt>
-          <dd className="font-medium">{outcome.person.team ?? 'No team'}</dd>
-          <dt>{outcome.alreadyCheckedIn ? 'First arrival' : 'Arrival'}</dt>
-          <dd className="font-medium">
-            <time dateTime={outcome.checkedInAt.toISOString()}>
-              {formatTime(outcome.checkedInAt)}
-            </time>
-          </dd>
+        <p className="font-display text-2xl leading-tight font-semibold tracking-tight break-words text-foreground sm:text-3xl">
+          {outcome.person.name}
+        </p>
+        <dl className="grid grid-cols-3 gap-3">
+          {facts.map(({ term, value }) => (
+            <div key={term} className="flex min-w-0 flex-col gap-0.5">
+              <dt className="paragraph-xs text-muted-foreground">{term}</dt>
+              <dd className="paragraph-md truncate font-medium text-foreground tabular-nums">
+                {value}
+              </dd>
+            </div>
+          ))}
         </dl>
       </>
     )
   } else {
     const { failure } = props
     state = 'error'
-    icon = <CircleX aria-hidden="true" className="size-10 shrink-0" />
+    icon = <CircleX aria-hidden="true" className="size-5" />
     heading = failure.kind === 'rejected' ? 'Not checked in' : 'Scan not sent'
-    body = <p className="paragraph-lg">{failure.message}</p>
+    body = (
+      <p className="paragraph-lg font-medium text-foreground">
+        {failure.message}
+      </p>
+    )
   }
 
   return (
     <section
       aria-labelledby="scan-result-heading"
       className={cn(
-        'flex flex-col gap-4 rounded-lg border-2 p-5 text-foreground',
+        'flex flex-col gap-4 rounded-xl border p-4 sm:p-5',
         tone[state].panel,
       )}
     >
-      <div className="flex items-center gap-3">
-        <span className={cn('shrink-0', tone[state].icon)}>{icon}</span>
-        <h2 id="scan-result-heading" className="header-md">
+      <div className="flex items-center gap-2.5">
+        <span
+          className={cn(
+            'flex size-8 shrink-0 items-center justify-center rounded-full',
+            tone[state].badge,
+          )}
+        >
+          {icon}
+        </span>
+        <h2
+          id="scan-result-heading"
+          className="paragraph-md font-semibold text-foreground"
+        >
           {heading}
         </h2>
       </div>
@@ -89,8 +122,7 @@ export function ScanResultPanel(props: ScanResultPanelProps) {
           <McButton
             ref={focusRef}
             size="xl"
-            variant="secondary"
-            className="min-h-12 w-full sm:w-auto"
+            className="min-h-14 w-full sm:flex-1"
             icon="leading"
             iconDefinition={<RefreshCw aria-hidden="true" />}
             onClick={props.onRetry}
@@ -101,8 +133,8 @@ export function ScanResultPanel(props: ScanResultPanelProps) {
         <McButton
           ref={retryable ? undefined : focusRef}
           size="xl"
-          variant="secondary"
-          className="min-h-12 w-full sm:w-auto"
+          variant={retryable ? 'secondary' : 'primary'}
+          className="min-h-14 w-full sm:flex-1"
           onClick={props.onNext}
         >
           Scan next

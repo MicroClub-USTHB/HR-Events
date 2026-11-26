@@ -22,6 +22,7 @@ import { PersonNotFoundException } from '@modules/person/exceptions/person.not-f
 import { PersonIdentityMismatchDomain } from '@modules/person/domains/person.identity-mismatch.domain';
 import { PersonTypeDomain } from '@modules/person/domains/person.type.domain';
 import type {
+    IEventPeopleSummary,
     ICreateEventPersonInput,
     IEventPerson,
     IEventPersonDetail,
@@ -171,6 +172,10 @@ export class PersonDomain {
             params,
             options,
         );
+    }
+
+    async getSummaryByEventId(eventId: string): Promise<IEventPeopleSummary> {
+        return this.eventPersonRepository.summarizeByEventId(eventId);
     }
 
     async getOneDetailById(id: string): Promise<IEventPersonDetail> {

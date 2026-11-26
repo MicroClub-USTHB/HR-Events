@@ -169,7 +169,11 @@ export function PeoplePanel({
           )}
           aria-busy={people.isPlaceholderData}
         >
-          <PeopleTable people={people.data.data} {...lists} />
+          <PeopleTable
+            people={people.data.data}
+            {...lists}
+            openPersonId={openPersonId}
+          />
           <Pager
             page={people.data.page}
             pageSize={people.data.pageSize}
