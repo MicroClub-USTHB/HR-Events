@@ -35,14 +35,14 @@ async function renderSidebar(permissions: EventPermission[], url = '/') {
     history: createMemoryHistory({ initialEntries: [url] }),
   })
   render(<RouterProvider router={router} />)
-  await screen.findByRole('link', { name: /cadre/i })
+  await screen.findByRole('link', { name: /MC-HR/i })
 }
 
 const linkNames = () =>
   screen
     .getAllByRole('link')
     .map((link) => link.textContent)
-    .filter((name) => name !== null && !/cadre/i.test(name))
+    .filter((name) => name !== null && !/MC-HR/i.test(name))
 
 const EVENT_ID = '0b9b6c1e-4a7e-4a5e-9c7a-1f2d3e4c5b6a'
 

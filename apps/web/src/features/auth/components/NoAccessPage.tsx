@@ -24,7 +24,7 @@ export function NoAccessPage() {
           </h1>
           <p className="paragraph-sm sm:paragraph-md text-muted-foreground">
             Your Micro Club account doesn't have a role that gives access to
-            cadre. Ask an HR member or a club executive to add one, then sign in
+            MC-HR. Ask an HR member or a club executive to add one, then sign in
             again.
           </p>
         </div>
