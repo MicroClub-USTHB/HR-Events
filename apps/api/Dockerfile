@@ -44,4 +44,6 @@ EXPOSE 4000
 # process is up and serving (the route itself answers 4xx without a code).
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=5 \
     CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||4000)+'/v1/public/auth/callback',{redirect:'manual',signal:AbortSignal.timeout(4000)}).then(()=>process.exit(0),()=>process.exit(1))"
-CMD ["node", "dist/main"]
+# MIGRATE_ON_START=true (compose default): apply drizzle migrations and the
+# idempotent seeds first, so a Watchtower-pulled image is ready by itself.
+CMD ["sh", "-c", "if [ \"$MIGRATE_ON_START\" = true ]; then node scripts/db-migrate.mjs && node scripts/db-seed.mjs; fi && exec node dist/main"]

@@ -1,9 +1,12 @@
 # HR-Events production stack (one compose project, its own networks).
 #
 #   cd /opt/hr-events
-#   TAG=sha-<commit> docker compose -f compose.prod.yml --env-file .env up -d --wait
+#   docker compose -f compose.prod.yml --env-file .env up -d --wait
 #
-# deploy.sh does this (plus pull, migrations and rollback). Nothing is
+# CD pushes the `latest` images on every push to main; the host-wide Watchtower
+# (/opt/watchtower) pulls them and recreates api and web (only those two, by label). The
+# API applies migrations and seeds when it starts (MIGRATE_ON_START). Pin a
+# release with TAG=sha-<commit> (watchtower then leaves it alone). Nothing is
 # published except 127.0.0.1:14000 (api) and 127.0.0.1:13001 (web); the host
 # Caddy terminates TLS (see hr-events.caddy). The API runs its background
 # workers in-process (WorkerService), so there is no separate worker service.
@@ -53,12 +56,12 @@ services:
       retries: 10
       start_period: 10s
 
-  # One-shot, run by deploy.sh: `docker compose --profile tools run --rm migrate`.
+  # One-shot, manual: `docker compose --profile tools run --rm migrate`.
   # Applies apps/api/drizzle and the idempotent seeds (person types, email
   # templates, default workflows).
   migrate:
     profiles: ["tools"]
-    image: ghcr.io/microclub-usthb/hr-events-api:${TAG:?set TAG, e.g. sha-<commit>}
+    image: ghcr.io/microclub-usthb/hr-events-api:${TAG:-latest}
     restart: "no"
     command: ["sh", "-c", "node scripts/db-migrate.mjs && node scripts/db-seed.mjs"]
     environment:
@@ -74,7 +77,7 @@ services:
     logging: *logging
 
   api:
-    image: ghcr.io/microclub-usthb/hr-events-api:${TAG:?set TAG, e.g. sha-<commit>}
+    image: ghcr.io/microclub-usthb/hr-events-api:${TAG:-latest}
     restart: unless-stopped
     ports:
       - "127.0.0.1:14000:4000"
@@ -86,6 +89,8 @@ services:
       NODE_ENV: ${NODE_ENV:-production}
       PORT: "4000"
       NODE_OPTIONS: --max-old-space-size=240
+      # drizzle migrations + idempotent seeds before the server starts; false = skip
+      MIGRATE_ON_START: ${MIGRATE_ON_START:-true}
       DATABASE_URL: postgres://hr_events:${POSTGRES_PASSWORD}@postgres:5432/hr_events
       WEB_ORIGIN: https://${HR_HOST:?set HR_HOST in .env}
       # Caddy is the single proxy in front: trust exactly one hop for the client IP
@@ -118,6 +123,8 @@ services:
       postgres:
         condition: service_healthy
     networks: [data, edge]
+    labels:
+      com.centurylinklabs.watchtower.enable: "true"
     mem_limit: 320m
     cpus: 1.0
     pids_limit: 200
@@ -125,7 +132,7 @@ services:
     # healthcheck comes from the image (any HTTP answer from a public route)
 
   web:
-    image: ghcr.io/microclub-usthb/hr-events-web:${TAG:?set TAG, e.g. sha-<commit>}
+    image: ghcr.io/microclub-usthb/hr-events-web:${TAG:-latest}
     restart: unless-stopped
     ports:
       - "127.0.0.1:13001:3000"
@@ -134,6 +141,8 @@ services:
       PORT: "3000"
       NODE_OPTIONS: --max-old-space-size=120
     networks: [edge]
+    labels:
+      com.centurylinklabs.watchtower.enable: "true"
     mem_limit: 160m
     cpus: 0.5
     pids_limit: 100

@@ -5,13 +5,12 @@ as its own compose project and its own networks, next to the other apps on the h
 
 | File | Purpose |
 |---|---|
-| `compose.prod.yml` | the stack: `postgres`, `api`, `web`, plus the one-shot `migrate` (profile `tools`) |
+| `compose.prod.yml` | the stack: `postgres`, `api`, `web`, plus the one-shot plus the one-shot `migrate` (profile `tools`) |
 | `.env.production.example` | every variable the stack needs, placeholders only |
-| `deploy.sh` | pull, migrate, start, health-check, roll back (runs on the server) |
 | `hr-events.caddy` | the host Caddy site: TLS, `/api/*` to the API, the rest to the web app |
 | `../apps/api/Dockerfile`, `../apps/web/Dockerfile` | the images (build context is the repo root) |
 | `../apps/web/deploy/serve.mjs` | Node-only production server for the TanStack Start build |
-| `../.github/workflows/cd.yml` | build, push to GHCR, deploy |
+| `../.github/workflows/cd.yml` | build and push the images to GHCR (no SSH, no deploy job) |
 
 ## How it fits together
 
@@ -43,7 +42,7 @@ Measured idle on the built images (Docker Desktop, arm64), and the hard limits i
 Images (uncompressed): api about 343 MB, web about 428 MB. Both are multi-stage alpine builds that run as the
 non-root `node` user with production dependencies only (the web image also prunes bundlers and native build
 tooling that `@tanstack/react-start` pulls in transitively). Logs rotate (`json-file`, 10 MB x 3).
-`deploy.sh` keeps only the current and previous release images.
+Watchtower removes the superseded image after each update (`WATCHTOWER_CLEANUP`).
 
 ## One-time server setup
 
@@ -63,64 +62,58 @@ tooling that `@tanstack/react-start` pulls in transitively). Logs rotate (`json-
    variable `HR_PUBLIC_URL` must all name the same host.
 3. Register the MCID redirect URI `https://<HR_HOST>/api/v1/public/auth/callback` in the MCID project.
 4. Set the same shared key in MultiAi (`HR_EVENTS_SERVICE_KEY`) and here (`MULTIAI_SERVICE_KEY`).
-5. Allow the deploy key: add the public half of `VPS_SSH_KEY` to `~/.ssh/authorized_keys` of `VPS_USER`
-   (the user must be in the `docker` group, or root).
-
-`compose.prod.yml` and `deploy.sh` are copied to `/opt/hr-events/` by every deploy; `.env` is never touched.
+5. Let the server pull the private images (once). Create a GitHub token (classic, scope `read:packages`, owned by
+   someone with access to the packages) and log in as the user that runs compose:
+   ```bash
+   echo <token> | docker login ghcr.io -u <github-user> --password-stdin   # writes ~/.docker/config.json
+   ```
+   The host Watchtower mounts that file read-only.
+6. Copy `compose.prod.yml` to `/opt/hr-events/` and start the stack:
+   ```bash
+   cd /opt/hr-events && docker compose -f compose.prod.yml --env-file .env up -d --wait
+   ```
 
 ## GitHub configuration
 
-Repository secrets (or the `production` environment): `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY` (private key,
-deploy-only), optional `VPS_KNOWN_HOSTS` (output of `ssh-keyscan <host>`, recommended; without it the job
-scans the host at run time).
-
-Repository variables:
+No secrets and no SSH key: CD only pushes images. Repository variables:
 
 | Variable | Example | Used for |
 |---|---|---|
 | `HR_PUBLIC_URL` | `https://hr.164-68-103-224.sslip.io` | web build argument `VITE_API_URL=<url>/api`. The web build fails without it. |
 | `HR_FORM_PRIVACY_NOTICE` | empty | web build argument `VITE_PUBLIC_FORM_PRIVACY_NOTICE` (empty hides the notice) |
-| `RUN_MIGRATIONS` | `true` (default) | set `false` to skip applying drizzle migrations on a deploy |
-
-Create a `production` environment (Settings, Environments) and add required reviewers if deploys should be approved.
-The images are private in GHCR: the deploy job logs the server in with the workflow token for the length of the
-run and logs out afterwards, so no registry credential is stored on the server.
 
 ## Pipeline
 
-- Push to `dev`: build both images (amd64, buildx with GHA cache), smoke-test the web image, push
-  `sha-<commit>` and `dev`. No deploy.
-- Push to `main`: the same, tagged `sha-<commit>` and `latest`, then deploy:
-  copy `compose.prod.yml` and `deploy.sh`, and run `deploy.sh <full-commit-sha>` over SSH. Deploys are serialised
-  (`concurrency` group) and never cancelled mid-flight.
-
-`deploy.sh`: pull the images, start Postgres, run the migrations and seeds (`migrate` one-shot), start the stack
-with `--wait`, check that the running images are the requested release and that the API and web answer, then record
-the sha in `.last_sha`. On any failure it rolls back to the sha in `.last_sha`.
+- Push to `dev`: build both images (amd64, buildx with GHA cache), smoke-test the web image, push `sha-<commit>` and `dev`.
+- Push to `main`: the same, tagged `sha-<commit>` and `latest`.
+- On the server, the host-wide Watchtower (`/opt/watchtower`, shared with the other apps) polls GHCR every 60 seconds. When `latest` changed for
+  `api` or `web` (only containers labelled `com.centurylinklabs.watchtower.enable`), it pulls, recreates them with the
+  compose settings, and removes the old image. Postgres is never touched.
 
 ### Migrations
 
-`AGENTS.md` makes applying migrations the owner's step. The deploy makes it an explicit, gated step:
-`RUN_MIGRATIONS=true` (default) runs `scripts/db-migrate.mjs` (drizzle migrator from the runtime dependencies,
-no drizzle-kit) and then `scripts/db-seed.mjs` (idempotent). Set the repository variable `RUN_MIGRATIONS=false`
-to deploy code only. Migrations are forward-only: a rollback restores the previous images, it does **not** revert
-the schema, so keep migrations backward compatible with the previous release.
+`AGENTS.md` makes applying migrations the owner's step. Here the API applies them itself: with `MIGRATE_ON_START=true`
+(default) the API container runs `scripts/db-migrate.mjs` and the idempotent `scripts/db-seed.mjs` before it starts, so a
+Watchtower-pulled release is ready without a human. Set `MIGRATE_ON_START=false` in `.env` to opt out, and run
+`docker compose -f compose.prod.yml --env-file .env --profile tools run --rm migrate` by hand. Migrations are forward-only:
+a rollback restores the previous images, it does **not** revert the schema, so keep migrations backward compatible.
 
 ### Rollback
 
-Automatic when a deploy fails its health check. Manual:
+Watchtower has no health-check rollback. Pin the previous release (a pinned tag is not auto-updated), and unpin later by
+removing `TAG`:
 
 ```bash
 cd /opt/hr-events
-RUN_MIGRATIONS=false ./deploy.sh <older-full-sha>     # needs that image to still be on the server or in GHCR
-cat .last_sha                                          # the release that is live
+TAG=sha-<older-full-sha> docker compose -f compose.prod.yml --env-file .env up -d api web
 ```
 
 Useful commands:
 
 ```bash
-TAG=sha-$(cat .last_sha) docker compose -f compose.prod.yml --env-file .env ps   # compose needs TAG for any command
+docker compose -f compose.prod.yml --env-file .env ps
 docker logs -f hr-events-api-1
+docker logs -f watchtower-watchtower-1     # what it pulled and when
 docker exec hr-events-postgres-1 pg_dump -U hr_events hr_events | gzip > hr-events-$(date +%F).sql.gz   # backup
 ```
 
