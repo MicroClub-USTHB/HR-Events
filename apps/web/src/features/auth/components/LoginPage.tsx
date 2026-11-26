@@ -3,11 +3,11 @@ import { BrandPanel } from '@/shared/components/common/BrandPanel'
 import { McAlert } from '@/shared/components/ui/mc-alert'
 import { buttonVariants } from '@/shared/components/ui/mc-button'
 import { McCard } from '@/shared/components/ui/mc-card'
-import { env } from '@/shared/lib/env'
+import { apiUrl } from '@/shared/lib/api-url'
 import { cn } from '@/shared/lib/utils'
 
 // A link, not an API call: the browser itself travels to the API, MCID and Discord, and comes back with the session cookie.
-const loginUrl = new URL('/v1/public/auth/login', env.VITE_API_URL).toString()
+const loginUrl = apiUrl('/v1/public/auth/login')
 
 interface LoginPageProps {
   signedOut?: boolean

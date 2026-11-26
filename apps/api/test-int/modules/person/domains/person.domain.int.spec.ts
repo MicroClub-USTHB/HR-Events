@@ -42,9 +42,7 @@ function buildDomains(database: ITestDatabaseService): {
 } {
     const paginationService = new PaginationService();
     const databaseUtil = new DatabaseUtil();
-    const personRepository = new PersonRepository(
-        database as DatabaseService,
-    );
+    const personRepository = new PersonRepository(database as DatabaseService);
     const eventPersonRepository = new EventPersonRepository(
         database as DatabaseService,
         paginationService,
@@ -65,7 +63,10 @@ function buildDomains(database: ITestDatabaseService): {
         databaseUtil,
     );
     const personTypeDomain = new PersonTypeDomain(
-        new PersonTypeRepository(database as DatabaseService, paginationService),
+        new PersonTypeRepository(
+            database as DatabaseService,
+            paginationService,
+        ),
         databaseUtil,
     );
     const mcidMemberService = {
@@ -379,7 +380,9 @@ describe('PersonDomain', () => {
                 .assignTeam(eventPersonId, { teamId: otherTeamId })
                 .catch((error: unknown) => error);
 
-            expect(caught).toBeInstanceOf(EventPersonTeamEventMismatchException);
+            expect(caught).toBeInstanceOf(
+                EventPersonTeamEventMismatchException,
+            );
         });
     });
 

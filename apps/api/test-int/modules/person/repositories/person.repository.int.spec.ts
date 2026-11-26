@@ -45,9 +45,9 @@ describe('PersonRepository', () => {
             const repository = buildRepository(database);
             const created = await repository.create(buildData());
 
-            await expect(
-                repository.findOneById(created.id),
-            ).resolves.toEqual(created);
+            await expect(repository.findOneById(created.id)).resolves.toEqual(
+                created,
+            );
         });
     });
 

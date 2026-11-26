@@ -80,4 +80,6 @@ export enum EnumDiscordStatusCodeError {
   layoutNotFound = 51903,
   layoutNameTaken = 51904,
   mcidEndpointUnavailable = 51905,
+  mcidForbidden = 51906,
+  scheduledEventInvalidDates = 51907,
 }

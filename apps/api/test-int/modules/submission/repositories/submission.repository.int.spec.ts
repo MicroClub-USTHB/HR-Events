@@ -41,17 +41,17 @@ describe('SubmissionRepository (Integration)', () => {
 
             const answers = await database.withTransaction(tx =>
                 repository.createAnswersInTx(tx, [
-                {
-                    submissionId: created.id,
-                    fieldKey: 'name',
-                    value: 'Alice',
-                },
-                {
-                    submissionId: created.id,
-                    fieldKey: 'experience',
-                    value: ['beginner', 'intermediate'],
-                },
-            ]),
+                    {
+                        submissionId: created.id,
+                        fieldKey: 'name',
+                        value: 'Alice',
+                    },
+                    {
+                        submissionId: created.id,
+                        fieldKey: 'experience',
+                        value: ['beginner', 'intermediate'],
+                    },
+                ]),
             );
 
             expect(answers).toHaveLength(2);
@@ -184,7 +184,10 @@ describe('SubmissionRepository (Integration)', () => {
             await conn1.query('BEGIN');
             await conn2.query('BEGIN');
 
-            const locked1 = await repository.tryAcquireAdvisoryLockInTx(tx1, formId1);
+            const locked1 = await repository.tryAcquireAdvisoryLockInTx(
+                tx1,
+                formId1,
+            );
             expect(locked1).toBe(true);
 
             // Different form on conn2 can acquire simultaneously
@@ -193,8 +196,10 @@ describe('SubmissionRepository (Integration)', () => {
             expect(lockedDifferentForm).toBe(true);
 
             // Same form on conn2 cannot acquire (contested)
-            const lockedSameForm =
-                await repository.tryAcquireAdvisoryLockInTx(tx2, formId1);
+            const lockedSameForm = await repository.tryAcquireAdvisoryLockInTx(
+                tx2,
+                formId1,
+            );
             expect(lockedSameForm).toBe(false);
 
             // Commit conn1: lock on formId1 is released
@@ -227,22 +232,27 @@ describe('SubmissionRepository (Integration)', () => {
             await expect(
                 database.withTransaction(async tx => {
                     const sub = await repository.createInTx(tx, {
-                            formId,
-                            mcidSubmissionId,
-                            clientRef: `client-${randomUUID()}`,
-                            receivedAt: new Date(),
-                            isCurrent: true,
-                        });
+                        formId,
+                        mcidSubmissionId,
+                        clientRef: `client-${randomUUID()}`,
+                        receivedAt: new Date(),
+                        isCurrent: true,
+                    });
 
                     await repository.createAnswersInTx(tx, [
-                            {
-                                submissionId: sub.id,
-                                fieldKey: 'test',
-                                value: 'data',
-                            },
-                        ]);
+                        {
+                            submissionId: sub.id,
+                            fieldKey: 'test',
+                            value: 'data',
+                        },
+                    ]);
 
-                    await repository.upsertCursorInTx(tx, formId, 'failed-cursor', null);
+                    await repository.upsertCursorInTx(
+                        tx,
+                        formId,
+                        'failed-cursor',
+                        null,
+                    );
 
                     // Simulate an unexpected failure
                     throw new Error('Transaction abort');
@@ -250,13 +260,9 @@ describe('SubmissionRepository (Integration)', () => {
             ).rejects.toThrow('Transaction abort');
 
             // Assert nothing was committed
-            const storedSub =
-                await database.withTransaction(tx =>
-                    repository.findOneByMcidSubmissionIdInTx(
-                        tx,
-                        mcidSubmissionId,
-                    ),
-                );
+            const storedSub = await database.withTransaction(tx =>
+                repository.findOneByMcidSubmissionIdInTx(tx, mcidSubmissionId),
+            );
             expect(storedSub).toBeNull();
 
             const cursor = await repository.findCursorByFormId(formId);
@@ -396,21 +402,25 @@ describe('SubmissionRepository (Integration)', () => {
             expect(unlinkedResult.data[0].id).toBe(sub3.id);
 
             // Filter dateFrom / dateTo
-            const dateResult =
-                await repository.findWithPaginationOffsetByStaff(baseParams, {
+            const dateResult = await repository.findWithPaginationOffsetByStaff(
+                baseParams,
+                {
                     formId: formA,
                     dateFrom: new Date('2026-10-11T00:00:00Z'),
                     dateTo: new Date('2026-10-13T00:00:00Z'),
-                });
+                },
+            );
             expect(dateResult.total).toBe(2);
             expect(dateResult.data.map(s => s.id)).toEqual([sub4.id, sub3.id]);
 
             // Filter eventPersonIds
-            const epResult =
-                await repository.findWithPaginationOffsetByStaff(baseParams, {
+            const epResult = await repository.findWithPaginationOffsetByStaff(
+                baseParams,
+                {
                     formId: formA,
                     eventPersonIds: [ep2],
-                });
+                },
+            );
             expect(epResult.total).toBe(1);
             expect(epResult.data[0].id).toBe(sub4.id);
 
@@ -557,12 +567,14 @@ describe('SubmissionRepository (Integration)', () => {
                 eventPersonId,
                 isCurrent: true,
             });
-            const nameSearch =
-                await repository.findWithPaginationOffsetByStaff(baseParams, {
+            const nameSearch = await repository.findWithPaginationOffsetByStaff(
+                baseParams,
+                {
                     formId,
                     search: 'Dana Smith',
                     searchEventPersonIds: [eventPersonId],
-                });
+                },
+            );
             expect(nameSearch.total).toBe(1);
             expect(nameSearch.data[0].id).toBe(linked.id);
         });

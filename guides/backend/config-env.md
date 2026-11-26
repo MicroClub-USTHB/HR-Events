@@ -35,11 +35,21 @@ development; production must set the real value.
 | `MCID_PROJECT_ID` | `dev_mcid_project_id` | the registered project id | SSO authorize URL, code exchange |
 | `MCID_SERVER_ID` | `dev_mcid_server_id` | the main server id | permission checks, member lookup |
 | `MCID_REDIRECT_URI` | `http://localhost:4000/v1/public/auth/callback` | the registered callback | SSO authorize URL, code exchange |
+| `TRUST_PROXY_HOPS` | `0` | `1` behind one reverse proxy (Caddy); at `0` the throttler and logs see the proxy's address instead of the visitor | `main.ts` via `configs/proxy.config`, the throttler |
+| `MULTIAI_BASE_URL` | unset | the MultiAi backend URL; sync is off unless this and the key are set | MultiAi event sync (`modules/multiai-sync`) |
+| `MULTIAI_SERVICE_KEY` | unset | the shared secret MultiAi checks as `HR_EVENTS_SERVICE_KEY` | `X-Service-Key` header of the MultiAi event sync call |
 | `SECRETS_ENCRYPTION_KEY` | a public 64-hex key | **required**, 64 hex characters, boot fails with the dev value | AES-256-GCM for webhook signing secrets |
 | `WORKERS_ENABLED` | `true` | `false` (or `0`) turns every interval job off; any other value leaves them on | `common/worker` |
 | `QUEUE_INTERVAL_SECONDS` | `10` | tune per environment | the email queue job (not built yet) |
 | `PULL_INTERVAL_SECONDS` | `60` | tune per environment | the submission pull job (not built yet) |
-| `EMAIL_PROVIDER` | `log` | `log` is refused at boot; `gmail` is not implemented yet and also fails at boot | `common/email` |
+| `EMAIL_PROVIDER` | `log` | `http` or `smtp`: `log` sends nothing and is refused at boot in production. Each type validates only its own variables (below) | `common/email` |
+| `EMAIL_FROM` | `HR Events <hr@localhost.test>` | the sender, on a domain verified with the email provider (e.g. `microclub <noreply@bortocall.com>`); required for `http` and `smtp` | `common/email` |
+| `EMAIL_HTTP_API_KEY` | `dev_email_http_api_key` | `http` only, required: the API key (`send:transactional` permission), server env only, never logged | `EmailHttpService` |
+| `EMAIL_HTTP_BASE_URL` | `https://app.bortocall.org/v1` | `http` only: the email API's `/v1` base URL | `EmailHttpService` |
+| `EMAIL_SMTP_HOST` | `localhost` | `smtp` only, required: the mail server | `EmailSmtpService` |
+| `EMAIL_SMTP_PORT` | `587` | `smtp` only: 587 with `starttls`, 465 with `tls` | `EmailSmtpService` |
+| `EMAIL_SMTP_TLS` | `starttls` | `smtp` only: `tls` (implicit), `starttls`, or `none` (refused at boot in production) | `EmailSmtpService` |
+| `EMAIL_SMTP_USER`, `EMAIL_SMTP_PASSWORD` | `dev_smtp_user`, `dev_smtp_password` | `smtp` only: both or neither (neither = relay without login) | `EmailSmtpService` |
 
 `MCID_BASE_URL`, `MCID_PROJECT_ID` and `MCID_SERVER_ID` keep their dev defaults without an error in production, so set
 all three explicitly there.
