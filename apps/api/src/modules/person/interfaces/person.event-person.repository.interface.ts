@@ -2,6 +2,7 @@ import type { IPaginationOffsetParams } from '@common/pagination/interfaces/pagi
 import type { IDatabaseTransactionClient } from '@common/database/interfaces/database.interface';
 import type { IResponsePaginationReturn } from '@common/response/interfaces/response.interface';
 import type {
+    IEventPeopleSummary,
     IEventPerson,
     IEventPersonDetail,
     IEventPersonInsertData,
@@ -42,6 +43,7 @@ export interface IEventPersonRepository {
         id: string,
         data: IEventPersonUpdateData,
     ): Promise<IEventPerson | null>;
+    summarizeByEventId(eventId: string): Promise<IEventPeopleSummary>;
     countByWorkflowId(workflowId: string): Promise<number>;
     countByStageId(stageId: string): Promise<number>;
     findEventPersonIdsByFilter(options: {

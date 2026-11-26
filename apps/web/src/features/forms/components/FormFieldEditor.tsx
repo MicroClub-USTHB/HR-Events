@@ -233,11 +233,12 @@ export function FormFieldEditor({
   }
 
   return (
+    // Opened inside the field list, under the field it edits (or at the end for a new one).
     <section
       aria-labelledby={headingId}
-      className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4"
+      className="flex flex-col gap-4 border-t border-border px-4 pt-4 pb-4"
     >
-      <h2 id={headingId} className="header-xs text-foreground">
+      <h2 id={headingId} className="paragraph-sm font-semibold text-foreground">
         {isNew ? 'New field' : `Field: ${field.label}`}
       </h2>
 

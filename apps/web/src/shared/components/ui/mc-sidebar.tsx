@@ -349,7 +349,7 @@ function McSidebarGroupLabel({
     props: mergeProps<'div'>(
       {
         className: cn(
-          'flex h-8 w-full shrink-0 items-center gap-2 rounded-md px-2 paragraph-xs leading-4 font-semibold tracking-wider uppercase whitespace-nowrap text-sidebar-foreground opacity-70 ring-sidebar-ring outline-hidden transition-[height,opacity] group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:h-0 group-data-[collapsible=icon]:overflow-hidden group-data-[collapsible=icon]:opacity-0 focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0',
+          'flex h-8 w-full shrink-0 items-center gap-2 rounded-md px-2 paragraph-xs leading-4 font-medium whitespace-nowrap text-sidebar-foreground opacity-70 ring-sidebar-ring outline-hidden transition-[height,opacity] group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:h-0 group-data-[collapsible=icon]:overflow-hidden group-data-[collapsible=icon]:opacity-0 focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0',
           SIDEBAR_TRANSITION,
           className
         ),
@@ -405,7 +405,7 @@ function McSidebarMenu({ className, ...props }: React.ComponentProps<'ul'>) {
     <ul
       data-slot="sidebar-menu"
       data-sidebar="menu"
-      className={cn('m-0 flex w-full min-w-0 list-none flex-col gap-1 p-0', className)}
+      className={cn('m-0 flex w-full min-w-0 list-none flex-col gap-1 p-0 group-data-[collapsible=icon]:items-center', className)}
       {...props}
     />
   );
@@ -512,7 +512,7 @@ function McSidebarCollapsible({
 }
 
 const sidebarMenuButtonVariants = cva(
-  'peer/menu-button group/menu-button relative flex w-full items-center gap-3 overflow-hidden rounded-md px-3 py-2 text-left text-sm whitespace-nowrap ring-sidebar-ring outline-hidden transition-[padding,background-color,color] duration-75 group-has-data-[sidebar=menu-action]/menu-item:pr-8 hover:bg-sidebar-primary/10 hover:text-sidebar-foreground focus-visible:ring-2 active:bg-sidebar-primary/15 active:text-sidebar-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-open:hover:bg-sidebar-primary/10 data-open:hover:text-sidebar-foreground data-active:bg-sidebar-primary/15 data-active:font-semibold data-active:text-sidebar-foreground before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-sidebar-primary before:opacity-0 before:transition-opacity before:duration-75 data-active:before:opacity-100 data-active:[&_svg]:text-sidebar-primary [&_svg]:size-4 [&_svg]:shrink-0 [&>span:last-child]:truncate [&>svg+span]:transition-opacity [&>span>span]:transition-opacity [&>svg+span]:duration-300 [&>span>span]:duration-300 group-data-[collapsible=icon]:[&>span>span]:opacity-0 group-data-[collapsible=icon]:[&>svg+span]:opacity-0',
+  'peer/menu-button group/menu-button relative flex w-full items-center gap-3 overflow-hidden rounded-md px-3 py-2 text-left text-sm whitespace-nowrap ring-sidebar-ring outline-hidden transition-[padding,background-color,color] duration-75 group-has-data-[sidebar=menu-action]/menu-item:pr-8 hover:bg-sidebar-primary/10 hover:text-sidebar-foreground focus-visible:ring-2 active:bg-sidebar-primary/15 active:text-sidebar-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-open:hover:bg-sidebar-primary/10 data-open:hover:text-sidebar-foreground data-active:bg-sidebar-primary/15 data-active:font-semibold data-active:text-sidebar-foreground before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-sidebar-primary before:opacity-0 before:transition-opacity before:duration-75 data-active:before:opacity-100 data-active:[&_svg]:text-sidebar-primary [&_svg]:size-4 [&_svg]:shrink-0 [&>span:last-child]:truncate [&>svg+span]:transition-opacity [&>span>span]:transition-opacity [&>svg+span]:duration-300 [&>span>span]:duration-300 group-data-[collapsible=icon]:[&>span>span]:opacity-0 group-data-[collapsible=icon]:[&>svg+span]:opacity-0 group-data-[collapsible=icon]:size-9 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:[&>span]:sr-only',
   {
     variants: {
       variant: {

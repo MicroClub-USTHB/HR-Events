@@ -31,9 +31,11 @@ import {
 } from '@/features/email-templates'
 import {
   PeoplePanel,
+  PeopleSummaryCard,
   TeamMembers,
   peopleKeys,
   peopleListOptions,
+  usePeopleSummary,
 } from '@/features/people'
 import type { PeopleFilters } from '@/features/people'
 import { personTypeListOptions, usePersonTypes } from '@/features/person-types'
@@ -51,7 +53,9 @@ import {
   workflowListOptions,
   workflowsKeys,
 } from '@/features/workflows'
-import { ReviewPanel } from '@/features/review'
+import { ReviewPanel, useReviewQueue } from '@/features/review'
+import { AttentionList } from '@/shared/components/common/AttentionList'
+import { useCan } from '@/shared/hooks/use-can'
 import { ApiError } from '@/shared/types'
 
 const defaultSearch = {
@@ -204,6 +208,8 @@ function EventErrorBoundary({ error }: { error: unknown }) {
 const panels: EventTabPanels = {
   people: {
     render: (event) => <PeopleTab event={event} />,
+    // Shown only to members who may read people, like the People section itself.
+    overview: (event) => <NeedsAttention event={event} />,
   },
   teams: {
     render: (event) => (
@@ -378,43 +384,43 @@ function EmailsTab({
     Route.useSearch()
   const navigate = Route.useNavigate()
   return (
-    <div className="flex flex-col gap-8">
-      <EventEmailsPanel
-        eventId={eventId}
-        eventArchived={eventArchived}
-        personTypes={personTypes.data}
-        kind={template}
-        onKindChange={(next) =>
-          void navigate({
-            search: (prev) => ({ ...prev, template: next }),
-            replace: true,
-            resetScroll: false,
-          })
-        }
-      />
-      <EmailSendingPanel
-        eventId={eventId}
-        workflows={workflows.data}
-        workflowsFailed={workflows.isError}
-        filters={{
-          kind: deliveryKind,
-          status: deliveryStatus,
-          page: deliveryPage,
-        }}
-        onFiltersChange={(filters) =>
-          void navigate({
-            search: (prev) => ({
-              ...prev,
-              deliveryKind: filters.kind,
-              deliveryStatus: filters.status,
-              deliveryPage: filters.page,
-            }),
-            replace: true,
-            resetScroll: false,
-          })
-        }
-      />
-    </div>
+    <EmailSendingPanel
+      aside={
+        <EventEmailsPanel
+          eventId={eventId}
+          eventArchived={eventArchived}
+          personTypes={personTypes.data}
+          kind={template}
+          onKindChange={(next) =>
+            void navigate({
+              search: (prev) => ({ ...prev, template: next }),
+              replace: true,
+              resetScroll: false,
+            })
+          }
+        />
+      }
+      eventId={eventId}
+      workflows={workflows.data}
+      workflowsFailed={workflows.isError}
+      filters={{
+        kind: deliveryKind,
+        status: deliveryStatus,
+        page: deliveryPage,
+      }}
+      onFiltersChange={(filters) =>
+        void navigate({
+          search: (prev) => ({
+            ...prev,
+            deliveryKind: filters.kind,
+            deliveryStatus: filters.status,
+            deliveryPage: filters.page,
+          }),
+          replace: true,
+          resetScroll: false,
+        })
+      }
+    />
   )
 }
 
@@ -468,14 +474,69 @@ function PeopleTab({ event }: { event: HrEvent }) {
   )
 }
 
+// The overview's headcount reads the person types and the event's workflows: the route composes the features.
+function OverviewSummary({ event }: { event: HrEvent }) {
+  const personTypes = usePersonTypes()
+  const workflows = useWorkflows(event.id)
+  const navigate = Route.useNavigate()
+  return (
+    <PeopleSummaryCard
+      eventId={event.id}
+      personTypes={personTypes.data}
+      workflows={workflows.data?.map((workflow) => ({
+        id: workflow.id,
+        name: workflow.name,
+        stages: workflow.stages.map((stage) => ({
+          id: stage.id,
+          name: stage.name,
+        })),
+      }))}
+      onOpenPeople={() => void navigate({ search: { tab: 'people' } })}
+    />
+  )
+}
+
+// What waits on HR in this event, from the people summary and the review queue.
+function NeedsAttention({ event }: { event: HrEvent }) {
+  const summary = usePeopleSummary(event.id)
+  const queue = useReviewQueue(event.id, { page: 1, pageSize: 1 })
+  const navigate = Route.useNavigate()
+  return (
+    <AttentionList
+      items={[
+        {
+          key: 'review',
+          count: queue.data?.total ?? 0,
+          label: 'responses waiting for a decision',
+          onOpen: () => void navigate({ search: { tab: 'reviews' } }),
+        },
+        {
+          key: 'mismatches',
+          count: summary.data?.unresolvedMismatches ?? 0,
+          label: 'people with an identity mismatch to resolve',
+          onOpen: () => void navigate({ search: { tab: 'people' } }),
+        },
+      ]}
+    />
+  )
+}
+
 function EventRoute() {
   const { eventId } = Route.useParams()
   const { tab } = Route.useSearch()
   const navigate = Route.useNavigate()
+  const canReadPeople = useCan(
+    'events.create',
+    'events.review',
+    'events.responses.read',
+  )
   return (
     <EventDetailPage
       eventId={eventId}
       tab={tab}
+      summary={
+        canReadPeople ? (event) => <OverviewSummary event={event} /> : undefined
+      }
       onTabChange={(next) =>
         // Template kind and delivery kind carry over; the delivery status and page and the People tab's list state are dropped. Review params are preserved when staying on or returning to reviews.
         void navigate({

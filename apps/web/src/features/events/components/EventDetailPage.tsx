@@ -1,5 +1,4 @@
-import { Link } from '@tanstack/react-router'
-import { Archive, ArrowLeft, Pencil } from 'lucide-react'
+import { Archive, Pencil } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { EventPermission } from '@hr-event/contracts'
@@ -16,14 +15,10 @@ import {
   McSelectValue,
 } from '@/shared/components/ui/mc-select'
 import { McSkeleton } from '@/shared/components/ui/mc-skeleton'
-import {
-  McTabs,
-  McTabsList,
-  McTabsPanel,
-  McTabsTrigger,
-} from '@/shared/components/ui/mc-tabs'
 import { toast } from '@/shared/components/ui/mc-sonner'
 import { usePermissions } from '@/shared/hooks/use-can'
+import { sectionLabel } from '@/shared/lib/dashboard-nav'
+import { formatDateRange } from '@/shared/lib/date'
 import { formatDateTime } from '../lib/date'
 import { toEventError } from '../api/mappers'
 import { useArchiveEvent, useUpdateEvent } from '../api/mutations'
@@ -72,6 +67,8 @@ interface EventDetailPageProps {
   onTabChange: (tab: EventTab) => void
   /** The screens of the other tabs, built by the route (see EventTabPanels). */
   panels?: EventTabPanels
+  /** The headcount at the top of the overview, built by the route (the people feature). */
+  summary?: (event: HrEvent) => ReactNode
 }
 
 export function EventDetailPage({
@@ -79,6 +76,7 @@ export function EventDetailPage({
   tab,
   onTabChange,
   panels = {},
+  summary,
 }: EventDetailPageProps) {
   const event = useEvent(eventId)
   const phases = usePhases()
@@ -130,6 +128,7 @@ export function EventDetailPage({
       activeTab={activeTab}
       onTabChange={onTabChange}
       panels={panels}
+      summary={summary}
     />
   )
 }
@@ -146,6 +145,7 @@ interface EventDetailProps {
   activeTab: EventTab | undefined
   onTabChange: (tab: EventTab) => void
   panels: EventTabPanels
+  summary?: (event: HrEvent) => ReactNode
 }
 
 function EventDetail({
@@ -159,6 +159,7 @@ function EventDetail({
   activeTab,
   onTabChange,
   panels,
+  summary,
 }: EventDetailProps) {
   const updateEvent = useUpdateEvent()
   const archiveEvent = useArchiveEvent()
@@ -222,27 +223,29 @@ function EventDetail({
 
   return (
     <div className="flex flex-col gap-6">
-      <Link
-        to="/dashboard/events"
-        className="paragraph-sm flex min-h-11 items-center gap-1.5 self-start text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft className="size-4" aria-hidden="true" />
-        Events
-      </Link>
-
+      {/* The overview is the event's own page; any other section is titled by its name, the event under it. */}
       <PageHeader
-        eyebrow="Event"
-        title={event.name}
+        title={
+          activeTab === 'overview'
+            ? event.name
+            : (sectionLabel(activeTab) ?? event.name)
+        }
         titleRef={headingRef}
-        titleAddon={<EventStatusBadge archived={event.archived} />}
+        titleAddon={
+          activeTab === 'overview' ? (
+            <EventStatusBadge archived={event.archived} />
+          ) : undefined
+        }
         description={
           <>
-            {formatDateTime(event.startsAt)} – {formatDateTime(event.endsAt)} ·{' '}
-            {event.location}
+            {activeTab !== 'overview' && `${event.name} · `}
+            {formatDateRange(event.startsAt, event.endsAt)} · {event.location} ·{' '}
+            {phaseName(event.phaseId)}
           </>
         }
         actions={
-          editable && (
+          editable &&
+          activeTab === 'overview' && (
             <>
               <McButton
                 variant="secondary"
@@ -276,111 +279,91 @@ function EventDetail({
         />
       )}
 
-      <div className="flex flex-col gap-1.5">
-        <span
-          id={phaseLabelId}
-          className="paragraph-sm font-medium text-muted-foreground"
+      {/* The sidebar lists the sections; the page shows the open one. */}
+      {activeTab === 'overview' && (
+        <EventOverview
+          event={event}
+          summary={summary?.(event)}
+          phaseControl={
+            <div className="flex flex-col gap-1.5">
+              <span
+                id={phaseLabelId}
+                className="paragraph-sm font-medium text-muted-foreground"
+              >
+                Phase
+              </span>
+              {phases === undefined && phasesFailed ? (
+                <div className="flex flex-col items-start gap-3">
+                  <McAlert
+                    variant="destructive"
+                    title="The phases could not be loaded"
+                    description={phasesError}
+                  />
+                  <McButton
+                    variant="secondary"
+                    onClick={onRetryPhases}
+                    className="min-h-11"
+                  >
+                    Retry
+                  </McButton>
+                </div>
+              ) : phases === undefined ? (
+                <>
+                  <output className="sr-only">Loading the phases</output>
+                  <McSkeleton
+                    rectangle
+                    height={44}
+                    className="w-full max-w-80"
+                    aria-hidden="true"
+                  />
+                </>
+              ) : editable ? (
+                <McSelect
+                  items={phaseItems}
+                  value={event.phaseId ?? NO_PHASE}
+                  onValueChange={changePhase}
+                  disabled={updateEvent.isPending}
+                >
+                  <McSelectTrigger
+                    aria-labelledby={phaseLabelId}
+                    className="min-h-11 w-full sm:w-80"
+                  >
+                    <McSelectValue />
+                  </McSelectTrigger>
+                  <McSelectContent>
+                    {phaseItems.map((item) => (
+                      <McSelectItem key={item.value} value={item.value}>
+                        {item.label}
+                      </McSelectItem>
+                    ))}
+                  </McSelectContent>
+                </McSelect>
+              ) : (
+                <p className="paragraph-md text-foreground">
+                  {phaseName(event.phaseId)}
+                </p>
+              )}
+              {phaseError && (
+                <McAlert
+                  variant="destructive"
+                  title="The phase was not changed"
+                  description={phaseError}
+                />
+              )}
+            </div>
+          }
         >
-          Phase
-        </span>
-        {phases === undefined && phasesFailed ? (
-          <div className="flex flex-col items-start gap-3">
-            <McAlert
-              variant="destructive"
-              title="The phases could not be loaded"
-              description={phasesError}
-            />
-            <McButton
-              variant="secondary"
-              onClick={onRetryPhases}
-              className="min-h-11"
-            >
-              Retry
-            </McButton>
-          </div>
-        ) : phases === undefined ? (
-          <>
-            <output className="sr-only">Loading the phases</output>
-            <McSkeleton
-              rectangle
-              height={44}
-              className="w-full max-w-80"
-              aria-hidden="true"
-            />
-          </>
-        ) : editable ? (
-          <McSelect
-            items={phaseItems}
-            value={event.phaseId ?? NO_PHASE}
-            onValueChange={changePhase}
-            disabled={updateEvent.isPending}
-          >
-            <McSelectTrigger
-              aria-labelledby={phaseLabelId}
-              className="min-h-11 w-full sm:w-80"
-            >
-              <McSelectValue />
-            </McSelectTrigger>
-            <McSelectContent>
-              {phaseItems.map((item) => (
-                <McSelectItem key={item.value} value={item.value}>
-                  {item.label}
-                </McSelectItem>
-              ))}
-            </McSelectContent>
-          </McSelect>
-        ) : (
-          <p className="paragraph-md text-foreground">
-            {phaseName(event.phaseId)}
-          </p>
-        )}
-        {phaseError && (
-          <McAlert
-            variant="destructive"
-            title="The phase was not changed"
-            description={phaseError}
-          />
-        )}
-      </div>
-
-      {activeTab && (
-        <McTabs
-          value={activeTab}
-          onValueChange={(value: EventTab) => onTabChange(value)}
-        >
-          <McTabsList variant="line">
-            {tabs.map(({ id, label }) => (
-              <McTabsTrigger key={id} value={id} className="min-h-11 gap-2">
-                {label}
-                {/* The space keeps the accessible name readable: "Teams 3", not "Teams3". */}
-                {id !== 'overview' && panels[id]?.badge && ' '}
-                {id !== 'overview' && panels[id]?.badge?.(event)}
-              </McTabsTrigger>
-            ))}
-          </McTabsList>
-          <McTabsPanel value="overview" className="pt-4">
-            <EventOverview event={event} phaseName={phaseName(event.phaseId)}>
-              {tabs.map(({ id }) => {
-                const section =
-                  id === 'overview' ? undefined : panels[id]?.overview
-                return section ? (
-                  <McCard key={id}>
-                    {section(event, () => onTabChange(id))}
-                  </McCard>
-                ) : null
-              })}
-            </EventOverview>
-          </McTabsPanel>
           {tabs.map(({ id }) => {
-            const panel = id === 'overview' ? undefined : panels[id]
-            return panel ? (
-              <McTabsPanel key={id} value={id} className="pt-4">
-                {panel.render(event)}
-              </McTabsPanel>
+            const section = id === 'overview' ? undefined : panels[id]?.overview
+            return section ? (
+              <McCard key={id}>{section(event, () => onTabChange(id))}</McCard>
             ) : null
           })}
-        </McTabs>
+        </EventOverview>
       )}
+      {activeTab &&
+        activeTab !== 'overview' &&
+        panels[activeTab]?.render(event)}
 
       <EventFormDialog
         open={isEditing}
@@ -414,46 +397,56 @@ function EventDetail({
 
 function EventOverview({
   event,
-  phaseName,
+  summary,
+  phaseControl,
   children,
 }: {
   event: HrEvent
-  phaseName: string
-  /** The other tabs' overview sections (EventTabPanel.overview). */
+  /** The headcount of the event's people, composed by the route (people feature). */
+  summary?: ReactNode
+  /** The phase: a select for members who may change it, the name otherwise. */
+  phaseControl: ReactNode
+  /** The other sections' overview cards (EventTabPanel.overview). */
   children?: ReactNode
 }) {
   const details = [
     { term: 'Starts', value: formatDateTime(event.startsAt) },
     { term: 'Ends', value: formatDateTime(event.endsAt) },
     { term: 'Location', value: event.location },
-    { term: 'Phase', value: phaseName },
   ]
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      <McCard>
-        <dl className="grid gap-4 sm:grid-cols-2">
-          {details.map(({ term, value }) => (
-            <div key={term} className="flex flex-col gap-1">
-              <dt className="paragraph-xs font-semibold tracking-wider text-muted-foreground uppercase">
-                {term}
-              </dt>
-              <dd className="paragraph-md break-words text-foreground">
-                {value}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </McCard>
-      <McCard className="gap-1.5">
-        <section className="flex flex-col gap-1.5">
-          <h2 className="header-xs text-foreground">Description</h2>
-          {/* Plain text, never HTML: line breaks are kept by CSS. */}
-          <p className="paragraph-sm break-words whitespace-pre-line text-muted-foreground">
-            {event.description || 'No description'}
-          </p>
-        </section>
-      </McCard>
-      {children}
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="flex min-w-0 flex-col gap-4">
+        {summary}
+        <McCard className="flex-col gap-5 p-5">
+          <h2 className="font-display text-base font-semibold text-foreground">
+            Details
+          </h2>
+          <dl className="grid gap-4 sm:grid-cols-3">
+            {details.map(({ term, value }) => (
+              <div key={term} className="flex min-w-0 flex-col gap-1">
+                <dt className="paragraph-xs font-medium text-muted-foreground">
+                  {term}
+                </dt>
+                <dd className="paragraph-sm break-words text-foreground">
+                  {value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          {phaseControl}
+          <section className="flex flex-col gap-1">
+            <h3 className="paragraph-xs font-medium text-muted-foreground">
+              Description
+            </h3>
+            {/* Plain text, never HTML: line breaks are kept by CSS. */}
+            <p className="paragraph-sm break-words whitespace-pre-line text-foreground">
+              {event.description || 'No description'}
+            </p>
+          </section>
+        </McCard>
+      </div>
+      <div className="flex min-w-0 flex-col gap-4">{children}</div>
     </div>
   )
 }

@@ -1,14 +1,9 @@
-import { ChevronRight, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { ConfirmDialog } from '@/shared/components/common/ConfirmDialog'
 import { McAlert } from '@/shared/components/ui/mc-alert'
 import { McButton } from '@/shared/components/ui/mc-button'
 import { McCard } from '@/shared/components/ui/mc-card'
-import {
-  McCollapsible,
-  McCollapsibleContent,
-  McCollapsibleTrigger,
-} from '@/shared/components/ui/mc-collapsible'
 import { toast } from '@/shared/components/ui/mc-sonner'
 import { useCan } from '@/shared/hooks/use-can'
 import { toEmailTemplateError } from '../api/mappers'
@@ -55,7 +50,6 @@ function DefaultTemplates({
   const templates = useEmailTemplates(null)
   // Cosmetic: the API refuses every change without events.create.
   const editable = useCan('events.create')
-  const [isOpen, setIsOpen] = useState(false)
   // Kept after closing, so a closing dialog keeps its text during the exit animation; `open` follows isEditing.
   const [target, setTarget] = useState<EditorTarget>()
   const [isEditing, setIsEditing] = useState(false)
@@ -63,7 +57,7 @@ function DefaultTemplates({
   const [isRemoving, setIsRemoving] = useState(false)
   const deleteTemplate = useDeleteEmailTemplate()
   // Removing deletes the row whose button opened the dialog, so focus goes to the section's toggle instead.
-  const triggerRef = useRef<HTMLButtonElement>(null)
+  const triggerRef = useRef<HTMLHeadingElement>(null)
   const removed = useRef(false)
 
   function open(next: EditorTarget) {
@@ -99,23 +93,15 @@ function DefaultTemplates({
 
   return (
     <section className="flex flex-col gap-3" aria-labelledby="email-templates">
-      {/* Closed by default, so Settings stays short. */}
-      <McCollapsible
-        open={isOpen}
-        onOpenChange={setIsOpen}
-        className="flex flex-col gap-3"
-      >
-        <h2 className="header-xs text-foreground">
-          <McCollapsibleTrigger
-            ref={triggerRef}
-            className="flex min-h-11 items-center gap-2 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring [&[data-panel-open]>svg]:rotate-90"
-          >
-            <ChevronRight
-              className="size-5 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none"
-              aria-hidden="true"
-            />
+      <div className="flex flex-col gap-3">
+        <h2
+          ref={triggerRef}
+          tabIndex={-1}
+          className="header-xs text-foreground"
+        >
+          <span className="flex min-h-11 items-center gap-2">
             <span id="email-templates">Email templates</span>
-          </McCollapsibleTrigger>
+          </span>
         </h2>
 
         {/* Errors show even while the section is closed. */}
@@ -137,7 +123,7 @@ function DefaultTemplates({
           </div>
         )}
 
-        <McCollapsibleContent className="flex flex-col gap-6">
+        <div className="flex flex-col gap-6">
           <p className="paragraph-sm text-muted-foreground">
             The emails every event sends unless it has its own. Each is written
             once for every person type, and again for a type that needs other
@@ -212,8 +198,8 @@ function DefaultTemplates({
               )}
             </KindSection>
           )}
-        </McCollapsibleContent>
-      </McCollapsible>
+        </div>
+      </div>
 
       <TemplateEditorDialog
         open={isEditing}
@@ -221,8 +207,6 @@ function DefaultTemplates({
         target={target}
         personTypes={personTypes}
         onSaved={(template, created) => {
-          // The new template is shown even if the section was closed.
-          setIsOpen(true)
           toast.success(
             `The ${KIND_LABELS[template.kind].toLowerCase()} email is ${created ? 'added' : 'saved'}.`,
           )

@@ -1,4 +1,6 @@
+export { EventBreadcrumb } from './EventBreadcrumb'
 export { EventDetailPage } from './EventDetailPage'
+export { EventSwitcher } from './EventSwitcher'
 export { EventDetailSkeleton } from './EventDetailSkeleton'
 export { EventNotFound } from './EventNotFound'
 export { EventsLoadError } from './EventsLoadError'

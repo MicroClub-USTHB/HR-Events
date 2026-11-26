@@ -1,7 +1,10 @@
 # UI: mcoli-ui, tokens, theme, accessibility
 
 [mcoli-ui](https://mcoli-ui.microclub.info/) is the Micro Club design system (shadcn registry on Base UI).
-Theme `primary` is installed (blue-led, purple accents); the palette is the theme's tokens, never invented colours.
+The platform's brand is **cadre** (owner-approved, Nov 2026): deep teal primary, coral highlight, frost and ink neutrals,
+softer radii (6 to 16px). Its tokens replace the mcoli theme's semantic tokens in `globals.css` (light `:root`, dark `:root.dark`);
+the palette is those tokens, never invented colours. `highlight` / `highlight-foreground` (coral) is a cadre token: it marks the one
+person or team in focus and is never a button or body-text colour. The UI migration plan is `issues/frontend/cadre-ui-migration.md`.
 
 ## Rules
 
@@ -61,11 +64,18 @@ mcoli emits `.dark` before the light `:root` block, so with equal specificity th
 the current and the next one (replaces the three-item menu; proposed with issue #5, pending owner approval). The sidebar is docked and
 full height (an owner-approved edit of `mc-sidebar.tsx`). `mc-button.tsx` adds a `focus-visible` ring to `buttonVariants`, which
 shipped with `outline-none` and no keyboard focus style (issue #5). Two owner-approved token edits in `globals.css` (issue #7):
-the light `--muted-foreground` is `var(--gray-blue-100)` (the theme's `#c4b5fd` is 1.8:1 on white; never reuse `--primary` for
-muted text), and the `header-*` utilities set `font-weight: 700` (the theme sets none, so headings rendered at 400).
-Dashboard restyle (owner-approved, Purple Stream-inspired, tokens only): `mc-sidebar.tsx` marks the active item with a
-`sidebar-primary` left bar and a `sidebar-primary/15` tint (hover `/10`) instead of the orange `sidebar-accent`, and group labels are
-uppercase; `mc-card.tsx` adds an `interactive` variant (primary ring on hover and on a focused link inside); `mc-tabs.tsx` adds a `line`
-variant to `McTabsList` (primary underline on the active tab) and an `outline-primary` focus outline on every trigger (a ring would be
-hidden by the active tab's ring); `mc-badge.tsx` badges are 4px-radius uppercase semibold chips. Every page heading is `PageHeader`
-(`shared/components/common`): an uppercase area label, the `h1`, description and actions.
+the light `--muted-foreground` must stay readable (cadre's `#4e6469` is 5.8:1 on the background; never reuse `--primary` for
+muted text), and the `header-*` utilities set `font-weight: 600` (the theme sets none, so headings rendered at 400; cadre uses semibold, `header-xs` 20px for section headings). `--input` is the field fill (mcoli's `bg-input`), so it stays near-white in light mode.
+Cadre restyle (owner-approved, tokens only):
+- `mc-sidebar.tsx` marks the active item with a `sidebar-primary` left bar and a `sidebar-primary/15` tint (hover `/10`); group labels
+  are sentence case. Collapsed to icons, each item is a centred 36px square and its label stays for screen readers (`sr-only`).
+- `mc-card.tsx` cards are bordered with no shadow, and keep the `interactive` variant (primary ring on hover and on a focused link inside).
+- `mc-tabs.tsx` keeps the `line` variant and the `outline-primary` focus outline.
+- `mc-badge.tsx` badges are sentence-case `rounded-full` pills, plus a `tag` variant (`rounded-sm`, primary tint) for categories.
+- **States** use `StatePill` (`shared/components/common`): a dot plus a word, with tones neutral, primary, success, warning, destructive
+  and info. **Categories** (person type, team, department) use `<McBadge variant="tag">`. The two never mix.
+- **People rows** lead with `PersonIdentity`: initials avatar, name, and one muted detail line. `DataTable` rows are 48px with
+  `tabular-nums`. `highlightedRowId` draws the coral `bg-highlight` bar on the row in focus, the only use of `highlight` in tables.
+- **Brand** is `CadreMark` / `CadreLockup` (frame and team mark, coral lead dot) and `BrandPanel` (sign-in, no-access and error screens).
+  `font-display` sets the display face for the wordmark and large counts.
+- Every page heading is `PageHeader`: an uppercase area label, the `h1`, description and actions.

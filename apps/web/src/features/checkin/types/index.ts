@@ -64,6 +64,3 @@ export interface AttendanceFilters {
   page: number
   pageSize: number
 }
-
-export const CHECKIN_VIEWS = ['scan', 'attendance'] as const
-export type CheckinView = (typeof CHECKIN_VIEWS)[number]

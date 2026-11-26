@@ -12,6 +12,8 @@ import type { EventPersonListRequestDto } from '@modules/person/dtos/request/per
 import type { EventPersonUpdateRequestDto } from '@modules/person/dtos/request/person.event-person.update.request.dto';
 import type { IEventPersonListOptions } from '@modules/person/interfaces/person.event-person.interface';
 import { PersonUtil } from '@modules/person/utils/person.util';
+import type { EventPeopleSummaryDto } from '@modules/person/dtos/person.event-people-summary.dto';
+import type { EventPeopleSummaryRequestDto } from '@modules/person/dtos/request/person.event-person.summary.request.dto';
 
 @Injectable()
 export class PersonHttpService {
@@ -40,6 +42,16 @@ export class PersonHttpService {
         );
 
         return { data: items, ...others };
+    }
+
+    async getSummary({
+        eventId,
+    }: EventPeopleSummaryRequestDto): Promise<
+        IResponseReturn<EventPeopleSummaryDto>
+    > {
+        const data = await this.personDomain.getSummaryByEventId(eventId);
+
+        return { data };
     }
 
     async getOneById({

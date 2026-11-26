@@ -1,6 +1,12 @@
 import { useEffect, useReducer, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Camera, CameraOff, LoaderCircle, WifiOff } from 'lucide-react'
+import {
+  Camera,
+  CameraOff,
+  LoaderCircle,
+  ScanLine,
+  WifiOff,
+} from 'lucide-react'
 import { McButton } from '@/shared/components/ui/mc-button'
 import { McInput } from '@/shared/components/ui/mc-input'
 import { toScanFailure } from '../api/mappers'
@@ -138,11 +144,21 @@ export function ScanPanel({ eventId }: ScanPanelProps) {
   const busy = state.status === 'sending'
 
   return (
-    <div className="flex flex-col gap-4">
+    <section
+      aria-labelledby="scanner-heading"
+      className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 sm:p-5"
+    >
+      <h2
+        id="scanner-heading"
+        className="font-display text-base font-semibold text-foreground"
+      >
+        Scanner
+      </h2>
+
       {!online && (
         <p
           role="alert"
-          className="flex items-center gap-2 rounded-lg border-2 border-warning bg-warning/10 p-3 paragraph-md text-foreground"
+          className="flex items-center gap-2 rounded-lg border border-warning bg-warning/10 p-3 paragraph-sm text-foreground"
         >
           <WifiOff
             aria-hidden="true"
@@ -153,10 +169,11 @@ export function ScanPanel({ eventId }: ScanPanelProps) {
         </p>
       )}
 
+      {/* The answer to the last scan sits above the camera, where the volunteer is already looking. */}
       <div aria-live="polite">
         {state.status === 'sending' && (
-          <div className="flex flex-col gap-3 rounded-lg border-2 border-border bg-card p-5">
-            <p className="flex items-center gap-3 header-sm text-foreground">
+          <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted p-5">
+            <p className="flex items-center gap-3 header-xs text-foreground">
               <LoaderCircle
                 aria-hidden="true"
                 className="size-6 shrink-0 animate-spin"
@@ -165,14 +182,14 @@ export function ScanPanel({ eventId }: ScanPanelProps) {
             </p>
             {state.slow && (
               <>
-                <p className="paragraph-lg text-muted-foreground">
+                <p className="paragraph-md text-muted-foreground">
                   This is taking longer than usual. The connection may be weak.
                   Sending the same scan again is safe.
                 </p>
                 <McButton
                   size="xl"
                   variant="secondary"
-                  className="min-h-12 w-full sm:w-auto"
+                  className="min-h-14 w-full sm:w-auto"
                   onClick={() => send(state.token)}
                 >
                   Send again
@@ -194,11 +211,21 @@ export function ScanPanel({ eventId }: ScanPanelProps) {
       </div>
 
       <section aria-label="Camera" className="flex flex-col gap-3">
-        {cameraOn && <QrCamera onDecode={onDecode} />}
+        {cameraOn ? (
+          <QrCamera onDecode={onDecode} />
+        ) : (
+          // A short placeholder while the camera is off: the answer to a scan stays the biggest thing on screen.
+          <div className="flex w-full flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-muted px-6 py-10 text-center">
+            <ScanLine aria-hidden="true" className="size-10 text-primary" />
+            <p className="paragraph-sm text-muted-foreground">
+              The camera is off. Start it and hold a QR code in front of it.
+            </p>
+          </div>
+        )}
         <McButton
           size="xl"
           variant={cameraOn ? 'secondary' : 'primary'}
-          className="min-h-12 w-full"
+          className="min-h-14 w-full"
           icon="leading"
           iconDefinition={
             cameraOn ? (
@@ -216,32 +243,34 @@ export function ScanPanel({ eventId }: ScanPanelProps) {
       <form
         noValidate
         onSubmit={onSubmitCode}
-        className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4"
+        className="flex flex-col gap-3 border-t border-border pt-4"
       >
-        <McInput
-          ref={codeInput}
-          label="Type the code instead"
-          description="When the camera is blocked or a QR code does not scan: paste the check-in code, or use a handheld scanner."
-          value={code}
-          onChange={(event) => setCode(event.target.value)}
-          error={codeError}
-          autoComplete="off"
-          autoCapitalize="off"
-          autoCorrect="off"
-          spellCheck={false}
-          // McInput sizes the field itself: 48 px tall, 16 px text (no iOS zoom on focus).
-          className="[&_[data-slot=input]]:h-12 [&_[data-slot=input]]:font-mono [&_[data-slot=input]]:text-base"
-        />
-        <McButton
-          type="submit"
-          size="xl"
-          variant="secondary"
-          className="min-h-12 w-full sm:w-auto"
-          disabled={busy || state.status !== 'ready'}
-        >
-          Check in
-        </McButton>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+          <McInput
+            ref={codeInput}
+            label="Type the code instead"
+            description="For a QR code that will not scan, or a handheld scanner."
+            value={code}
+            onChange={(event) => setCode(event.target.value)}
+            error={codeError}
+            autoComplete="off"
+            autoCapitalize="off"
+            autoCorrect="off"
+            spellCheck={false}
+            // McInput sizes the field itself: 48 px tall, 16 px text (no iOS zoom on focus).
+            className="min-w-0 flex-1 [&_[data-slot=input]]:h-12 [&_[data-slot=input]]:font-mono [&_[data-slot=input]]:text-base"
+          />
+          <McButton
+            type="submit"
+            size="xl"
+            variant="secondary"
+            className="min-h-12 w-full sm:mt-6.5 sm:w-auto"
+            disabled={busy || state.status !== 'ready'}
+          >
+            Check in
+          </McButton>
+        </div>
       </form>
-    </div>
+    </section>
   )
 }

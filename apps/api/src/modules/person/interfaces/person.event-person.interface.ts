@@ -11,6 +11,13 @@ export type IEventPersonUpdateData = Partial<
     Pick<IEventPerson, 'stageId' | 'teamId'>
 >;
 
+export interface IEventPeopleSummary {
+    total: number;
+    byType: { typeId: string; count: number }[];
+    byStage: { workflowId: string; stageId: string; count: number }[];
+    unresolvedMismatches: number;
+}
+
 export interface IEventPersonListOptions {
     eventId: string;
     workflowId?: string;

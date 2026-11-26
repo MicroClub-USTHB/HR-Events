@@ -7,6 +7,8 @@ import { McBadge } from '@/shared/components/ui/mc-badge'
 import { NO_ANSWER, answerText } from '../lib/answers'
 import { formatDateTime } from '@/shared/lib/date'
 import type { SubmissionColumn, SubmissionListItem } from '../types'
+import { PersonIdentity } from '@/shared/components/common/PersonIdentity'
+import { StatePill } from '@/shared/components/common/StatePill'
 
 // The row carries the texts the table prints; ids alone would need a lookup per cell.
 type ResponseRow = SubmissionListItem & {
@@ -75,17 +77,20 @@ export function ResponsesTable({
         header: 'Person',
         cell: (info) => (
           <span className="inline-flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => onOpenRef.current(info.row.original.id)}
-              data-submission-link={info.row.original.id}
-              aria-label={`Open the response from ${info.getValue()}`}
-              className="inline-flex min-h-11 items-center rounded-sm text-left font-medium break-words text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              {info.getValue()}
-            </button>
+            <PersonIdentity name={info.getValue()}>
+              <button
+                type="button"
+                onClick={() => onOpenRef.current(info.row.original.id)}
+                data-submission-link={info.row.original.id}
+                aria-label={`Open the response from ${info.getValue()}`}
+                // 24px text + a 10px invisible hit area above and below: a 44px touch target.
+                className="relative inline-flex min-h-6 items-center rounded-sm text-left font-medium after:absolute after:-inset-x-1 after:-inset-y-2.5 after:content-[''] break-words text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                {info.getValue()}
+              </button>
+            </PersonIdentity>
             {info.row.original.isCurrent && (
-              <McBadge variant="primary">Current</McBadge>
+              <StatePill tone="primary">Current</StatePill>
             )}
           </span>
         ),
@@ -119,10 +124,22 @@ export function ResponsesTable({
       column.accessor((row) => row.eventPerson?.stageName ?? NO_ANSWER, {
         id: 'stage',
         header: 'Stage',
+        cell: (info) =>
+          info.row.original.eventPerson ? (
+            <StatePill tone="primary">{info.getValue()}</StatePill>
+          ) : (
+            <span className="text-muted-foreground">{info.getValue()}</span>
+          ),
       }),
       column.accessor((row) => row.teamName, {
         id: 'team',
         header: 'Team',
+        cell: (info) =>
+          info.row.original.eventPerson?.teamName ? (
+            <McBadge variant="tag">{info.getValue()}</McBadge>
+          ) : (
+            <span className="text-muted-foreground">{info.getValue()}</span>
+          ),
       }),
       column.accessor('receivedAt', {
         header: 'Received',

@@ -27,6 +27,15 @@ export interface EventPersonDto {
   hasUnresolvedMismatch: boolean
 }
 
+// The headcount of one event's people (GET person/summary): the overview's numbers in one call.
+export interface EventPeopleSummaryDto {
+  total: number
+  byType: { typeId: string; count: number }[]
+  byStage: { workflowId: string; stageId: string; count: number }[]
+  // Event persons whose person has an identity mismatch nobody has resolved yet.
+  unresolvedMismatches: number
+}
+
 export type UpdateEventPersonDto = {
   name?: string
   email?: string

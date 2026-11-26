@@ -38,17 +38,12 @@ function replaceType(types: PersonTypeDto[], next: PersonTypeDto) {
   )
 }
 
-/** Renders the section and, unless `open` is false, opens it (it starts closed). */
+/** Renders the section (always open: Settings shows one section at a time). */
 async function renderSettings(
   permissions: EventPermission[] = ['events.create'],
-  { open = true }: { open?: boolean } = {},
 ) {
   await renderWithRouter(<PersonTypesSettings />, { permissions })
-  if (open) {
-    await userEvent.click(
-      await screen.findByRole('button', { name: /^Person types/ }),
-    )
-  }
+  await screen.findByRole('heading', { name: /^Person types/ })
 }
 
 describe('PersonTypesSettings', () => {
@@ -71,18 +66,17 @@ describe('PersonTypesSettings', () => {
     ).toHaveLength(skeletons.length)
   })
 
-  it('starts closed, with the number of active types', async () => {
-    await renderSettings(['events.create'], { open: false })
+  it('is always open, with the number of active types in its heading', async () => {
+    await renderSettings()
 
-    const toggle = await screen.findByRole('button', { name: 'Person types 3' })
-    expect(toggle).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.queryByText('jury')).not.toBeInTheDocument()
-    // The count is in the button, not in the section's name.
+    expect(
+      await screen.findByRole('heading', { name: 'Person types 3' }),
+    ).toBeVisible()
+    expect(screen.queryByRole('button', { name: /^Person types/ })).toBeNull()
+    // The count is in the heading, not in the section's name.
     expect(
       screen.getByRole('region', { name: 'Person types' }),
     ).toBeInTheDocument()
-    await userEvent.click(toggle)
-    expect(toggle).toHaveAttribute('aria-expanded', 'true')
     expect(await screen.findByText('jury')).toBeVisible()
   })
 
@@ -389,11 +383,11 @@ describe('PersonTypesSettings', () => {
 
     expect(await screen.findByText('“jury” is archived.')).toBeVisible()
     expect(archivedId).toBe(juryTypeDto.id)
-    // It moves to the archived section, and focus goes to the section's toggle.
+    // It moves to the archived section, and focus goes to the section's heading.
     expect(screen.getByRole('button', { name: 'Archived (2)' })).toBeVisible()
     await waitFor(() =>
       expect(
-        screen.getByRole('button', { name: /^Person types/ }),
+        screen.getByRole('heading', { name: /^Person types/ }),
       ).toHaveFocus(),
     )
   })

@@ -66,10 +66,9 @@ async function fill(field: HTMLElement, text: string) {
   await userEvent.paste(text)
 }
 
+// The section is always open (Settings shows one section at a time): waiting for its heading is enough.
 async function openSection() {
-  await userEvent.click(
-    await screen.findByRole('button', { name: /Discord layout templates/ }),
-  )
+  await screen.findByRole('heading', { name: /Discord layout templates/ })
 }
 
 describe('DiscordLayoutsSettings', () => {

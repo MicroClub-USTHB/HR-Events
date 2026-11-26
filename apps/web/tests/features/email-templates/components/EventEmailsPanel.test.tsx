@@ -176,7 +176,7 @@ describe('EventEmailsPanel', () => {
     expect(within(rejected).getByRole('note')).toHaveTextContent(
       'Uses the shared default',
     )
-    expect(screen.getByRole('heading', { name: 'Emails' })).toHaveFocus()
+    expect(screen.getByRole('heading', { name: 'Templates' })).toHaveFocus()
   })
 
   it('starts from the text the chosen type uses, until it is edited', async () => {

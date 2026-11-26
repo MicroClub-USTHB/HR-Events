@@ -76,6 +76,7 @@ Each frontend issue needs its backend counterpart (or MSW mocks) and the earlier
 | 15 | [Email templates](frontend/15-email-templates.md) | S14 | 06 |
 | 16 | [Sending emails](frontend/16-sending-emails.md) | S14 | 14, 15 |
 | 17 | [Discord](frontend/17-discord.md) | S4 | 04 |
+| design | [Cadre UI migration](frontend/cadre-ui-migration.md) | brand | 03-17 (restyles their screens) |
 
 ## Shared
 

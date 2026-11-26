@@ -159,7 +159,7 @@ function SubmissionDetailBody({
   return (
     <div className="flex flex-col gap-5 pb-6">
       <McDialogHeader>
-        <p className="paragraph-xs font-semibold tracking-wider text-muted-foreground uppercase">
+        <p className="paragraph-xs font-medium text-muted-foreground">
           Response
         </p>
         <div className="flex flex-wrap items-center gap-2">
@@ -216,7 +216,7 @@ function SubmissionDetailBody({
           <dl className="flex flex-col gap-3">
             {submission.answers.map((answer) => (
               <div key={answer.id} className="flex flex-col gap-1">
-                <dt className="paragraph-xs font-semibold tracking-wider text-muted-foreground uppercase">
+                <dt className="paragraph-xs font-medium text-muted-foreground">
                   {answer.label}
                 </dt>
                 <dd className="paragraph-sm whitespace-pre-wrap break-words text-foreground">
@@ -282,9 +282,7 @@ function DetailTerm({
 }) {
   return (
     <div className="flex flex-col gap-0.5">
-      <dt className="paragraph-xs font-semibold tracking-wider text-muted-foreground uppercase">
-        {term}
-      </dt>
+      <dt className="paragraph-xs font-medium text-muted-foreground">{term}</dt>
       <dd className="paragraph-sm break-words text-foreground">
         {value ?? NO_ANSWER}
       </dd>
