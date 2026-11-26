@@ -47,7 +47,7 @@ describe('WorkflowsPanel', () => {
     ;['Registered', 'Screening', 'Accepted', 'Attended'].forEach((name, i) =>
       expect(items[i]).toHaveTextContent(name),
     )
-    expect(screen.getByText('For participant')).toBeVisible()
+    expect(screen.getByText(/^For participant · /)).toBeVisible()
 
     // Guest and jury have no workflow in this event: said, not an error.
     const missing = screen.getByRole('list', {
@@ -266,5 +266,72 @@ describe('WorkflowsPanel', () => {
       personTypeId: guestType.id,
       fromWorkflowId: defaultWorkflowDto.id,
     })
+  })
+  it('folds a workflow away and opens it again, keeping its name and stage count', async () => {
+    answerWorkflows()
+    answerOccupancy()
+    await renderPanel()
+
+    await stageList()
+    expect(screen.getByText('For participant · 4 stages')).toBeVisible()
+    const toggle = screen.getByRole('button', {
+      name: 'Hide the stages of Participants',
+    })
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+
+    await userEvent.click(toggle)
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('list', { name: 'Stages of Participants' }),
+      ).not.toBeInTheDocument(),
+    )
+    expect(
+      screen.getByRole('heading', { level: 3, name: 'Participants' }),
+    ).toBeVisible()
+    expect(screen.getByText('For participant · 4 stages')).toBeVisible()
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Show the stages of Participants' }),
+    )
+    expect(await stageList()).toBeVisible()
+  })
+
+  it('collapses and expands every workflow at once', async () => {
+    const guests = {
+      ...defaultWorkflowDto,
+      id: 'e5000000-0000-4000-8000-000000000002',
+      eventId: eventDto.id,
+      name: 'Guests',
+      isDefault: false,
+    }
+    answerWorkflows({ event: [workflowDto, guests] })
+    answerOccupancy()
+    await renderPanel()
+
+    await stageList()
+    await screen.findByRole('list', { name: 'Stages of Guests' })
+    await userEvent.click(screen.getByRole('button', { name: 'Collapse all' }))
+
+    await waitFor(() =>
+      expect(
+        screen.queryAllByRole('list', { name: /^Stages of / }),
+      ).toHaveLength(0),
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Expand all' }))
+    expect(await stageList()).toBeVisible()
+    expect(
+      await screen.findByRole('list', { name: 'Stages of Guests' }),
+    ).toBeVisible()
+  })
+
+  it('offers no collapse-all for a single workflow', async () => {
+    answerWorkflows()
+    answerOccupancy()
+    await renderPanel()
+
+    await stageList()
+    expect(
+      screen.queryByRole('button', { name: 'Collapse all' }),
+    ).not.toBeInTheDocument()
   })
 })
