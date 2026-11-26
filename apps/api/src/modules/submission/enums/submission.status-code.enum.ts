@@ -1,7 +1,5 @@
 /**
- * Status codes raised by the `submission` module.
+ * Status codes raised by the `submission` module. Defined in `@hr-event/contracts`, which the web reads too.
  * @public
  */
-export enum EnumSubmissionStatusCodeError {
-    notFound = 51500,
-}
+export { EnumSubmissionStatusCodeError } from '@hr-event/contracts';

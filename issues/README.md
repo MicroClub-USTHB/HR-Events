@@ -2,7 +2,7 @@
 
 The phase-1 project cut into issues, in build order, **separated into backend and frontend**. Each file follows the same template (context, user story, functional
 requirements, user flow, frontend, backend, API contract, acceptance criteria, out of scope, dependencies, definition of Done) and is ready to paste into the issue tracker.
-Nothing here is created on GitHub yet.
+These files are the original plan: the issues now live on GitHub, and [GitHub Issues](https://github.com/MicroClub-USTHB/HR-Events/issues) is the source of truth.
 
 - [`backend/`](backend): the API, rules, data and background work (`apps/api`, `packages/contracts`).
 - [`frontend/`](frontend): screens and client code (`apps/web`).
@@ -41,8 +41,9 @@ so the backend issues fill them in instead of creating them. Their placeholder t
 | 03 | [Auth and dashboard access](backend/03-auth-and-dashboard-access.md) | S1 | 01 | M4 |
 | 04 | [Events and the phase list](backend/04-events-and-phases.md) | S2, S3 | 03 | none |
 | 05 | [Teams](backend/05-teams.md) | S6 | 04 | none |
+| 51 | Participant-only teams and event staff with departments (GitHub issue #51, no local file) | S5, S6 | 05 | none |
 | 06 | [Person type list](backend/06-person-types.md) | S12 | 04 | none |
-| 07 | [Persons and event persons](backend/07-persons-and-event-persons.md) | S5 | 05, 06 | none |
+| 07 | [Persons and event persons](backend/07-persons-and-event-persons.md) | S5 | 05, 06, 51 | none |
 | 08 | [Workflows and stages](backend/08-workflows-and-stages.md) | S11 | 07 | none |
 | 09 | [Form builder and publishing](backend/09-form-builder-and-publishing.md) | S7 | 08 | M2 (interim bridge exists) |
 | 10 | [Public form and registration outbox](backend/10-public-form-and-registration-outbox.md) | S8 | 09 | M2 |
@@ -80,7 +81,7 @@ Each frontend issue needs its backend counterpart (or MSW mocks) and the earlier
 
 | # | Issue | Scope | Notes |
 | --- | --- | --- | --- |
-| 18 | [MCID changes (tracking issue, MCID repository)](shared/18-mcid-changes.md) | M1-M4 | start on day one: longest lead time |
+| 18 | [MCID changes (tracking issue, MCID repository)](shared/18-mcid-changes.md) | M1-M4 | built in MCID (EP-01 to EP-13); per-environment setup left, see [config-env](../guides/backend/config-env.md#connecting-to-a-real-mcid) |
 | 19 | [MVP gate: one event end to end](shared/19-mvp-gate.md) | all | needs backend 01-16 and frontend 03-16 |
 
 Issues 04 to 08, 13 and 15 can overlap on each side once their dependencies are in. Issue 17 is last and is not an MVP blocker.

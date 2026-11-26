@@ -10,7 +10,7 @@ export class EventInvalidDatesException extends AppBaseException {
     readonly module = 'event';
     readonly statusCode = EnumEventStatusCodeError.invalidDates;
     readonly statusCodeKey = EnumEventStatusCodeError[this.statusCode];
-    readonly httpStatus = HttpStatus.UNPROCESSABLE_ENTITY;
+    readonly httpStatus = HttpStatus.BAD_REQUEST;
 
     constructor() {
         super('Event end must be after its start');

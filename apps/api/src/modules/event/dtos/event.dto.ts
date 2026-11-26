@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { EnumEventRegistrationStatus } from '@modules/event/enums/event.registration-status.enum';
 
 /**
  * Shapes an event on the wire (ISO-8601 dates).
@@ -12,9 +11,8 @@ export const EventSchema = z.object({
     endsAt: z.iso.datetime(),
     location: z.string(),
     description: z.string(),
-    isTeamBased: z.boolean(),
-    discordInviteUrl: z.string().nullable(),
-    registrationStatus: z.enum(EnumEventRegistrationStatus),
+    phaseId: z.uuid().nullable(),
+    createdBy: z.string().nullable(),
     archivedAt: z.iso.datetime().nullable(),
 });
 

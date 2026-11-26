@@ -1,48 +1,67 @@
 import { Injectable } from '@nestjs/common';
-import { PaginationService } from '@common/pagination/services/pagination.service';
-import type {
-    IResponsePaginationReturn,
-    IResponseReturn,
-} from '@common/response/interfaces/response.interface';
+import type { IResponseReturn } from '@common/response/interfaces/response.interface';
+import { DiscordProvisionDomain } from '@modules/discord/domains/discord.provision.domain';
+import type { DiscordProvisionRequestDto } from '@modules/discord/dtos/request/discord.provision.request.dto';
 import { DiscordDomain } from '@modules/discord/domains/discord.domain';
 import type { DiscordDto } from '@modules/discord/dtos/discord.dto';
-import type { DiscordCreateRequestDto } from '@modules/discord/dtos/request/discord.create.request.dto';
 import type { DiscordGetRequestDto } from '@modules/discord/dtos/request/discord.get.request.dto';
-import type { DiscordStaffListRequestDto } from '@modules/discord/dtos/request/discord.staff-list.request.dto';
+import type { DiscordLinkRequestDto } from '@modules/discord/dtos/request/discord.link.request.dto';
 import { DiscordUtil } from '@modules/discord/utils/discord.util';
 
 @Injectable()
 export class DiscordHttpService {
     constructor(
         private readonly discordDomain: DiscordDomain,
+        private readonly discordProvisionDomain: DiscordProvisionDomain,
         private readonly discordUtil: DiscordUtil,
-        private readonly paginationService: PaginationService,
     ) {}
 
-    async getListOffsetByStaff(
-        query: DiscordStaffListRequestDto,
-    ): Promise<IResponsePaginationReturn<DiscordDto>> {
-        const params = this.paginationService.offset(query);
-        const { data, ...others } =
-            await this.discordDomain.getListOffsetByStaff(params);
-        const items = data.map(discord => this.discordUtil.mapDto(discord));
+    async getOneByEventId({
+        eventId,
+    }: DiscordGetRequestDto): Promise<IResponseReturn<DiscordDto | null>> {
+        const discord = await this.discordDomain.getOneByEventId(eventId);
+        const data = discord ? this.discordUtil.mapDto(discord) : null;
 
-        return { data: items, ...others };
+        return { data };
     }
 
-    async getOneById({
-        id,
-    }: DiscordGetRequestDto): Promise<IResponseReturn<DiscordDto>> {
-        const discord = await this.discordDomain.getOneById(id);
+    async link(
+        { eventId }: DiscordGetRequestDto,
+        dto: DiscordLinkRequestDto,
+    ): Promise<IResponseReturn<DiscordDto>> {
+        const discord = await this.discordDomain.link(eventId, dto);
         const data = this.discordUtil.mapDto(discord);
 
         return { data };
     }
 
-    async create(
-        dto: DiscordCreateRequestDto,
+    async unlink({
+        eventId,
+    }: DiscordGetRequestDto): Promise<IResponseReturn<DiscordDto>> {
+        const discord = await this.discordDomain.unlink(eventId);
+        const data = this.discordUtil.mapDto(discord);
+
+        return { data };
+    }
+
+    async provision(
+        { eventId }: DiscordGetRequestDto,
+        { layoutTemplateId }: DiscordProvisionRequestDto,
     ): Promise<IResponseReturn<DiscordDto>> {
-        const discord = await this.discordDomain.create(dto);
+        const discord = await this.discordProvisionDomain.provision(
+            eventId,
+            layoutTemplateId,
+        );
+        const data = this.discordUtil.mapDto(discord);
+
+        return { data };
+    }
+
+    async createScheduledEvent({
+        eventId,
+    }: DiscordGetRequestDto): Promise<IResponseReturn<DiscordDto>> {
+        const discord =
+            await this.discordProvisionDomain.createScheduledEvent(eventId);
         const data = this.discordUtil.mapDto(discord);
 
         return { data };

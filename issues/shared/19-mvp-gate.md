@@ -11,7 +11,7 @@ So that we can trust it for a public event.
 
 ## 3. Functional Requirements
 - [ ] HR signs in with Login with Micro Club; a member with no event role is refused.
-- [ ] HR creates an event, sets its phase, creates staff and participant teams, and workflows for participants, staff and any other type of person it needs.
+- [ ] HR creates an event, sets its phase, creates participant teams, adds event staff records, and workflows for participants, staff and any other type of person it needs.
 - [ ] HR builds a registration form and a staff application form, opens them, and people submit through the public links.
 - [ ] Submissions arrive through MCID and are pulled into the platform with the right people, event persons and intake stages.
 - [ ] Reviewers record decisions (accepted, waitlisted, rejected with reasons); a person is added directly as a guest.

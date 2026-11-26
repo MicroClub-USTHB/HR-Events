@@ -12,7 +12,7 @@ in-line is fine), no bare `@UseGuards` where a feature decorator exists.
 
 ## Imports
 
-- **Path aliases only**: `@app/* @common/* @configs/* @modules/* @router/* @test/*` (from `tsconfig.json` `paths`,
+- **Path aliases only**: `@app/* @common/* @configs/* @migration/* @modules/* @router/* @test/* @testint/*` (from `tsconfig.json` `paths`,
   the single source; Vitest and SWC read it). A `./` or `../` import is a defect, even inside a module.
 - Alias specifiers carry **no extension**.
 - Native ESM: `import type` for type-only imports; **value imports for classes Nest injects**.

@@ -34,6 +34,9 @@ Theme `primary` is installed (blue-led, purple accents); the palette is the them
 - Small and typed: props interface, named export, one component per file (PascalCase file).
 - Every async view has **loading** (skeleton), **empty** (`EmptyState`), and **error** states.
 - Destructive actions use a confirmation (`ConfirmDialog`) and name what will be lost.
+- Success feedback is a toast: `toast.success(...)` from `shared/components/ui/mc-sonner` (sonner). The toaster is mounted once in
+  `__root.tsx`; failures stay inline, next to what failed. When the action removes the control that had focus (archive, delete),
+  move focus somewhere meaningful (`ConfirmDialog`'s `finalFocus`), since a toast never takes focus.
 - Forms: native `<form>` + controlled inputs (`McInput` with `label`, `description`, `error` props), zod
   validation on submit, field errors from a 422 `errors[]`. No form library is in the stack; if complexity demands
   one (form builder, F3) **ask** (TanStack Form is the natural fit) before adding.
@@ -54,4 +57,15 @@ place that touches `document.documentElement` theme and the stored choice. `Them
 **After `npx mcoli-ui init <theme>`** re-check `shared/styles/globals.css`: the dark tokens must be declared as `:root.dark { ... }`.
 mcoli emits `.dark` before the light `:root` block, so with equal specificity the light tokens win and dark mode silently never applies
 (`tests/shared/styles/dark-tokens.test.ts` fails when that happens). Also keep the `--animate-rise` block at the end of the file.
-The theme menu (`ThemeToggle`) offers Light, Dark and System; the sidebar is docked and full height (an owner-approved edit of `mc-sidebar.tsx`).
+`ThemeToggle` is one icon button that cycles Light → Dark → System; its icon shows the current mode and its accessible name states
+the current and the next one (replaces the three-item menu; proposed with issue #5, pending owner approval). The sidebar is docked and
+full height (an owner-approved edit of `mc-sidebar.tsx`). `mc-button.tsx` adds a `focus-visible` ring to `buttonVariants`, which
+shipped with `outline-none` and no keyboard focus style (issue #5). Two owner-approved token edits in `globals.css` (issue #7):
+the light `--muted-foreground` is `var(--gray-blue-100)` (the theme's `#c4b5fd` is 1.8:1 on white; never reuse `--primary` for
+muted text), and the `header-*` utilities set `font-weight: 700` (the theme sets none, so headings rendered at 400).
+Dashboard restyle (owner-approved, Purple Stream-inspired, tokens only): `mc-sidebar.tsx` marks the active item with a
+`sidebar-primary` left bar and a `sidebar-primary/15` tint (hover `/10`) instead of the orange `sidebar-accent`, and group labels are
+uppercase; `mc-card.tsx` adds an `interactive` variant (primary ring on hover and on a focused link inside); `mc-tabs.tsx` adds a `line`
+variant to `McTabsList` (primary underline on the active tab) and an `outline-primary` focus outline on every trigger (a ring would be
+hidden by the active tab's ring); `mc-badge.tsx` badges are 4px-radius uppercase semibold chips. Every page heading is `PageHeader`
+(`shared/components/common`): an uppercase area label, the `h1`, description and actions.

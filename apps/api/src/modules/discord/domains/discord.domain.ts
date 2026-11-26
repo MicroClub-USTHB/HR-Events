@@ -1,31 +1,48 @@
 import { Injectable } from '@nestjs/common';
-import type { IPaginationOffsetParams } from '@common/pagination/interfaces/pagination.interface';
-import type { IResponsePaginationReturn } from '@common/response/interfaces/response.interface';
-import type { DiscordCreateRequestDto } from '@modules/discord/dtos/request/discord.create.request.dto';
+import { EventDomain } from '@modules/event/domains/event.domain';
+import type { DiscordLinkRequestDto } from '@modules/discord/dtos/request/discord.link.request.dto';
+import { DiscordAlreadyProvisionedException } from '@modules/discord/exceptions/discord.already-provisioned.exception';
 import { DiscordNotFoundException } from '@modules/discord/exceptions/discord.not-found.exception';
 import type { IDiscord } from '@modules/discord/interfaces/discord.interface';
 import { DiscordRepository } from '@modules/discord/repositories/discord.repository';
 
 @Injectable()
 export class DiscordDomain {
-    constructor(private readonly discordRepository: DiscordRepository) {}
+    constructor(
+        private readonly discordRepository: DiscordRepository,
+        private readonly eventDomain: EventDomain,
+    ) {}
 
-    async getListOffsetByStaff(
-        params: IPaginationOffsetParams,
-    ): Promise<IResponsePaginationReturn<IDiscord>> {
-        return this.discordRepository.findWithPaginationOffsetByStaff(params);
+    async getOneByEventId(eventId: string): Promise<IDiscord | null> {
+        await this.eventDomain.getOneById(eventId);
+
+        return this.discordRepository.findOneByEventId(eventId);
     }
 
-    async getOneById(id: string): Promise<IDiscord> {
-        const discord = await this.discordRepository.findOneById(id);
-        if (!discord) {
+    async link(eventId: string, dto: DiscordLinkRequestDto): Promise<IDiscord> {
+        await this.eventDomain.getOneById(eventId);
+        const current = await this.discordRepository.findOneByEventId(eventId);
+        if (current?.provisionedAt && current.guildId !== dto.guildId) {
+            throw new DiscordAlreadyProvisionedException();
+        }
+
+        return this.discordRepository.upsertByEventId(eventId, {
+            guildId: dto.guildId,
+            inviteUrl:
+                dto.inviteUrl === undefined
+                    ? (current?.inviteUrl ?? null)
+                    : dto.inviteUrl,
+        });
+    }
+
+    async unlink(eventId: string): Promise<IDiscord> {
+        await this.eventDomain.getOneById(eventId);
+        const deleted =
+            await this.discordRepository.deleteOneByEventId(eventId);
+        if (!deleted) {
             throw new DiscordNotFoundException();
         }
 
-        return discord;
-    }
-
-    async create(dto: DiscordCreateRequestDto): Promise<IDiscord> {
-        return this.discordRepository.create(dto);
+        return deleted;
     }
 }

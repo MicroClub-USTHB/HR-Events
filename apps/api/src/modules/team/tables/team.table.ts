@@ -1,12 +1,21 @@
-import { pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { pgTable, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
 
-export const teamTable = pgTable('teams', {
-    id: uuid('id').primaryKey().defaultRandom(),
-    name: text('name').notNull(),
-    createdAt: timestamp('created_at', { withTimezone: true })
-        .notNull()
-        .defaultNow(),
-    updatedAt: timestamp('updated_at', { withTimezone: true })
-        .notNull()
-        .defaultNow(),
-});
+export const teamTable = pgTable(
+    'teams',
+    {
+        id: uuid('id').primaryKey().defaultRandom(),
+        eventId: uuid('event_id').notNull(),
+        name: text('name').notNull(),
+        description: text('description').notNull().default(''),
+        archivedAt: timestamp('archived_at', { withTimezone: true }),
+        createdAt: timestamp('created_at', { withTimezone: true })
+            .notNull()
+            .defaultNow(),
+        updatedAt: timestamp('updated_at', { withTimezone: true })
+            .notNull()
+            .defaultNow(),
+    },
+    table => [
+        unique('teams_event_id_name_unique').on(table.eventId, table.name),
+    ],
+);

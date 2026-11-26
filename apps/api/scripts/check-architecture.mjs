@@ -386,6 +386,27 @@ for (const file of srcFiles) {
                     'naming',
                     'controller class is <Module><Scope>Controller',
                 );
+            if (rel.endsWith('.staff.controller.ts')) {
+                const routeRegex =
+                    /((?:@[A-Za-z0-9_]+(?:\([^)]*\))?\s*)+)(?:async\s+)?(\w+)\s*\(/g;
+                let m;
+                while ((m = routeRegex.exec(text)) !== null) {
+                    const [, decorators, methodName] = m;
+                    if (/@(Get|Post|Put|Delete|Patch)\b/.test(decorators)) {
+                        const hasPerm =
+                            /@(RequirePermission|RequireAnyPermission|AppPublic)\b/.test(
+                                decorators,
+                            );
+                        if (!hasPerm) {
+                            fail(
+                                rel,
+                                'security',
+                                `method "${methodName}" in staff controller must declare @RequirePermission, @RequireAnyPermission or @AppPublic`,
+                            );
+                        }
+                    }
+                }
+            }
         }
         if (folder === 'utils') {
             if (anyImport(/\/repositories\//) || anyImport(/database\.service/))

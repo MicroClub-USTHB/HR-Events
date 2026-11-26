@@ -8,7 +8,7 @@ import { EnumPersonStatusCodeError } from '@modules/person/enums/person.status-c
  */
 export class PersonNotFoundException extends AppBaseException {
     readonly module = 'person';
-    readonly statusCode = EnumPersonStatusCodeError.notFound;
+    readonly statusCode = EnumPersonStatusCodeError.personNotFound;
     readonly statusCodeKey = EnumPersonStatusCodeError[this.statusCode];
     readonly httpStatus = HttpStatus.NOT_FOUND;
 

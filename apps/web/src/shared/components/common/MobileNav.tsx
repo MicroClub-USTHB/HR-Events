@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { Menu } from 'lucide-react'
+import { usePermissions } from '@/shared/hooks/use-can'
 import { DASHBOARD_NAV } from '@/shared/lib/dashboard-nav'
+import { canOpen } from '@/shared/lib/route-access'
 import { McButton } from '@/shared/components/ui/mc-button'
 import {
   McDrawer,
@@ -16,6 +18,8 @@ import {
 export function MobileNav() {
   const [open, setOpen] = useState(false)
   const navigate = useNavigate()
+  const permissions = usePermissions()
+  const visible = DASHBOARD_NAV.filter((item) => canOpen(item.to, permissions))
 
   return (
     <McDrawer open={open} onOpenChange={setOpen}>
@@ -33,7 +37,7 @@ export function MobileNav() {
         <McDrawerHeader>
           <McDrawerTitle>Menu</McDrawerTitle>
         </McDrawerHeader>
-        {DASHBOARD_NAV.map((item) => (
+        {visible.map((item) => (
           <McDrawerNavItem
             key={item.to}
             icon={<item.icon aria-hidden="true" />}

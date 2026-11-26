@@ -1,0 +1,28 @@
+# Install on the server as /etc/caddy/sites/hr-events.caddy (the main Caddyfile
+# imports /etc/caddy/sites/*.caddy), then `systemctl reload caddy`.
+# Caddy obtains and renews the certificate by itself. Change the host name here
+# and HR_HOST in /opt/hr-events/.env together.
+hr.164-68-103-224.sslip.io {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
+		-Server
+	}
+
+	request_body {
+		max_size 12MB
+	}
+
+	# /api/v1/... -> the NestJS API as /v1/... (the /api prefix is stripped)
+	handle_path /api/* {
+		reverse_proxy 127.0.0.1:14000
+	}
+
+	handle {
+		reverse_proxy 127.0.0.1:13001
+	}
+}

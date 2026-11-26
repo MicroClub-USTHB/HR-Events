@@ -3,13 +3,14 @@
   "private": true,
   "packageManager": "pnpm@12.14.0",
   "engines": {
-    "node": ">=22"
+    "node": ">=24"
   },
   "scripts": {
     "dev": "turbo run dev",
     "build": "turbo run build",
     "lint": "turbo run lint",
     "test": "turbo run test",
+    "test:int": "turbo run test:int",
     "typecheck": "turbo run typecheck",
     "test:e2e": "turbo run test:e2e",
     "clean": "turbo run clean && rm -rf .turbo node_modules",
@@ -17,7 +18,7 @@
     "check:ai": "node scripts/check-ai-environment.mjs",
     "check:arch": "pnpm --filter @hr-event/web check:arch && pnpm --filter @hr-event/api check:arch",
     "format:check": "pnpm --filter @hr-event/web format:check && pnpm --filter @hr-event/api format:check",
-    "check": "pnpm check:ai && pnpm format:check && turbo run lint typecheck test build",
+    "check": "pnpm check:ai && pnpm format:check && turbo run lint typecheck test test:int build",
     "format": "pnpm --filter @hr-event/web format && pnpm --filter @hr-event/api format"
   },
   "devDependencies": {

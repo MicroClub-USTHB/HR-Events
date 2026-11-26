@@ -1,6 +1,4 @@
-import { sql } from 'drizzle-orm';
-import { boolean, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
-import type { EnumEventRegistrationStatus } from '@modules/event/enums/event.registration-status.enum';
+import { pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 export const eventTable = pgTable('events', {
     id: uuid('id').primaryKey().defaultRandom(),
@@ -9,13 +7,9 @@ export const eventTable = pgTable('events', {
     endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
     location: text('location').notNull(),
     description: text('description').notNull().default(''),
-    isTeamBased: boolean('is_team_based').notNull().default(false),
-    discordInviteUrl: text('discord_invite_url'),
-    registrationStatus: text('registration_status')
-        .$type<EnumEventRegistrationStatus>()
-        .notNull()
-        .default(sql`'draft'`),
+    phaseId: uuid('phase_id'),
     archivedAt: timestamp('archived_at', { withTimezone: true }),
+    createdBy: text('created_by'),
     createdAt: timestamp('created_at', { withTimezone: true })
         .notNull()
         .defaultNow(),

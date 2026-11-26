@@ -7,7 +7,7 @@ Prettier (no semicolons, single quotes, trailing commas) and oxlint run in CI. D
 | Kind | Rule | Example |
 | --- | --- | --- |
 | React component file | `PascalCase.tsx` in a `components/` folder (+ `index.ts` barrel) | `EventsTable.tsx` |
-| Everything else | `kebab-case.ts(x)` | `api-client.ts`, `use-access.ts` |
+| Everything else | `kebab-case.ts(x)` | `api-client.ts`, `route-access.ts` |
 | Hook file | starts with `use-` | `use-debounce.ts` (exports `useDebounce`) |
 | Store file | ends with `-store.ts` | `ui-store.ts` (exports `useUiStore`) |
 | Feature API files | fixed names | `keys.ts service.ts mappers.ts queries.ts mutations.ts` |

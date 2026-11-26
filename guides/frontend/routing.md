@@ -23,18 +23,36 @@ function EventsPage() { /* read search, render <EventsTable /> from '@/features/
 - Search params are validated with zod (`validateSearch`) and are the owner of list state (page, filters, tab).
 - Detail routes: `<feature>.$id.tsx`; validate the param.
 
-## Planned structure (F11, auth)
+## Auth structure (S1, issue #5)
 
 ```
-routes/_auth/login.tsx, callback.tsx     pathless layout; "Login with Micro Club" -> API -> session cookie
-routes/dashboard/route.tsx               shell (sidebar + topbar) + beforeLoad guard: redirect to /login when no session,
-                                         check shared/lib/route-access.ts (route -> { resource, level }; unlisted = DENIED)
+routes/_auth/route.tsx                   pathless layout of the signed-out pages
+routes/_auth/login.tsx                   LoginPage: a link to the API's /v1/public/auth/login (the API owns the MCID callback)
+routes/_auth/no-access.tsx               NoAccessPage: signed in, but no event permission
+routes/dashboard/route.tsx               shell (sidebar + topbar) + beforeLoad guard: loads /auth/me, 401 -> /login,
+                                         403 -> /no-access, then shared/lib/route-access.ts (area -> MCID permissions,
+                                         any one opens it; unlisted = DENIED)
 ```
 
-- Guards are `beforeLoad` + `redirect(...)`. `useCan(resource, level)` / `<Can>` adapt the UI to permissions; the
-  server still enforces. Levels order: `none < read < write < manage`.
+- Guards are `beforeLoad` + `redirect(...)`. The dashboard route puts the member's permissions in `AccessProvider`;
+  `useCan(...permissions)` and `canOpen(path, usePermissions())` adapt the UI. The server still enforces every action.
+- Permissions are MCID's names (`events.create`, `events.checkin`, ...), not resource levels: the scope and the
+  endpoints guide authorise by permission name.
 - **Nothing under `dashboard/` ships without the guard.** An unprotected staff route is a security defect.
 - Every new dashboard route gets a `route-access.ts` entry (a test fails without it).
+
+## Public routes
+
+The public registration form is the only surface without a signed-in member: `routes/f.$slug.tsx` (S7), shared as
+`/f/:slug`. It sits **outside** `dashboard/` and `_auth/`, so it gets no guard, no sidebar/topbar and no
+`route-access.ts` entry, and it must not import anything from `dashboard/` or any staff feature.
+
+- **No server-side loader.** The API rate-limits public endpoints per IP and the web server shares one IP for every
+  participant, so a loader would spend the rate limit on the server. The page fetches the definition on the client
+  (TanStack Query + a loading skeleton) and renders its own closed / not-found / rate-limited / error states.
+- The privacy notice is configuration, not copy in code: `VITE_PUBLIC_FORM_PRIVACY_NOTICE` (empty hides the notice).
+- Public error copy is purpose-neutral: a form may be a registration, feedback or anything else, so never assume
+  "registration" in shared strings.
 
 ## Conventions
 

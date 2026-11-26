@@ -55,7 +55,7 @@ Consumed by this issue and implemented by the [backend counterpart](../backend/0
 - `401` — not authenticated.
 - `403` — lacks the required permission.
 - `404` — event person or team not found.
-- `409` — team archived, in another event, or of a kind that does not match the event person's type; email or Discord ID already belongs to another person.
+- `409` — team archived, in another event, or the event person is not a `participant`; email or Discord ID already belongs to another person.
 - `503` — MCID unreachable during a required membership check.
 
 ## 8. Acceptance Criteria

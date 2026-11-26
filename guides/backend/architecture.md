@@ -2,7 +2,7 @@
 
 Applies to `apps/api`. The folder architecture and layering follow the
 [ack-nestjs-boilerplate](https://github.com/andrechristikan/ack-nestjs-boilerplate) conventions,
-rebuilt on **our** stack: NestJS 12 (ESM), Drizzle ORM, PostgreSQL, zod, `@nestjs/config`, Vitest, SWC.
+rebuilt on **our** stack: NestJS 12 (ESM), Drizzle ORM, PostgreSQL, zod, `@nestjs/swagger`, `@nestjs/config`, `@nestjs/throttler`, `qrcode`, Vitest, SWC.
 Anything ack uses that is not in that list (Prisma, MongoDB, Redis, BullMQ, AWS, Firebase, Sentry,
 Vault, nestjs-i18n, CASL) is **not** part of this project. Do not add it without asking the owner. Packages `check:arch` rejects:
 

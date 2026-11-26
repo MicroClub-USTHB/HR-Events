@@ -1,15 +1,15 @@
 import { z } from 'zod';
 
 /**
- * Validates the route params that address one discord.
+ * Validates the route params that address the Discord state of one event.
  * @public
  */
 export const DiscordGetRequestSchema = z.object({
-    id: z.uuid(),
+    eventId: z.uuid(),
 });
 
 /**
- * Route params that address one discord.
+ * Route params that address the Discord state of one event.
  * @public
  */
 export type DiscordGetRequestDto = z.infer<typeof DiscordGetRequestSchema>;

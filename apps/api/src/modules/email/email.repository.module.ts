@@ -1,10 +1,11 @@
 import { Module } from '@nestjs/common';
-import { EmailRepository } from '@modules/email/repositories/email.repository';
+import { EmailTemplateRepository } from '@modules/email/repositories/email.template.repository';
+import { EmailSendRepository } from '@modules/email/repositories/email.send.repository';
 
 @Module({
     controllers: [],
-    providers: [EmailRepository],
-    exports: [EmailRepository],
+    providers: [EmailTemplateRepository, EmailSendRepository],
+    exports: [EmailTemplateRepository, EmailSendRepository],
     imports: [],
 })
 export class EmailRepositoryModule {}

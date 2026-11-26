@@ -1,12 +1,18 @@
-import type { IPaginationOffsetParams } from '@common/pagination/interfaces/pagination.interface';
-import type { IResponsePaginationReturn } from '@common/response/interfaces/response.interface';
-import type { PersonCreateRequestDto } from '@modules/person/dtos/request/person.create.request.dto';
-import type { IPerson } from '@modules/person/interfaces/person.interface';
+import type {
+    IPerson,
+    IPersonInsertData,
+    IPersonUpdateData,
+} from '@modules/person/interfaces/person.interface';
+import type { IDatabaseTransactionClient } from '@common/database/interfaces/database.interface';
 
 export interface IPersonRepository {
-    findWithPaginationOffsetByStaff(
-        params: IPaginationOffsetParams,
-    ): Promise<IResponsePaginationReturn<IPerson>>;
     findOneById(id: string): Promise<IPerson | null>;
-    create(dto: PersonCreateRequestDto): Promise<IPerson>;
+    findOneByEmail(email: string): Promise<IPerson | null>;
+    findOneByDiscordId(discordId: string): Promise<IPerson | null>;
+    create(data: IPersonInsertData): Promise<IPerson>;
+    createInTx(
+        tx: IDatabaseTransactionClient,
+        data: IPersonInsertData,
+    ): Promise<IPerson>;
+    updateById(id: string, data: IPersonUpdateData): Promise<IPerson | null>;
 }

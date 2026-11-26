@@ -5,9 +5,9 @@ import { PaginationOffsetQuerySchema } from '@common/pagination/dtos/pagination.
  * Validates the query of the staff team list.
  * @public
  */
-export const TeamStaffListRequestSchema = PaginationOffsetQuerySchema.extend(
-    {},
-);
+export const TeamStaffListRequestSchema = PaginationOffsetQuerySchema.extend({
+    eventId: z.uuid(),
+});
 
 /**
  * Query of the staff team list.

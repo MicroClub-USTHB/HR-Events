@@ -30,7 +30,7 @@
 | response / shared DTO | `dtos/response/*.response.dto.ts`, `dtos/event.dto.ts` | `EventSchema` + `EventDto` |
 | exception | `exceptions/event.not-found.exception.ts` | `EventNotFoundException` (one per file) |
 | status codes | `enums/event.status-code.enum.ts` | `EnumEventStatusCodeError` |
-| other enum | `enums/event.registration-status.enum.ts` | `EnumEventRegistrationStatus` |
+| other enum | `enums/<m>.<name>.enum.ts` | `Enum<Module><Name>` |
 | constants | `constants/event.constant.ts` | PascalCase consts |
 | data shapes | `interfaces/event.interface.ts` | `IEvent` |
 | util | `utils/event.util.ts` | `EventUtil` |
@@ -41,7 +41,7 @@
 | --- | --- | --- |
 | Class | PascalCase, module-prefixed | `EventDomain` |
 | Interface / type | `I` + PascalCase (in `interfaces/`) | `IEvent`, `IEventRepository` |
-| Enum | `Enum` + PascalCase; keys **and** string values camelCase | `EnumEventRegistrationStatus.draft` |
+| Enum | `Enum` + PascalCase; keys **and** string values camelCase | `Enum<Module><Name>.approve` |
 | Error-code enum | numeric values, `Enum<Module>StatusCodeError` | `notFound = 51000` |
 | Constant (any kind) | PascalCase, never `UPPER_SNAKE` | `EventNameMaxLength` |
 | Method / variable / field | camelCase | `findOneById` |

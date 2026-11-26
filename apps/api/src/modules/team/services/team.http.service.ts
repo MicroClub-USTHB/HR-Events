@@ -9,6 +9,7 @@ import type { TeamDto } from '@modules/team/dtos/team.dto';
 import type { TeamCreateRequestDto } from '@modules/team/dtos/request/team.create.request.dto';
 import type { TeamGetRequestDto } from '@modules/team/dtos/request/team.get.request.dto';
 import type { TeamStaffListRequestDto } from '@modules/team/dtos/request/team.staff-list.request.dto';
+import type { TeamUpdateRequestDto } from '@modules/team/dtos/request/team.update.request.dto';
 import { TeamUtil } from '@modules/team/utils/team.util';
 
 @Injectable()
@@ -23,11 +24,13 @@ export class TeamHttpService {
         query: TeamStaffListRequestDto,
     ): Promise<IResponsePaginationReturn<TeamDto>> {
         const params = this.paginationService.offset(query);
-        const { data, ...others } =
-            await this.teamDomain.getListOffsetByStaff(params);
-        const items = data.map(team => this.teamUtil.mapDto(team));
+        const { data, ...others } = await this.teamDomain.getListOffsetByStaff(
+            params,
+            { eventId: query.eventId },
+        );
+        const teams = data.map(team => this.teamUtil.mapDto(team));
 
-        return { data: items, ...others };
+        return { data: teams, ...others };
     }
 
     async getOneById({
@@ -41,6 +44,25 @@ export class TeamHttpService {
 
     async create(dto: TeamCreateRequestDto): Promise<IResponseReturn<TeamDto>> {
         const team = await this.teamDomain.create(dto);
+        const data = this.teamUtil.mapDto(team);
+
+        return { data };
+    }
+
+    async update(
+        { id }: TeamGetRequestDto,
+        dto: TeamUpdateRequestDto,
+    ): Promise<IResponseReturn<TeamDto>> {
+        const team = await this.teamDomain.update(id, dto);
+        const data = this.teamUtil.mapDto(team);
+
+        return { data };
+    }
+
+    async archive({
+        id,
+    }: TeamGetRequestDto): Promise<IResponseReturn<TeamDto>> {
+        const team = await this.teamDomain.archive(id);
         const data = this.teamUtil.mapDto(team);
 
         return { data };

@@ -5,12 +5,13 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/shared/lib/utils';
 
 const McTabsListVariants = cva(
-  'flex flex-row bg-muted rounded-lg p-[3px] size-fit data-[orientation=vertical]:flex-col',
+  'group/tabs-list flex flex-row bg-muted rounded-lg p-[3px] size-fit data-[orientation=vertical]:flex-col',
   {
     variants: {
       variant: {
         horizontal: '',
         vertical: 'flex-col',
+        line: 'w-full gap-1 overflow-x-auto rounded-none border-b border-border bg-transparent p-0',
       },
     },
   }
@@ -33,14 +34,15 @@ function McTabsList({
 }: TabsPrimitive.List.Props &
   VariantProps<typeof McTabsListVariants> & {
     /**
-     * @deprecated Only changes the layout. Set `orientation="vertical"` on `McTabs` instead,
-     * which also switches keyboard navigation to ArrowUp/ArrowDown.
+     * `line`: tabs on a rule, the active one underlined. `vertical` is legacy: it only changes the layout,
+     * so set `orientation="vertical"` on `McTabs` instead, which also switches keyboard navigation to ArrowUp/ArrowDown.
      */
-    variant?: 'horizontal' | 'vertical' | null;
+    variant?: 'horizontal' | 'vertical' | 'line' | null;
   }) {
   return (
     <TabsPrimitive.List
       data-slot="tabs-list"
+      data-variant={variant ?? undefined}
       className={cn(McTabsListVariants({ variant }), className)}
       {...props}
     />
@@ -52,10 +54,17 @@ function McTabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
     <TabsPrimitive.Tab
       data-slot="tabs-trigger"
       className={cn(
-        'flex flex-col items-center justify-center min-h-7 min-w-19.5 px-2 py-1 rounded-md text-[14px] gap-2.5 paragraph-sm font-medium text-muted-foreground bg-transparent',
+        // A row, so a count or icon sits beside the label instead of stacking under it.
+        'flex flex-row items-center justify-center min-h-11 min-w-19.5 px-2 py-1 rounded-md gap-2 paragraph-sm font-medium text-muted-foreground bg-transparent',
         'data-active:bg-accent',
         'data-active:ring-1 data-active:ring-inset data-active:ring-border',
         'data-active:text-accent-foreground',
+        // An outline, not a ring: the active tab's ring utilities would hide a focus ring.
+        'outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary',
+        'transition-colors duration-75 motion-reduce:transition-none',
+        'group-data-[variant=line]/tabs-list:relative group-data-[variant=line]/tabs-list:shrink-0 group-data-[variant=line]/tabs-list:rounded-none group-data-[variant=line]/tabs-list:px-3 group-data-[variant=line]/tabs-list:font-semibold group-data-[variant=line]/tabs-list:hover:text-foreground',
+        'group-data-[variant=line]/tabs-list:data-active:bg-transparent group-data-[variant=line]/tabs-list:data-active:ring-0 group-data-[variant=line]/tabs-list:data-active:text-foreground',
+        'group-data-[variant=line]/tabs-list:after:absolute group-data-[variant=line]/tabs-list:after:inset-x-0 group-data-[variant=line]/tabs-list:after:bottom-0 group-data-[variant=line]/tabs-list:after:h-0.5 group-data-[variant=line]/tabs-list:after:rounded-full group-data-[variant=line]/tabs-list:after:bg-primary group-data-[variant=line]/tabs-list:after:opacity-0 group-data-[variant=line]/tabs-list:data-active:after:opacity-100',
         className
       )}
       {...props}

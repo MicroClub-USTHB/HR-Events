@@ -3,7 +3,7 @@ import { AppBaseException } from '@app/exceptions/app.base.exception';
 import { EnumDiscordStatusCodeError } from '@modules/discord/enums/discord.status-code.enum';
 
 /**
- * Raised when the requested discord does not exist.
+ * Raised when the event has no Discord link.
  * @public
  */
 export class DiscordNotFoundException extends AppBaseException {
@@ -13,6 +13,6 @@ export class DiscordNotFoundException extends AppBaseException {
     readonly httpStatus = HttpStatus.NOT_FOUND;
 
     constructor() {
-        super('Discord not found');
+        super('Discord link not found');
     }
 }
