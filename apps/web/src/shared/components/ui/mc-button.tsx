@@ -13,11 +13,12 @@ const buttonVariants = cva(
     variants: {
       variant: {
         primary:
-          // Cadre: secondary-foreground equals the primary teal, so hover darkens the primary itself.
+          // Hover darkens the primary itself rather than switching to another colour.
           'bg-primary text-primary-foreground hover:bg-primary/90 active:bg-primary/85 active:ring-4 active:ring-secondary disabled:bg-muted disabled:text-muted-foreground',
         secondary:
-          // The border keeps the button visible on cards, which share the secondary colour in dark mode.
-          'border-border bg-secondary text-secondary-foreground hover:bg-accent hover:text-accent-foreground active:bg-accent active:text-accent-foreground active:ring-4 active:ring-secondary disabled:bg-muted disabled:text-muted-foreground',
+          // Outlined, not filled: robotics' secondary is a solid navy almost as loud as the primary, and most
+          // actions are secondary, so a filled one made every toolbar compete with its one primary action.
+          'border-border bg-card text-foreground hover:border-primary hover:bg-primary/5 active:bg-primary/10 active:ring-4 active:ring-primary/15 disabled:bg-muted disabled:text-muted-foreground',
         tertiary:
           // Quiet: no box of its own (it was a white tile in dark mode), a faint tint on hover.
           'bg-transparent text-foreground hover:bg-primary/15 active:bg-primary/20',

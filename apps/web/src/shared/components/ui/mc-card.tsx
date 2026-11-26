@@ -10,7 +10,7 @@ const McCardDirectionContext = React.createContext<{
 } | null>(null)
 
 const cardVariants = cva(
-  // Cadre: bordered, no shadow. White cards sit on the frost background, so the border is enough.
+  // Bordered, no shadow: the border alone separates a card from the page.
   'flex gap-4 rounded-lg border border-border bg-card p-4 text-card-foreground w-full',
   {
     variants: {

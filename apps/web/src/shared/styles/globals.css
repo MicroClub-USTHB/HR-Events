@@ -17,12 +17,12 @@
   --blur-md: 4px;
   --blur-lg: 7px;
   --blur-xl: 9px;
-  /* Cadre: slightly softer than the mcoli default (6 / 8 / 10 / 14 / 16px). */
-  --radius-sm: 0.375rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.625rem;
-  --radius-xl: 0.875rem;
-  --radius-2xl: 1rem;
+  /* mcoli's default radii (4 / 6 / 8 / 12 / 12px): softer than robotics' 2-4px (owner request, Nov 2026). */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 0.75rem;
   --color-neutral-black: var(--neutral-black);
   --color-neutral-white: var(--neutral-white);
   --color-success: var(--success);
@@ -51,7 +51,7 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
-  /* Cadre coral: marks the one person or team in focus. Never a button, never body text. */
+  /* Highlight: marks the one person or team in focus (the robotics accent). Never a button, never body text. */
   --color-highlight: var(--highlight);
   --color-highlight-foreground: var(--highlight-foreground);
   --color-surface: var(--surface);
@@ -80,52 +80,53 @@
 }
 
 /* :root.dark outranks the :root light block that mcoli's CSS declares after it (equal specificity lost to source order, so dark never applied). */
-/* Cadre theme, dark: ink background, bright teal primary, coral highlight. */
+/* mcoli-ui robotics theme, dark, on the theme's navy and slate tones (blue-primary-700, gray-blue-*) instead of pure black,
+   with softer slate borders (owner request, Nov 2026). */
 :root.dark {
-  --background: #0b1a1e;
-  --foreground: #e8f1f2;
-  --primary: #5cc3c9;
-  --primary-foreground: #06262b;
-  --secondary: #143840;
-  --secondary-foreground: #bfe6e8;
-  --accent: #17363d;
-  --accent-foreground: #e8f1f2;
-  --highlight: #f59a80;
-  --highlight-foreground: #2a0f07;
-  --card: #10252a;
-  --card-foreground: #e8f1f2;
-  --popover: #10252a;
-  --popover-foreground: #e8f1f2;
-  --muted: #12292e;
-  --muted-foreground: #93aeb2;
-  --surface: #0e2126;
-  --surface-foreground: #e8f1f2;
-  --success: #3cc48a;
-  --success-foreground: #062014;
-  --warning: #f0a236;
-  --warning-foreground: #2a1700;
-  --destructive: #f06a6e;
-  --destructive-foreground: #2a0a0b;
-  --error: #f06a6e;
-  --error-foreground: #2a0a0b;
-  --info: #6aa5ff;
-  --info-foreground: #071a33;
-  --border: #1f3a40;
-  --input: #0e2126;
-  --ring: #5cc3c9;
-  --chart-1: #5cc3c9;
-  --chart-2: #f59a80;
-  --chart-3: #7fa9b0;
-  --chart-4: #bfe6e8;
-  --chart-5: #f2b8a6;
-  --sidebar: #08161a;
-  --sidebar-foreground: #e8f1f2;
-  --sidebar-primary: #5cc3c9;
-  --sidebar-primary-foreground: #06262b;
-  --sidebar-accent: #143840;
-  --sidebar-accent-foreground: #e8f1f2;
-  --sidebar-border: #1f3a40;
-  --sidebar-ring: #5cc3c9;
+  --background: #0b0e24;
+  --foreground: #ffffff;
+  --primary: #2563ef;
+  --primary-foreground: #ffffff;
+  --secondary: #001eff;
+  --secondary-foreground: #ffffff;
+  --accent: #00b8cc;
+  --accent-foreground: #ffffff;
+  --highlight: #00b8cc;
+  --highlight-foreground: #0b0e24;
+  --card: #141c27;
+  --card-foreground: #ffffff;
+  --popover: #141c27;
+  --popover-foreground: #ffffff;
+  --muted: #19212e;
+  --muted-foreground: #cccccc;
+  --surface: #141c27;
+  --surface-foreground: #ffffff;
+  --success: #22c55e;
+  --success-foreground: #e6f9ee;
+  --warning: #ff6900;
+  --warning-foreground: #fff7ed;
+  --destructive: #e7000b;
+  --destructive-foreground: #ffffff;
+  --error: #e7000b;
+  --error-foreground: #ffffff;
+  --info: #007aff;
+  --info-foreground: #ffffff;
+  --border: #2d3748;
+  --input: #0f172a;
+  --ring: #00b8cc;
+  --chart-1: #ff3333;
+  --chart-2: #ffff00;
+  --chart-3: #0066ff;
+  --chart-4: #00cc00;
+  --chart-5: #cc00cc;
+  --sidebar: #0f172a;
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #2563ef;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #00b8cc;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #2d3748;
+  --sidebar-ring: #00b8cc;
 }
 
 @layer base {
@@ -141,7 +142,7 @@
   }
 }
 
-/* The theme sets no weight, so headings fell back to 400 (preflight). Cadre: semibold (600), sizes carry the hierarchy. */
+/* The theme sets no weight, so headings fell back to 400 (preflight). Semibold (600), sizes carry the hierarchy; header-xs (section titles) is medium (500) so page titles stand out. */
 @utility header-xl {
     font-size: 72px;
     font-weight: 600;
@@ -176,18 +177,18 @@
 
 @utility header-xs {
     font-size: 20px;
-    font-weight: 600;
+    font-weight: 500;
     line-height: 28px;
     letter-spacing: -0.01em;
     font-family: var(--font-plus-jakarta-sans), Plus Jakarta Sans, system-ui, sans-serif;
 }
 
-/* Cadre display face for the wordmark and large counts (header-* fix their own size). */
+/* Display face for the wordmark and large counts (header-* fix their own size). */
 @utility font-display {
     font-family: var(--font-plus-jakarta-sans), Plus Jakarta Sans, system-ui, sans-serif;
 }
 
-/* Cadre signature: the logo's frame corners drawn around the one thing in focus (the open event, the headcount). */
+/* Brand signature: the logo's frame corners drawn around the one thing in focus (the open event, the headcount). */
 @utility frame-corners {
     --frame: var(--primary);
     /* background-image, not the shorthand: the element keeps its own background colour. */
@@ -232,52 +233,54 @@
   --font-plus-jakarta-sans: 'Plus Jakarta Sans Variable';
   --neutral-black: #000000;
   --neutral-white: #ffffff;
-  /* Cadre theme, light: frost background, deep teal primary, coral highlight (owner-approved, Nov 2026).
-     Muted text #4e6469 is 5.8:1 on the background and 6.1:1 on white. */
-  --background: #f4f7f7;
-  --foreground: #0b1b1f;
-  --primary: #0f5160;
+  /* mcoli-ui robotics theme, light (owner-approved, Nov 2026), with robotics-palette tweaks so the layers read apart:
+     grey page (#f0f0f3) under white cards and fields, blue-tinted sidebar, soft grey borders instead of black,
+     muted one step darker than the page. Muted text #333333 is 11.1:1 on the page. The focus ring is the primary blue (8:1;
+     the theme's cyan was 1.8:1 on white) and the highlight is baby-blue-300 #007aff (4:1 on white, the theme's cyan was 1.8:1). */
+  --background: #f0f0f3;
+  --foreground: #000000;
+  --primary: #001eff;
   --primary-foreground: #ffffff;
-  --secondary: #dcebec;
-  --secondary-foreground: #0f5160;
-  --accent: #e3eef0;
-  --accent-foreground: #0b3f4a;
-  --highlight: #ef7a5c;
-  --highlight-foreground: #0b1b1f;
+  --secondary: #0006b1;
+  --secondary-foreground: #ffffff;
+  --accent: #00d3ff;
+  --accent-foreground: #0b0e24;
+  --highlight: #007aff;
+  --highlight-foreground: #ffffff;
   --card: #ffffff;
-  --card-foreground: #0b1b1f;
+  --card-foreground: #000000;
   --popover: #ffffff;
-  --popover-foreground: #0b1b1f;
-  --muted: #e9f0f1;
-  --muted-foreground: #4e6469;
-  --surface: #eef4f5;
-  --surface-foreground: #0b1b1f;
-  --success: #1b7d52;
-  --success-foreground: #ffffff;
-  --warning: #b45309;
-  --warning-foreground: #ffffff;
-  --destructive: #c8323a;
+  --popover-foreground: #000000;
+  --muted: #e4e4e4;
+  --muted-foreground: #333333;
+  --surface: #f0f0f0;
+  --surface-foreground: #000000;
+  --success: #22c55e;
+  --success-foreground: #e6f9ee;
+  --warning: #ff6900;
+  --warning-foreground: #fff7ed;
+  --destructive: #e7000b;
   --destructive-foreground: #ffffff;
-  --error: #c8323a;
+  --error: #e7000b;
   --error-foreground: #ffffff;
-  --info: #2563eb;
+  --info: #007aff;
   --info-foreground: #ffffff;
-  --border: #d5e2e4;
-  --input: #fbfdfd;
-  --ring: #2b8a96;
-  --chart-1: #0f5160;
-  --chart-2: #ef7a5c;
-  --chart-3: #7fa9b0;
-  --chart-4: #5cc3c9;
-  --chart-5: #f2b8a6;
-  --sidebar: #eaf1f2;
-  --sidebar-foreground: #0b1b1f;
-  --sidebar-primary: #0f5160;
+  --border: #d1d5db;
+  --input: #ffffff;
+  --ring: #001eff;
+  --chart-1: #ff3333;
+  --chart-2: #ffff00;
+  --chart-3: #0066ff;
+  --chart-4: #00cc00;
+  --chart-5: #cc00cc;
+  --sidebar: #e6e9ff;
+  --sidebar-foreground: #000000;
+  --sidebar-primary: #001eff;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #dcebec;
-  --sidebar-accent-foreground: #0f5160;
-  --sidebar-border: #d5e2e4;
-  --sidebar-ring: #2b8a96;
+  --sidebar-accent: #00d3ff;
+  --sidebar-accent-foreground: #0b0e24;
+  --sidebar-border: #d1d5db;
+  --sidebar-ring: #001eff;
 }
 @theme {
   --animate-rise: rise 600ms cubic-bezier(0.16, 1, 0.3, 1) both;

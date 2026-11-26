@@ -1,16 +1,16 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { CadreLockup, CadreMark } from '@/shared/components/common/CadreMark'
+import { BrandLockup, BrandMark } from '@/shared/components/common/BrandMark'
 
-describe('CadreMark', () => {
+describe('BrandMark', () => {
   it('is an image with a name when given a title', () => {
-    render(<CadreMark title="cadre" />)
+    render(<BrandMark title="MC-HR" />)
 
-    expect(screen.getByRole('img', { name: 'cadre' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'MC-HR' })).toBeInTheDocument()
   })
 
   it('is decorative without a title', () => {
-    const { container } = render(<CadreMark />)
+    const { container } = render(<BrandMark />)
 
     expect(container.querySelector('svg')).toHaveAttribute(
       'aria-hidden',
@@ -20,16 +20,16 @@ describe('CadreMark', () => {
   })
 })
 
-describe('CadreLockup', () => {
+describe('BrandLockup', () => {
   it('shows the wordmark and the endorsement line', () => {
-    render(<CadreLockup />)
+    render(<BrandLockup />)
 
-    expect(screen.getByText('cadre')).toBeVisible()
+    expect(screen.getByText('MC-HR')).toBeVisible()
     expect(screen.getByText('Micro Club · HR')).toBeVisible()
   })
 
   it('drops the endorsement line when compact', () => {
-    render(<CadreLockup compact />)
+    render(<BrandLockup compact />)
 
     expect(screen.queryByText('Micro Club · HR')).toBeNull()
   })

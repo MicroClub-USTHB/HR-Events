@@ -9,7 +9,7 @@ import {
 } from '@/shared/lib/dashboard-nav'
 import type { EventSection } from '@/shared/lib/dashboard-nav'
 import { canOpen } from '@/shared/lib/route-access'
-import { CadreMark } from './CadreMark'
+import { BrandMark } from './BrandMark'
 import {
   McSidebar,
   McSidebarContent,
@@ -30,7 +30,7 @@ interface AppSidebarProps {
 }
 
 /**
- * The cadre workspace sidebar: the event in focus and its sections, then the club-wide areas.
+ * The MC-HR workspace sidebar: the event in focus and its sections, then the club-wide areas.
  * Every link is a real URL (the event page's `?tab=`), so a section can be shared and survives a refresh.
  */
 export function AppSidebar({ eventSwitcher }: AppSidebarProps) {
@@ -62,10 +62,10 @@ export function AppSidebar({ eventSwitcher }: AppSidebarProps) {
           className="flex min-h-11 items-center gap-2.5 rounded-lg px-1 text-sidebar-foreground group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0 outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
         >
           <span className="flex size-8 shrink-0 items-center justify-center text-sidebar-primary">
-            <CadreMark className="size-7" />
+            <BrandMark className="size-7" />
           </span>
           <span className="font-display text-lg leading-none font-extrabold tracking-tight group-data-[collapsible=icon]:hidden">
-            cadre
+            MC-HR
           </span>
         </Link>
       </McSidebarHeader>

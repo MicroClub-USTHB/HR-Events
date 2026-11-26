@@ -25,7 +25,7 @@ const isEventTab = (value: string | undefined): value is EventTab =>
 const switchable = { page: 1, pageSize: 100, includeArchived: false }
 
 /**
- * The event in focus, at the top of the sidebar. It carries the frame corners (the cadre signature) and opens a
+ * The event in focus, at the top of the sidebar. It carries the frame corners (the brand signature) and opens a
  * list of the club's active events; picking one keeps the section the member is on.
  */
 export function EventSwitcher() {

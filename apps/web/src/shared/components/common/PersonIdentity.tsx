@@ -21,7 +21,7 @@ interface PersonIdentityProps {
   children?: ReactNode
 }
 
-/** Cadre rows lead with the person: initials, name, and one muted detail line. */
+/** Person rows lead with the person: initials, name, and one muted detail line. */
 export function PersonIdentity({
   name,
   detail,

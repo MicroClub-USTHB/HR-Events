@@ -25,7 +25,7 @@ export function LoginPage({ signedOut = false }: LoginPageProps) {
             Staff access
           </p>
           <h1 className="header-xs sm:header-sm text-card-foreground">
-            Sign in to cadre
+            Sign in to MC-HR
           </h1>
           <p className="paragraph-sm sm:paragraph-md text-muted-foreground">
             Use your Micro Club account. What you can open depends on the role

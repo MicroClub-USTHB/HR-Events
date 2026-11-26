@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { CadreLockup } from './CadreMark'
+import { BrandLockup } from './BrandMark'
 import { ThemeToggle } from './ThemeToggle'
 import { buttonVariants } from '@/shared/components/ui/mc-button'
 
@@ -12,10 +12,10 @@ export function Header() {
       >
         <Link
           to="/"
-          aria-label="cadre, home"
+          aria-label="MC-HR, home"
           className="rounded-lg text-foreground no-underline outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <CadreLockup compact className="[&_svg]:text-primary" />
+          <BrandLockup compact className="[&_svg]:text-primary" />
         </Link>
         <div className="flex items-center gap-2">
           <ThemeToggle />
