@@ -7,6 +7,7 @@ import {
   DASHBOARD_NAV,
   EVENT_SECTIONS,
   canSeeSection,
+  CHECKIN_SCREENS_VISIBLE,
 } from '@/shared/lib/dashboard-nav'
 import { canOpen } from '@/shared/lib/route-access'
 import { McButton } from '@/shared/components/ui/mc-button'
@@ -36,6 +37,7 @@ export function MobileNav() {
   const club = DASHBOARD_NAV.filter(
     (item) =>
       canOpen(item.to, permissions) &&
+      (CHECKIN_SCREENS_VISIBLE || item.to !== '/dashboard/check-in') &&
       !(eventId && item.to === '/dashboard/check-in'),
   )
 

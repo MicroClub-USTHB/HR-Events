@@ -14,6 +14,13 @@ import type { LucideIcon } from 'lucide-react'
 import type { EventPermission } from '@hr-event/contracts'
 
 /**
+ * Whether the check-in screens are shown: the sidebar and mobile entries, the page itself and the QR code in a
+ * person's details. They are hidden for now (owner request, 27 Nov 2026); the API and the stored codes are untouched,
+ * so turning this on brings everything back.
+ */
+export const CHECKIN_SCREENS_VISIBLE = false
+
+/**
  * Club-wide areas of the dashboard, in the sidebar footer. Check-in is listed here only while no event is open:
  * inside an event it is one of the event's sections.
  */
@@ -30,43 +37,97 @@ const PEOPLE_READ: EventPermission[] = [
   'events.responses.read',
 ]
 
+/** The club-wide settings pages, shown under "Settings" in the sidebar. `section` is the settings page's `?section=`. */
+export const SETTINGS_SECTIONS = [
+  { id: 'workflows', label: 'Default workflows' },
+  { id: 'types', label: 'Person types' },
+  {
+    id: 'emails',
+    label: 'Email templates',
+    permissions: ['events.create', 'events.email.send'],
+  },
+  { id: 'discord', label: 'Discord layouts' },
+] as const satisfies ReadonlyArray<{
+  id: string
+  label: string
+  permissions?: EventPermission[]
+}>
+
+export type SettingsSectionId = (typeof SETTINGS_SECTIONS)[number]['id']
+
+/** Whether a member sees a settings page (the server still decides every action). */
+export function canSeeSetting(
+  item: (typeof SETTINGS_SECTIONS)[number],
+  permissions: readonly EventPermission[],
+): boolean {
+  if (!('permissions' in item)) {
+    return true
+  }
+  return item.permissions.some((p) => permissions.includes(p))
+}
+
+export type EventSectionGroup =
+  'event' | 'registration' | 'people' | 'communication'
+
+/** The sidebar groups of an event, in order: the event itself, how people register, who they are, how we reach them. */
+export const EVENT_SECTION_GROUPS: ReadonlyArray<{
+  id: EventSectionGroup
+  label: string
+  icon: LucideIcon
+}> = [
+  { id: 'event', label: 'This event', icon: CalendarDays },
+  { id: 'registration', label: 'Registration', icon: FileText },
+  { id: 'people', label: 'People', icon: UsersRound },
+  { id: 'communication', label: 'Communication', icon: Mail },
+]
+
 /**
  * The sections of one event, shown in the sidebar once an event is open. `tab` is the event page's `?tab=`
  * (the events feature's EVENT_TABS), except `checkin`, which opens the check-in page for that event.
  */
 export const EVENT_SECTIONS = [
   { tab: 'overview', label: 'Overview', icon: LayoutGrid, group: 'event' },
+  { tab: 'checkin', label: 'Check-in', icon: ScanLine, group: 'event' },
+  { tab: 'forms', label: 'Forms', icon: FileText, group: 'registration' },
+  {
+    tab: 'workflows',
+    label: 'Workflows',
+    icon: Workflow,
+    group: 'registration',
+  },
   {
     tab: 'people',
     label: 'People',
     icon: UsersRound,
-    group: 'event',
+    group: 'people',
     permissions: PEOPLE_READ,
   },
   {
     tab: 'reviews',
     label: 'Review',
     icon: ClipboardCheck,
-    group: 'event',
+    group: 'people',
     permissions: PEOPLE_READ,
   },
-  { tab: 'teams', label: 'Teams', icon: UsersRound, group: 'event' },
-  { tab: 'checkin', label: 'Check-in', icon: ScanLine, group: 'event' },
-  { tab: 'forms', label: 'Forms', icon: FileText, group: 'event' },
+  { tab: 'teams', label: 'Teams', icon: UsersRound, group: 'people' },
   {
     tab: 'emails',
     label: 'Emails',
     icon: Mail,
-    group: 'event',
+    group: 'communication',
     permissions: ['events.create', 'events.email.send'],
   },
-  { tab: 'workflows', label: 'Workflows', icon: Workflow, group: 'setup' },
-  { tab: 'discord', label: 'Discord', icon: MessageSquare, group: 'setup' },
+  {
+    tab: 'discord',
+    label: 'Discord',
+    icon: MessageSquare,
+    group: 'communication',
+  },
 ] as const satisfies ReadonlyArray<{
   tab: string
   label: string
   icon: LucideIcon
-  group: 'event' | 'setup'
+  group: EventSectionGroup
   permissions?: EventPermission[]
 }>
 
@@ -78,8 +139,11 @@ export function canSeeSection(
   permissions: readonly EventPermission[],
 ): boolean {
   if (section.tab === 'checkin') {
-    return (['events.checkin', 'events.create'] as const).some((p) =>
-      permissions.includes(p),
+    return (
+      CHECKIN_SCREENS_VISIBLE &&
+      (['events.checkin', 'events.create'] as const).some((p) =>
+        permissions.includes(p),
+      )
     )
   }
   if (!('permissions' in section)) {
