@@ -4,3 +4,4 @@ export {
   WorkflowDefaultsSkeleton,
 } from './WorkflowDefaultsSettings'
 export { WorkflowsPanel } from './WorkflowsPanel'
+export { WorkflowsSetupCard } from './WorkflowsSetupCard'

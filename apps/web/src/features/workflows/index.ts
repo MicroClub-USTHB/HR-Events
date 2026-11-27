@@ -11,6 +11,7 @@ export {
   useWorkflows,
   workflowListOptions,
 } from './api/queries'
+export { useSeedEventWorkflows } from './api/mutations'
 export { STAGE_KINDS } from './types'
 export type {
   StageKind,

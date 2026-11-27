@@ -1,25 +1,17 @@
 import { Link } from '@tanstack/react-router'
-import { CalendarDays, Layers, MapPin } from 'lucide-react'
+import { CalendarDays, MapPin } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { McCard } from '@/shared/components/ui/mc-card'
 import { formatDateTime } from '../lib/date'
-import { phaseNameOf } from '../lib/phase-name'
-import type { EventPhase, HrEvent } from '../types'
+import type { HrEvent } from '../types'
 import { EventStatusBadge } from './EventStatusBadge'
 
 interface EventsGridProps {
   events: HrEvent[]
-  /** Undefined while the phase list is loading or failed to load. */
-  phases: EventPhase[] | undefined
-  phasesFailed?: boolean
 }
 
 // One card per event. The name is the only link, stretched over the whole card so the card is one large target.
-export function EventsGrid({
-  events,
-  phases,
-  phasesFailed = false,
-}: EventsGridProps) {
+export function EventsGrid({ events }: EventsGridProps) {
   return (
     <ul
       aria-label="Events"
@@ -42,9 +34,6 @@ export function EventsGrid({
             </div>
 
             <dl className="paragraph-sm flex flex-col gap-2 text-muted-foreground">
-              <CardFact icon={<Layers aria-hidden="true" />} label="Phase">
-                {phaseNameOf(event.phaseId, phases, phasesFailed)}
-              </CardFact>
               <CardFact
                 icon={<CalendarDays aria-hidden="true" />}
                 label="Dates"

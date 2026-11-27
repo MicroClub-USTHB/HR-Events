@@ -8,6 +8,7 @@ import { WorkflowStaffController } from '@modules/workflow/controllers/workflow.
 describe('WorkflowStaffController', () => {
     it.each([
         'create',
+        'seedDefaults',
         'update',
         'delete',
         'createStage',

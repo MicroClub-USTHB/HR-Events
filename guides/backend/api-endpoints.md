@@ -23,20 +23,15 @@ Permission shorthand (names from MCID): **create** = `events.create`, **read** =
 | `GET /v1/staff/auth/me` | any | Discord ID, display name, permission list (the web uses it for route access only) |
 | `POST /v1/staff/auth/logout` | any | clear the session cookie |
 
-### event (S2, S3)
+### event (S2)
 
 | Method and path | Permission | Purpose |
 | --- | --- | --- |
-| `GET /v1/staff/event/list` | any | list events (filters: phase, archived, search) |
+| `GET /v1/staff/event/list` | any | list events (filters: archived, search) |
 | `GET /v1/staff/event/get/:id` | any | one event |
-| `POST /v1/staff/event/create` | create | create (name, dates, location, description, optional phase; the event has no phase until one is set) |
-| `PUT /v1/staff/event/update/:id` | create | edit, including the current phase |
+| `POST /v1/staff/event/create` | create | create (name, dates, location, description); the web then calls `POST /v1/staff/workflow/seed-defaults` |
+| `PUT /v1/staff/event/update/:id` | create | edit |
 | `POST /v1/staff/event/archive/:id` | create | archive |
-| `GET /v1/staff/event-phase/list` | any | the phase list, ordered by `position` (unpaginated club-wide list capped at 100 phases; `409` on the 101st create) |
-| `POST /v1/staff/event-phase/create` | create | add a phase name |
-| `PUT /v1/staff/event-phase/update/:id` | create | rename |
-| `PUT /v1/staff/event-phase/reorder` | create | reorder (ids in order) |
-| `DELETE /v1/staff/event-phase/delete/:id` | create | delete a phase no event uses (409 otherwise) |
 
 ### team (S6)
 
@@ -85,6 +80,7 @@ Event staff records: a club member on one event's staff with a free-text departm
 | `GET /v1/staff/workflow/list` | any | workflows of an event (`eventId`), or the defaults when omitted |
 | `GET /v1/staff/workflow/get/:id` | any | one workflow with its stages |
 | `POST /v1/staff/workflow/create` | create | create for an event, optionally `fromWorkflowId` (a default); without `eventId` it creates a default |
+| `POST /v1/staff/workflow/seed-defaults` | create | copy the default workflow of each built-in person type into an event (`eventId`); a type the event already covers is skipped, so it is safe to repeat |
 | `PUT /v1/staff/workflow/update/:id` | create | rename, set the person type (409 once it holds event persons) |
 | `DELETE /v1/staff/workflow/delete/:id` | create | delete (409 while it holds event persons) |
 | `POST /v1/staff/workflow/stage/create` | create | add a stage (name, kind, position) |

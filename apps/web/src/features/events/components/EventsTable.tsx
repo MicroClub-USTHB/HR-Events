@@ -1,18 +1,13 @@
 import { Link } from '@tanstack/react-router'
-import { useMemo } from 'react'
 import {
   DataTable,
   createDataTableColumns,
 } from '@/shared/components/common/DataTable'
 import { formatDateTime } from '../lib/date'
-import { phaseNameOf } from '../lib/phase-name'
-import type { EventPhase, HrEvent } from '../types'
+import type { HrEvent } from '../types'
 import { EventStatusBadge } from './EventStatusBadge'
 
-// The row carries the phase name, read from the phase list.
-type EventRow = HrEvent & { phaseName: string }
-
-const column = createDataTableColumns<EventRow>()
+const column = createDataTableColumns<HrEvent>()
 
 const columns = column.columns([
   column.accessor('name', {
@@ -27,7 +22,6 @@ const columns = column.columns([
       </Link>
     ),
   }),
-  column.accessor('phaseName', { header: 'Phase' }),
   column.accessor('startsAt', {
     header: 'Starts',
     cell: (info) => formatDateTime(info.getValue()),
@@ -45,26 +39,10 @@ const columns = column.columns([
 
 interface EventsTableProps {
   events: HrEvent[]
-  /** Undefined while the phase list is loading or failed to load. */
-  phases: EventPhase[] | undefined
-  phasesFailed?: boolean
 }
 
-export function EventsTable({
-  events,
-  phases,
-  phasesFailed = false,
-}: EventsTableProps) {
-  const rows = useMemo(
-    () =>
-      events.map((event) => ({
-        ...event,
-        phaseName: phaseNameOf(event.phaseId, phases, phasesFailed),
-      })),
-    [events, phases, phasesFailed],
-  )
-
+export function EventsTable({ events }: EventsTableProps) {
   return (
-    <DataTable columns={columns} data={rows} getRowId={(event) => event.id} />
+    <DataTable columns={columns} data={events} getRowId={(event) => event.id} />
   )
 }

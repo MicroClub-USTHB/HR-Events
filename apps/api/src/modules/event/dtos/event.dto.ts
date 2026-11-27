@@ -11,7 +11,6 @@ export const EventSchema = z.object({
     endsAt: z.iso.datetime(),
     location: z.string(),
     description: z.string(),
-    phaseId: z.uuid().nullable(),
     createdBy: z.string().nullable(),
     archivedAt: z.iso.datetime().nullable(),
 });

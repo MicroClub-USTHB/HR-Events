@@ -5,6 +5,7 @@ import type {
   CreateWorkflowStageDto,
   EventPersonDto,
   ReorderWorkflowStagesDto,
+  SeedWorkflowDefaultsDto,
   StageTransitionDto,
   UpdateWorkflowDto,
   UpdateWorkflowStageDto,
@@ -26,6 +27,12 @@ export const workflowsService = {
   create: (input: CreateWorkflowDto) =>
     apiClient
       .post<ApiResponse<WorkflowDto>>(`${BASE}/create`, input)
+      .then((res) => res.data.data),
+
+  // Copies the default workflow of each built-in person type into the event; a type already covered is skipped.
+  seedDefaults: (input: SeedWorkflowDefaultsDto) =>
+    apiClient
+      .post<ApiResponse<WorkflowDto[]>>(`${BASE}/seed-defaults`, input)
       .then((res) => res.data.data),
 
   update: (id: string, input: UpdateWorkflowDto) =>

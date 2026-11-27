@@ -5,26 +5,12 @@ import type { EventCreateRequestDto } from '@modules/event/dtos/request/event.cr
 import { EnumEventMultiaiOutboxStatus } from '@modules/event/enums/event.multiai-outbox-status.enum';
 import { EventRepository } from '@modules/event/repositories/event.repository';
 import { EventSearchUtil } from '@modules/event/utils/event.search.util';
-import { eventPhaseTable } from '@modules/event/tables/event.phase.table';
 import { eventMultiaiOutboxTable } from '@modules/event/tables/event.multiai-outbox.table';
 import { eventTable } from '@modules/event/tables/event.table';
 import type { ITestDatabaseService } from '@testint/support/isolation';
 import { withIsolatedDatabase } from '@testint/support/isolation';
 
-async function buildPhase(database: ITestDatabaseService): Promise<string> {
-    const rows = await database.client
-        .insert(eventPhaseTable)
-        .values({ name: 'Ideation', position: 1 })
-        .returning();
-
-    return rows[0].id;
-}
-
-function buildDto(
-    name: string,
-    startsAt: string,
-    phaseId: string,
-): EventCreateRequestDto {
+function buildDto(name: string, startsAt: string): EventCreateRequestDto {
     const start = new Date(startsAt);
     return {
         name,
@@ -32,7 +18,6 @@ function buildDto(
         endsAt: new Date(start.getTime() + 2 * 60 * 60 * 1000),
         location: 'test room',
         description: '',
-        phaseId,
     };
 }
 
@@ -47,15 +32,13 @@ function buildRepository(database: ITestDatabaseService): EventRepository {
 describe('EventRepository', () => {
     it('persists a created event so it can be fetched by id', async () => {
         await withIsolatedDatabase(async database => {
-            const phaseId = await buildPhase(database);
             const repository = buildRepository(database);
             const created = await repository.create(
-                buildDto('launch party', '2026-03-01T10:00:00.000Z', phaseId),
+                buildDto('launch party', '2026-03-01T10:00:00.000Z'),
                 null,
             );
 
             expect(created.id).toHaveLength(36);
-            expect(created.phaseId).toBe(phaseId);
             expect(created.createdAt).toBeInstanceOf(Date);
 
             const found = await repository.findOneById(created.id);
@@ -65,10 +48,9 @@ describe('EventRepository', () => {
 
     it('queues the event for MultiAi in the same transaction as the insert', async () => {
         await withIsolatedDatabase(async database => {
-            const phaseId = await buildPhase(database);
             const repository = buildRepository(database);
             const created = await repository.create(
-                buildDto('queued', '2026-03-01T10:00:00.000Z', phaseId),
+                buildDto('queued', '2026-03-01T10:00:00.000Z'),
                 null,
             );
 
@@ -84,11 +66,13 @@ describe('EventRepository', () => {
     it('leaves no event and no outbox row when the create fails', async () => {
         await withIsolatedDatabase(async database => {
             const repository = buildRepository(database);
-            const missingPhase = '7c1f1a0e-0000-4000-8000-000000000000';
 
             await expect(
                 repository.create(
-                    buildDto('bad', '2026-03-01T10:00:00.000Z', missingPhase),
+                    {
+                        ...buildDto('bad', '2026-03-01T10:00:00.000Z'),
+                        name: null as unknown as string,
+                    },
                     null,
                 ),
             ).rejects.toThrow();
@@ -97,23 +81,6 @@ describe('EventRepository', () => {
             expect(
                 await database.client.select().from(eventMultiaiOutboxTable),
             ).toHaveLength(0);
-        });
-    });
-
-    it('stores a null phase when the event is created without one', async () => {
-        await withIsolatedDatabase(async database => {
-            const repository = buildRepository(database);
-            const { phaseId: _omitted, ...withoutPhase } = buildDto(
-                'no phase yet',
-                '2026-03-01T10:00:00.000Z',
-                '',
-            );
-            const created = await repository.create(withoutPhase, null);
-
-            expect(created.phaseId).toBeNull();
-            expect(
-                (await repository.findOneById(created.id))?.phaseId,
-            ).toBeNull();
         });
     });
 
@@ -128,19 +95,18 @@ describe('EventRepository', () => {
 
     it('pages events ordered by start date descending', async () => {
         await withIsolatedDatabase(async database => {
-            const phaseId = await buildPhase(database);
             const repository = buildRepository(database);
             const pagination = new PaginationService();
             await repository.create(
-                buildDto('first', '2026-03-01T10:00:00.000Z', phaseId),
+                buildDto('first', '2026-03-01T10:00:00.000Z'),
                 null,
             );
             await repository.create(
-                buildDto('second', '2026-03-02T10:00:00.000Z', phaseId),
+                buildDto('second', '2026-03-02T10:00:00.000Z'),
                 null,
             );
             await repository.create(
-                buildDto('third', '2026-03-03T10:00:00.000Z', phaseId),
+                buildDto('third', '2026-03-03T10:00:00.000Z'),
                 null,
             );
 
@@ -167,15 +133,14 @@ describe('EventRepository', () => {
 
     it('excludes archived events unless includeArchived is set', async () => {
         await withIsolatedDatabase(async database => {
-            const phaseId = await buildPhase(database);
             const repository = buildRepository(database);
             const pagination = new PaginationService();
             const active = await repository.create(
-                buildDto('upcoming', '2026-03-10T10:00:00.000Z', phaseId),
+                buildDto('upcoming', '2026-03-10T10:00:00.000Z'),
                 null,
             );
             const archived = await repository.create(
-                buildDto('last year', '2026-03-05T10:00:00.000Z', phaseId),
+                buildDto('last year', '2026-03-05T10:00:00.000Z'),
                 null,
             );
             await database.client
@@ -204,15 +169,14 @@ describe('EventRepository', () => {
 
     it('matches a percent sign in the search literally', async () => {
         await withIsolatedDatabase(async database => {
-            const phaseId = await buildPhase(database);
             const repository = buildRepository(database);
             const pagination = new PaginationService();
             await repository.create(
-                buildDto('100% milestone', '2026-03-01T10:00:00.000Z', phaseId),
+                buildDto('100% milestone', '2026-03-01T10:00:00.000Z'),
                 null,
             );
             await repository.create(
-                buildDto('100 milestone', '2026-03-02T10:00:00.000Z', phaseId),
+                buildDto('100 milestone', '2026-03-02T10:00:00.000Z'),
                 null,
             );
 
@@ -229,15 +193,10 @@ describe('EventRepository', () => {
 
     it('keeps the stored description when an update does not send one', async () => {
         await withIsolatedDatabase(async database => {
-            const phaseId = await buildPhase(database);
             const repository = buildRepository(database);
             const created = await repository.create(
                 {
-                    ...buildDto(
-                        'launch party',
-                        '2026-03-01T10:00:00.000Z',
-                        phaseId,
-                    ),
+                    ...buildDto('launch party', '2026-03-01T10:00:00.000Z'),
                     description: 'original story',
                 },
                 null,
@@ -256,10 +215,9 @@ describe('EventRepository', () => {
 
     it('re-queues the event for MultiAi in the same transaction as updateById', async () => {
         await withIsolatedDatabase(async database => {
-            const phaseId = await buildPhase(database);
             const repository = buildRepository(database);
             const created = await repository.create(
-                buildDto('launch party', '2026-03-01T10:00:00.000Z', phaseId),
+                buildDto('launch party', '2026-03-01T10:00:00.000Z'),
                 null,
             );
 
@@ -308,10 +266,9 @@ describe('EventRepository', () => {
 
     it('re-queues the event for MultiAi in the same transaction as archiveById', async () => {
         await withIsolatedDatabase(async database => {
-            const phaseId = await buildPhase(database);
             const repository = buildRepository(database);
             const created = await repository.create(
-                buildDto('to archive', '2026-03-01T10:00:00.000Z', phaseId),
+                buildDto('to archive', '2026-03-01T10:00:00.000Z'),
                 null,
             );
 
@@ -348,7 +305,9 @@ describe('EventRepository', () => {
     it('returns null when archiveById targets non-existent event', async () => {
         await withIsolatedDatabase(async database => {
             const repository = buildRepository(database);
-            expect(await repository.archiveById(crypto.randomUUID())).toBeNull();
+            expect(
+                await repository.archiveById(crypto.randomUUID()),
+            ).toBeNull();
         });
     });
 });

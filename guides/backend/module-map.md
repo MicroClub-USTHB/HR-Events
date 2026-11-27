@@ -14,8 +14,8 @@ real swappable seam), `worker` (interval job harness, no tables). Features live 
 | Module       | Scope IDs | Tables                                                                   | Depends on (domain modules)                    |
 | ------------ | --------- | ------------------------------------------------------------------------ | ---------------------------------------------- |
 | `auth`       | S1        | none                                                                     | kit only                                       |
-| `event`      | S2, S3    | `events`, `event_phases`                                                 | none                                           |
-| `team`       | S6        | `teams`                                                                  | event                                          |
+| `event`      | S2        | `events`                                                                 | none                                           |
+| `team`       | S6        | `teams`, `team_comments`                                                 | event                                          |
 | `staff`      | S5, S6    | `event_staff`                                                            | event (+ kit `mcid` for the membership check)  |
 | `person`     | S5, S12   | `person_types`, `persons`, `event_persons`, `person_identity_mismatches` | event, team                                    |
 | `workflow`   | S11       | `workflows`, `workflow_stages`, `stage_transitions`                      | event, person                                  |
@@ -120,7 +120,7 @@ an already checked-in event person is a flagged success; otherwise one condition
   cached check-in grant). No user table, no database session.
 - **Permissions:** every staff route carries `@RequirePermission(...)` (or the any-of form); a staff route without one is denied and `check:arch`
   flags it. The check is live with a short in-memory cache and **fails closed**; `events.checkin` may use the cached grant while MCID is down.
-  Anything "HR and executives may edit" (templates, person types, workflows, the phase list, defaults) needs `events.create`, which executives
+  Anything "HR and executives may edit" (templates, person types, workflows, defaults) needs `events.create`, which executives
   also hold.
 - **Public scope** (prefix `/public`, `@AppPublic()` with a reason): the form definition, the submit endpoint, and the login bootstrap.
   Submit and login are rate limited.

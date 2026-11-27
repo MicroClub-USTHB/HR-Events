@@ -11,7 +11,6 @@ export const EventStaffListRequestSchema = PaginationOffsetQuerySchema.extend({
         .enum(['true', 'false'])
         .default('false')
         .transform(value => value === 'true'),
-    phaseId: z.uuid().optional(),
     search: z.string().trim().min(1).max(EventSearchMaxLength).optional(),
 });
 

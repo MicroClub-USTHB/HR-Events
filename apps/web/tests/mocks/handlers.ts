@@ -2,11 +2,9 @@ import { http, HttpResponse } from 'msw'
 import type {
   CreateEventDto,
   CreateEmailTemplateDto,
-  CreateEventPhaseDto,
   EmailTemplateDto,
   EventDto,
   PreviewEmailTemplateDto,
-  EventPhaseDto,
   IAuthMeResponse,
   AssignEventPersonTeamDto,
   CreateTeamDto,
@@ -16,12 +14,10 @@ import type {
   PersonMismatchDto,
   PersonTypeDto,
   ResolvedPersonMismatchDto,
-  ReorderEventPhasesDto,
   TeamDto,
   UpdateEventDto,
   UpdateEmailTemplateDto,
   UpdateEventPersonDto,
-  UpdateEventPhaseDto,
 } from '@hr-event/contracts'
 
 import {
@@ -45,21 +41,8 @@ export const eventDto: EventDto = {
   endsAt: '2026-11-01T18:00:00.000Z',
   location: 'USTHB',
   description: '',
-  phaseId: null,
   createdBy: null,
   archivedAt: null,
-}
-
-export const phaseDto: EventPhaseDto = {
-  id: '6b1f0b0e-2a56-4a54-9b0f-0c1d9f3a7a10',
-  name: 'Planning',
-  position: 1,
-}
-
-export const secondPhaseDto: EventPhaseDto = {
-  id: '9d2c4e1a-7b3f-4c8d-a1e5-3f6b8c0d2e47',
-  name: 'Registration',
-  position: 2,
 }
 
 export const teamDto: TeamDto = {
@@ -299,7 +282,7 @@ export const handlers = [
     async ({ request }) => {
       const body = await request.json()
       return HttpResponse.json(
-        { data: { ...eventDto, ...body, phaseId: body.phaseId ?? null } },
+        { data: { ...eventDto, ...body } },
         { status: 201, headers: corsHeaders },
       )
     },
@@ -324,56 +307,6 @@ export const handlers = [
             archivedAt: '2026-11-02T10:00:00.000Z',
           },
         },
-        { headers: corsHeaders },
-      ),
-  ),
-  http.get(`${apiUrl}/v1/staff/event-phase/list`, () =>
-    HttpResponse.json(
-      { data: [phaseDto, secondPhaseDto] },
-      { headers: corsHeaders },
-    ),
-  ),
-  http.post<never, CreateEventPhaseDto>(
-    `${apiUrl}/v1/staff/event-phase/create`,
-    async ({ request }) =>
-      HttpResponse.json(
-        { data: { ...secondPhaseDto, ...(await request.json()), position: 3 } },
-        { status: 201, headers: corsHeaders },
-      ),
-  ),
-  http.put<{ id: string }, UpdateEventPhaseDto>(
-    `${apiUrl}/v1/staff/event-phase/update/:id`,
-    async ({ request, params }) =>
-      HttpResponse.json(
-        { data: { ...phaseDto, ...(await request.json()), id: params.id } },
-        { headers: corsHeaders },
-      ),
-  ),
-  // Like the API: positions 1..N follow the order of the ids sent.
-  http.put<never, ReorderEventPhasesDto>(
-    `${apiUrl}/v1/staff/event-phase/reorder`,
-    async ({ request }) => {
-      const { phases } = await request.json()
-      const byId = new Map(
-        [phaseDto, secondPhaseDto].map((phase) => [phase.id, phase]),
-      )
-      return HttpResponse.json(
-        {
-          data: phases.map((id, index) => ({
-            ...(byId.get(id) ?? phaseDto),
-            id,
-            position: index + 1,
-          })),
-        },
-        { headers: corsHeaders },
-      )
-    },
-  ),
-  http.delete<{ id: string }>(
-    `${apiUrl}/v1/staff/event-phase/delete/:id`,
-    ({ params }) =>
-      HttpResponse.json(
-        { data: { ...phaseDto, id: params.id } },
         { headers: corsHeaders },
       ),
   ),

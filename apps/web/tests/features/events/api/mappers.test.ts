@@ -3,12 +3,11 @@ import {
   toCreateEventDto,
   toEventError,
   toEventListFilters,
-  toEventPhase,
   toHrEvent,
   toUpdateEventDto,
 } from '@/features/events/api/mappers'
 import { ApiError } from '@/shared/types'
-import { eventDto, phaseDto } from '../../../mocks/handlers'
+import { eventDto } from '../../../mocks/handlers'
 
 describe('events mappers', () => {
   it('turns ISO strings into Dates and derives archived', () => {
@@ -32,11 +31,10 @@ describe('events mappers', () => {
       endsAt: new Date('2026-11-02T18:00:00.000Z'),
       location: 'USTHB',
       description: '',
-      phaseId: '1a043186-fdd7-4d02-9bb7-9ac2f5b030db',
     })
 
     expect(dto.startsAt).toBe('2026-11-02T09:00:00.000Z')
-    expect(dto.phaseId).toBe('1a043186-fdd7-4d02-9bb7-9ac2f5b030db')
+    expect(dto.endsAt).toBe('2026-11-02T18:00:00.000Z')
   })
 
   it('sends only the changed fields of an edit, dates as ISO strings', () => {
@@ -47,12 +45,6 @@ describe('events mappers', () => {
         location: undefined,
       }),
     ).toEqual({ name: 'CTF finals', endsAt: '2026-11-02T20:00:00.000Z' })
-  })
-
-  it('sends a phase change on its own', () => {
-    expect(toUpdateEventDto({ phaseId: phaseDto.id })).toEqual({
-      phaseId: phaseDto.id,
-    })
   })
 })
 
@@ -66,27 +58,8 @@ describe('event list filters', () => {
     })
   })
 
-  it('drops a blank search and an empty phase, so they share the unfiltered cache entry', () => {
-    expect(toEventListFilters({ ...base, search: '   ', phaseId: '' })).toEqual(
-      base,
-    )
-  })
-
-  it('keeps the phase filter', () => {
-    expect(toEventListFilters({ ...base, phaseId: phaseDto.id })).toEqual({
-      ...base,
-      phaseId: phaseDto.id,
-    })
-  })
-})
-
-describe('phase mapper', () => {
-  it('maps a phase as is', () => {
-    expect(toEventPhase(phaseDto)).toEqual({
-      id: phaseDto.id,
-      name: 'Planning',
-      position: 1,
-    })
+  it('drops a blank search, so it shares the unfiltered cache entry', () => {
+    expect(toEventListFilters({ ...base, search: '   ' })).toEqual(base)
   })
 })
 
@@ -101,21 +74,9 @@ describe('toEventError', () => {
     })
   })
 
-  it('puts a taken phase name under the name field', () => {
-    expect(toEventError(apiError(409, { statusCode: 51004 })).fields).toEqual({
-      name: 'A phase with this name already exists.',
-    })
-  })
-
-  it('tells apart the 409 codes by statusCode', () => {
-    expect(toEventError(apiError(409, { statusCode: 51005 })).message).toBe(
-      'This phase is used by an event, so it cannot be deleted.',
-    )
+  it('words an archived event by its statusCode', () => {
     expect(toEventError(apiError(409, { statusCode: 51002 })).message).toBe(
       'An archived event cannot be changed.',
-    )
-    expect(toEventError(apiError(409, { statusCode: 51007 })).message).toBe(
-      'The phase list is full (100 phases at most).',
     )
   })
 

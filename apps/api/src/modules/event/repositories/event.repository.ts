@@ -50,14 +50,11 @@ export class EventRepository implements IEventRepository {
 
     async findWithPaginationOffsetByStaff(
         { page, pageSize, limit, offset }: IPaginationOffsetParams,
-        { includeArchived, phaseId, search }: IEventListOptions,
+        { includeArchived, search }: IEventListOptions,
     ): Promise<IResponsePaginationReturn<IEvent>> {
         const filters = [];
         if (!includeArchived) {
             filters.push(isNull(eventTable.archivedAt));
-        }
-        if (phaseId) {
-            filters.push(eq(eventTable.phaseId, phaseId));
         }
         if (search) {
             const pattern = this.eventSearchUtil.containsPattern(search);

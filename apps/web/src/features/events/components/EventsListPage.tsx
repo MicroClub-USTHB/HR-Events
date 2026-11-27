@@ -10,7 +10,7 @@ import { toast } from '@/shared/components/ui/mc-sonner'
 import { useCan } from '@/shared/hooks/use-can'
 import { cn } from '@/shared/lib/utils'
 import { toEventError } from '../api/mappers'
-import { useEvents, usePhases } from '../api/queries'
+import { useEvents } from '../api/queries'
 import type { EventFilters, EventsView, HrEvent } from '../types'
 import { EventFormDialog } from './EventFormDialog'
 import { EventsGrid } from './EventsGrid'
@@ -28,7 +28,7 @@ interface EventsListPageProps {
   view: EventsView
   onViewChange: (view: EventsView) => void
   /** Called once a new event is saved; the route opens its detail page. */
-  onEventCreated: (event: HrEvent) => void
+  onEventCreated: (event: HrEvent) => void | Promise<void>
 }
 
 export function EventsListPage({
@@ -39,7 +39,6 @@ export function EventsListPage({
   onEventCreated,
 }: EventsListPageProps) {
   const events = useEvents(filters)
-  const phases = usePhases()
   // Cosmetic: the API still refuses a create without events.create.
   const canCreate = useCan('events.create')
   const [isCreating, setIsCreating] = useState(false)
@@ -55,9 +54,7 @@ export function EventsListPage({
     </McButton>
   )
 
-  const isFiltered = Boolean(
-    filters.search || filters.phaseId || filters.includeArchived,
-  )
+  const isFiltered = Boolean(filters.search || filters.includeArchived)
 
   // A new filter starts again from page 1: the current page may not exist in the new results.
   function changeFilters(change: EventFiltersChange) {
@@ -77,48 +74,26 @@ export function EventsListPage({
       <PageHeader
         eyebrow="Workspace"
         title="Events"
-        description="Every club event, its dates and its current phase."
+        description="Every club event, with its dates and place."
         actions={canCreate && newEventButton('New event')}
       />
 
       <EventFormDialog
         open={isCreating}
         onOpenChange={setIsCreating}
-        phases={phases.data}
         onSaved={(event) => {
           toast.success(`“${event.name}” created.`)
-          onEventCreated(event)
+          void onEventCreated(event)
         }}
       />
 
-      <EventsToolbar
-        filters={filters}
-        phases={phases.data}
-        onChange={changeFilters}
-      />
+      <EventsToolbar filters={filters} onChange={changeFilters} />
 
       {/* Only where switching changes something: while loading and when there are events, not on an empty or failed list. */}
       {(events.data === undefined
         ? !events.isError
         : events.data.data.length > 0) && (
         <EventsViewSwitch view={view} onChange={onViewChange} />
-      )}
-
-      {phases.data === undefined && phases.isError && (
-        <div className="flex flex-col items-start gap-3">
-          <McAlert
-            variant="destructive"
-            title="The phases could not be loaded"
-            description={toEventError(phases.error).message}
-          />
-          <McButton
-            variant="secondary"
-            onClick={() => void phases.refetch()}
-            className="min-h-11"
-          >
-            Retry
-          </McButton>
-        </div>
       )}
 
       {/* A failed background refresh keeps the last data: the alert is for having no data at all. */}
@@ -144,7 +119,7 @@ export function EventsListPage({
           <EmptyState
             icon={<SearchX />}
             title="No events match these filters"
-            description="Try another search or phase, or clear the filters."
+            description="Try another search, or clear the filters."
             action={
               <McButton
                 variant="secondary"
@@ -188,17 +163,9 @@ export function EventsListPage({
           aria-busy={events.isPlaceholderData}
         >
           {view === 'grid' ? (
-            <EventsGrid
-              events={events.data.data}
-              phases={phases.data}
-              phasesFailed={phases.isError}
-            />
+            <EventsGrid events={events.data.data} />
           ) : (
-            <EventsTable
-              events={events.data.data}
-              phases={phases.data}
-              phasesFailed={phases.isError}
-            />
+            <EventsTable events={events.data.data} />
           )}
           <Pager
             page={events.data.page}
