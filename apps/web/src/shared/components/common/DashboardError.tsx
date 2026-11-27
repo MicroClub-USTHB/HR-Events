@@ -32,8 +32,11 @@ export function DashboardError({ error, onRetry }: DashboardErrorProps) {
         </div>
         <div className="flex flex-1 flex-col justify-center gap-4">
           <div className="flex flex-col gap-1">
-            <p className="flex items-center gap-1.5 paragraph-xs font-medium text-warning">
-              <TriangleAlert className="size-3.5" aria-hidden="true" />
+            <p className="flex items-center gap-1.5 paragraph-xs font-medium text-foreground">
+              <TriangleAlert
+                className="size-3.5 text-warning"
+                aria-hidden="true"
+              />
               Something went wrong
             </p>
             <h1 className="header-xs sm:header-sm text-card-foreground">

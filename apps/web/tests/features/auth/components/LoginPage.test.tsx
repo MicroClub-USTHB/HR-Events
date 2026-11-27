@@ -15,7 +15,7 @@ describe('LoginPage', () => {
     render(<LoginPage />)
 
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Sign in to cadre' }),
+      screen.getByRole('heading', { level: 1, name: 'Sign in to MC-HR' }),
     ).toBeVisible()
   })
 

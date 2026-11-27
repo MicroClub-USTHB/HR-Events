@@ -20,7 +20,7 @@ interface StatePillProps {
 }
 
 /**
- * Cadre state: a pill with a coloured dot and a word (Accepted, Waitlisted, Open...).
+ * State: a pill with a coloured dot and a word (Accepted, Waitlisted, Open...).
  * Colour is never the only signal: the word carries the meaning. Categories (type, team) use McBadge `tag` instead.
  */
 export function StatePill({ tone, children, className }: StatePillProps) {

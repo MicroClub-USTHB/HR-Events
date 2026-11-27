@@ -1,16 +1,16 @@
 import { cn } from '@/shared/lib/utils'
 
-interface CadreMarkProps {
+interface BrandMarkProps {
   className?: string
-  /** Accessible name. Leave it out when the mark sits next to the "cadre" wordmark (it is then decorative). */
+  /** Accessible name. Leave it out when the mark sits next to the "MC-HR" wordmark (it is then decorative). */
   title?: string
 }
 
 /**
- * The cadre mark: a frame (four corners) around a team of three. The coral dot is the lead.
+ * The MC-HR mark: a frame (four corners) around a team of three. The highlighted dot is the lead.
  * Drawn on a 48-unit grid; corners and team take the current text colour.
  */
-export function CadreMark({ className, title }: CadreMarkProps) {
+export function BrandMark({ className, title }: BrandMarkProps) {
   return (
     <svg
       viewBox="0 0 48 48"
@@ -34,20 +34,20 @@ export function CadreMark({ className, title }: CadreMarkProps) {
   )
 }
 
-interface CadreLockupProps {
+interface BrandLockupProps {
   className?: string
   /** Hide the "Micro Club · HR" line (e.g. in a compact header). */
   compact?: boolean
 }
 
-/** Mark + "cadre" wordmark + endorsement line. */
-export function CadreLockup({ className, compact = false }: CadreLockupProps) {
+/** Mark + "MC-HR" wordmark + endorsement line. */
+export function BrandLockup({ className, compact = false }: BrandLockupProps) {
   return (
     <span className={cn('flex min-w-0 items-center gap-2.5', className)}>
-      <CadreMark className="size-7" />
+      <BrandMark className="size-7" />
       <span className="grid min-w-0">
         <span className="font-display text-lg leading-none font-extrabold tracking-tight">
-          cadre
+          MC-HR
         </span>
         {!compact && (
           <span className="paragraph-xs truncate opacity-70">

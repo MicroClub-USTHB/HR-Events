@@ -1,21 +1,21 @@
 import { Link } from '@tanstack/react-router'
-import { CadreLockup } from './CadreMark'
+import { BrandLockup } from './BrandMark'
 import { ThemeToggle } from './ThemeToggle'
 import { buttonVariants } from '@/shared/components/ui/mc-button'
 
 export function Header() {
   return (
-    <header className="sticky top-0 z-50 border-b border-border bg-background/80 px-4 backdrop-blur-lg">
+    <header className="sticky top-0 z-50 border-b border-border bg-landing/85 px-4 shadow-xs backdrop-blur-lg">
       <nav
         aria-label="Main"
         className="mx-auto flex max-w-7xl items-center justify-between py-3"
       >
         <Link
           to="/"
-          aria-label="cadre, home"
+          aria-label="MC-HR, home"
           className="rounded-lg text-foreground no-underline outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <CadreLockup compact className="[&_svg]:text-primary" />
+          <BrandLockup compact className="[&_svg]:text-primary" />
         </Link>
         <div className="flex items-center gap-2">
           <ThemeToggle />

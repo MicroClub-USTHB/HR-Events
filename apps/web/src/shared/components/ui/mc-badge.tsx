@@ -19,7 +19,7 @@ const McBadgeVariants = cva(
         outline: 'text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground',
         ghost: 'hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50',
         primary: 'bg-accent-foreground text-accent',
-        // Cadre: square-cornered category chip (person type, team, department), never a state.
+        // Square-cornered category chip (person type, team, department), never a state.
         tag: 'rounded-sm border-transparent bg-primary/10 text-primary',
       },
       size: {

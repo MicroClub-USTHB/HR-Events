@@ -5,7 +5,7 @@ import { cn } from '@/shared/lib/utils'
 import { usePeopleSummary } from '../api/queries'
 import type { PeopleOption, SummaryWorkflow } from '../types'
 
-// Person types take the theme's chart colours in order; the accent (coral) is never one of them.
+// Person types take the theme's chart colours in order; the highlight is never one of them.
 const TYPE_COLOURS = ['bg-chart-1', 'bg-chart-3', 'bg-chart-4', 'bg-chart-5']
 const typeColour = (index: number) =>
   TYPE_COLOURS[index] ?? 'bg-muted-foreground'
@@ -21,7 +21,7 @@ interface PeopleSummaryCardProps {
 }
 
 /**
- * The headcount of an event: the cadre overview's main figure. One total (framed, the cadre signature), one bar
+ * The headcount of an event: the overview's main figure. One total (framed, the brand signature), one bar
  * split by person type, and per workflow how many people sit at each stage, the fullest stage in the accent.
  */
 export function PeopleSummaryCard({

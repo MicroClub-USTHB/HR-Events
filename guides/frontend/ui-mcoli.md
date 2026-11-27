@@ -1,10 +1,16 @@
 # UI: mcoli-ui, tokens, theme, accessibility
 
 [mcoli-ui](https://mcoli-ui.microclub.info/) is the Micro Club design system (shadcn registry on Base UI).
-The platform's brand is **cadre** (owner-approved, Nov 2026): deep teal primary, coral highlight, frost and ink neutrals,
-softer radii (6 to 16px). Its tokens replace the mcoli theme's semantic tokens in `globals.css` (light `:root`, dark `:root.dark`);
-the palette is those tokens, never invented colours. `highlight` / `highlight-foreground` (coral) is a cadre token: it marks the one
-person or team in focus and is never a button or body-text colour. The UI migration plan is `issues/frontend/cadre-ui-migration.md`.
+The platform's name is **MC-HR**. Its theme is mcoli-ui **robotics** (owner-approved, Nov 2026): electric-blue primary, cyan accent,
+black and white neutrals. The robotics semantic tokens are in `globals.css` (light `:root`, dark `:root.dark`), with owner-approved
+tweaks so the layers read apart in light mode (robotics-palette colours only): grey page `#f0f0f3` under white cards and fields,
+blue-tinted sidebar `#e6e9ff`, soft grey borders `#d1d5db` instead of black, muted `#e4e4e4`; radii are mcoli's default 4 to 12px
+(softer than robotics' 2 to 4px). In light mode the focus ring is the primary blue and `highlight` is `#007aff` (the theme's cyan
+is 1.8:1 on white, too faint for a focus ring or a marker). Dark mode uses the theme's navy and slate tones (`#0b0e24` page,
+`#141c27` cards, `#2d3748` borders) instead of pure black.
+the palette is those tokens, never invented colours. `highlight` / `highlight-foreground` is a project token that takes the robotics
+accent (cyan, with the theme's `#0b0e24` ink as its foreground): it marks the one person or team in focus and is never a button or
+body-text colour. The earlier cadre migration plan is `issues/frontend/cadre-ui-migration.md` (the layout it describes still applies).
 
 ## Rules
 
@@ -64,18 +70,22 @@ mcoli emits `.dark` before the light `:root` block, so with equal specificity th
 the current and the next one (replaces the three-item menu; proposed with issue #5, pending owner approval). The sidebar is docked and
 full height (an owner-approved edit of `mc-sidebar.tsx`). `mc-button.tsx` adds a `focus-visible` ring to `buttonVariants`, which
 shipped with `outline-none` and no keyboard focus style (issue #5). Two owner-approved token edits in `globals.css` (issue #7):
-the light `--muted-foreground` must stay readable (cadre's `#4e6469` is 5.8:1 on the background; never reuse `--primary` for
-muted text), and the `header-*` utilities set `font-weight: 600` (the theme sets none, so headings rendered at 400; cadre uses semibold, `header-xs` 20px for section headings). `--input` is the field fill (mcoli's `bg-input`), so it stays near-white in light mode.
-Cadre restyle (owner-approved, tokens only):
+the light `--muted-foreground` must stay readable (robotics' `#333333` is 12.6:1 on white; never reuse `--primary` for
+muted text), and the `header-*` utilities set `font-weight: 600` (the theme sets none, so headings rendered at 400; semibold, `header-xs` 20px at medium weight 500 for section headings, so page titles stand out). `--input` is the field fill (mcoli's `bg-input`), so it stays near-white in light mode.
+Workspace restyle (from the cadre branch, owner-approved, tokens only):
 - `mc-sidebar.tsx` marks the active item with a `sidebar-primary` left bar and a `sidebar-primary/15` tint (hover `/10`); group labels
   are sentence case. Collapsed to icons, each item is a centred 36px square and its label stays for screen readers (`sr-only`).
 - `mc-card.tsx` cards are bordered with no shadow, and keep the `interactive` variant (primary ring on hover and on a focused link inside).
 - `mc-tabs.tsx` keeps the `line` variant and the `outline-primary` focus outline.
+- `mc-button.tsx` `secondary` is outlined (card fill, border, foreground text, primary border on hover), not robotics' solid navy:
+  most actions are secondary, and a filled one competed with the page's one primary action.
 - `mc-badge.tsx` badges are sentence-case `rounded-full` pills, plus a `tag` variant (`rounded-sm`, primary tint) for categories.
 - **States** use `StatePill` (`shared/components/common`): a dot plus a word, with tones neutral, primary, success, warning, destructive
   and info. **Categories** (person type, team, department) use `<McBadge variant="tag">`. The two never mix.
 - **People rows** lead with `PersonIdentity`: initials avatar, name, and one muted detail line. `DataTable` rows are 48px with
-  `tabular-nums`. `highlightedRowId` draws the coral `bg-highlight` bar on the row in focus, the only use of `highlight` in tables.
-- **Brand** is `CadreMark` / `CadreLockup` (frame and team mark, coral lead dot) and `BrandPanel` (sign-in, no-access and error screens).
+  `tabular-nums`. `highlightedRowId` draws the `bg-highlight` bar on the row in focus, the only use of `highlight` in tables.
+- **Brand** is `BrandMark` / `BrandLockup` (frame and team mark, highlighted lead dot, "MC-HR" wordmark) and `BrandPanel` (sign-in, no-access and error screens).
   `font-display` sets the display face for the wordmark and large counts.
+- Status colours (`success`, `warning`) are too light for text on white: use them for dots, icons, borders and tints, and keep the
+  words in `text-foreground`.
 - Every page heading is `PageHeader`: an uppercase area label, the `h1`, description and actions.

@@ -35,7 +35,7 @@ describe('WorkflowDefaultsSettings', () => {
     expect(
       await screen.findByRole('list', { name: 'Stages of Guests (default)' }),
     ).toBeVisible()
-    expect(screen.getByText('For guest')).toBeVisible()
+    expect(screen.getByText(/^For guest · /)).toBeVisible()
     const missing = screen.getByRole('list', {
       name: 'Person types without a workflow',
     })

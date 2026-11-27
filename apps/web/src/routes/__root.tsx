@@ -29,7 +29,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
         content: 'width=device-width, initial-scale=1',
       },
       {
-        title: 'cadre · Micro Club',
+        title: 'MC-HR · Micro Club',
       },
     ],
     links: [
