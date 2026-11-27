@@ -12,7 +12,6 @@ const event: IEvent = {
     endsAt: new Date('2026-11-01T18:00:00Z'),
     location: 'USTHB',
     description: '',
-    phaseId: null,
     createdBy: null,
     archivedAt: null,
     createdAt: new Date('2026-10-01T00:00:00Z'),
@@ -67,7 +66,7 @@ describe('EventHttpService', () => {
         expect(result.data[0]?.startsAt).toBe('2026-11-01T09:00:00.000Z');
         expect(eventDomain.getListOffsetByStaff).toHaveBeenCalledWith(
             { page: 2, pageSize: 10, limit: 10, offset: 10 },
-            { includeArchived: true, phaseId: undefined, search: 'stand' },
+            { includeArchived: true, search: 'stand' },
         );
     });
 
@@ -86,7 +85,6 @@ describe('EventHttpService', () => {
                 endsAt: '2026-11-01T18:00:00.000Z',
                 location: 'USTHB',
                 description: '',
-                phaseId: null,
                 createdBy: null,
                 archivedAt: null,
             },
@@ -101,7 +99,6 @@ describe('EventHttpService', () => {
             endsAt: event.endsAt,
             location: 'USTHB',
             description: '',
-            phaseId: '1a043186-fdd7-4d02-9bb7-9ac2f5b030db',
         };
 
         await service.create(dto, 'user-1');

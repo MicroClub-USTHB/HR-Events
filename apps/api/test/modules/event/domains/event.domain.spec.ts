@@ -1,18 +1,12 @@
-import { DatabaseUtil } from '@common/database/utils/database.util';
-import { AppUnknownException } from '@app/exceptions/app.unknown.exception';
 import type { IPaginationOffsetParams } from '@common/pagination/interfaces/pagination.interface';
 import { EventDomain } from '@modules/event/domains/event.domain';
-import type { EventPhaseRepository } from '@modules/event/repositories/event.phase.repository';
 import type { EventRepository } from '@modules/event/repositories/event.repository';
 import { EventArchivedException } from '@modules/event/exceptions/event.archived.exception';
 import { EventInvalidDatesException } from '@modules/event/exceptions/event.invalid-dates.exception';
 import { EventNotFoundException } from '@modules/event/exceptions/event.not-found.exception';
-import { EventPhaseNotFoundException } from '@modules/event/exceptions/event.phase.not-found.exception';
 import type { EventCreateRequestDto } from '@modules/event/dtos/request/event.create.request.dto';
 import type { EventUpdateRequestDto } from '@modules/event/dtos/request/event.update.request.dto';
 import type { IEvent } from '@modules/event/interfaces/event.interface';
-
-const phaseId = '1a043186-fdd7-4d02-9bb7-9ac2f5b030db';
 
 const event: IEvent = {
     id: '0b0b8b6e-8f0f-4a53-9a43-2a5f3f2d9e11',
@@ -21,7 +15,6 @@ const event: IEvent = {
     endsAt: new Date('2026-11-01T18:00:00Z'),
     location: 'USTHB',
     description: '',
-    phaseId,
     createdBy: null,
     archivedAt: null,
     createdAt: new Date('2026-10-01T00:00:00Z'),
@@ -34,7 +27,6 @@ const createDto: EventCreateRequestDto = {
     endsAt: event.endsAt,
     location: event.location,
     description: '',
-    phaseId,
 };
 
 describe('EventDomain', () => {
@@ -45,13 +37,8 @@ describe('EventDomain', () => {
         updateById: vi.fn(),
         archiveById: vi.fn(),
     };
-    const eventPhaseRepository = {
-        findOneById: vi.fn(),
-    };
     const domain = new EventDomain(
         eventRepository as unknown as EventRepository,
-        eventPhaseRepository as unknown as EventPhaseRepository,
-        new DatabaseUtil(),
     );
 
     beforeEach(() => {
@@ -68,7 +55,6 @@ describe('EventDomain', () => {
             };
             const options = {
                 includeArchived: true,
-                phaseId,
                 search: 'hack',
             };
             eventRepository.findWithPaginationOffsetByStaff.mockResolvedValue({
@@ -123,55 +109,13 @@ describe('EventDomain', () => {
 
         it('accepts an event that ends exactly when it starts', async () => {
             const dto = { ...createDto, endsAt: createDto.startsAt };
-            eventPhaseRepository.findOneById.mockResolvedValue({ id: phaseId });
             eventRepository.create.mockResolvedValue(event);
 
             await expect(domain.create(dto, null)).resolves.toBe(event);
             expect(eventRepository.create).toHaveBeenCalledWith(dto, null);
         });
 
-        it('creates an event without a phase and skips the phase lookup', async () => {
-            const { phaseId: _omitted, ...withoutPhase } = createDto;
-            eventRepository.create.mockResolvedValue({
-                ...event,
-                phaseId: null,
-            });
-
-            await expect(
-                domain.create(withoutPhase, null),
-            ).resolves.toMatchObject({ phaseId: null });
-            expect(eventPhaseRepository.findOneById).not.toHaveBeenCalled();
-        });
-
-        it('rejects a create for a phase that does not exist', async () => {
-            eventPhaseRepository.findOneById.mockResolvedValue(null);
-
-            await expect(domain.create(createDto, null)).rejects.toBeInstanceOf(
-                EventPhaseNotFoundException,
-            );
-            expect(eventRepository.create).not.toHaveBeenCalled();
-        });
-
-        it('maps a foreign key violation to EventPhaseNotFoundException', async () => {
-            eventPhaseRepository.findOneById.mockResolvedValue({ id: phaseId });
-            eventRepository.create.mockRejectedValue({ code: '23503' });
-
-            await expect(
-                domain.create(createDto, 'user-1'),
-            ).rejects.toBeInstanceOf(EventPhaseNotFoundException);
-        });
-
-        it('wraps every other repository error in AppUnknownException', async () => {
-            eventPhaseRepository.findOneById.mockResolvedValue({ id: phaseId });
-            eventRepository.create.mockRejectedValue(new Error('boom'));
-
-            await expect(domain.create(createDto, null)).rejects.toBeInstanceOf(
-                AppUnknownException,
-            );
-        });
-
         it('creates a valid event through the repository with the creator', async () => {
-            eventPhaseRepository.findOneById.mockResolvedValue({ id: phaseId });
             eventRepository.create.mockResolvedValue(event);
 
             await expect(domain.create(createDto, 'user-1')).resolves.toBe(
@@ -248,28 +192,6 @@ describe('EventDomain', () => {
             ).resolves.toBe(updated);
         });
 
-        it('accepts a phase change only when the phase exists', async () => {
-            eventRepository.findOneById.mockResolvedValue(event);
-            eventPhaseRepository.findOneById.mockResolvedValue({ id: phaseId });
-            eventRepository.updateById.mockResolvedValue(event);
-
-            await domain.update(event.id, { phaseId });
-
-            expect(eventRepository.updateById).toHaveBeenCalledWith(
-                event.id,
-                expect.objectContaining({ phaseId }),
-            );
-        });
-
-        it('rejects a phase change for a phase that does not exist', async () => {
-            eventRepository.findOneById.mockResolvedValue(event);
-            eventPhaseRepository.findOneById.mockResolvedValue(null);
-
-            await expect(
-                domain.update(event.id, { phaseId }),
-            ).rejects.toBeInstanceOf(EventPhaseNotFoundException);
-        });
-
         it('throws EventArchivedException when another archiver won the race', async () => {
             eventRepository.findOneById.mockResolvedValue(event);
             eventRepository.updateById.mockResolvedValue(null);
@@ -300,7 +222,6 @@ describe('EventDomain', () => {
 
             const data = eventRepository.updateById.mock.calls[0][1];
             expect(data.description).toBeUndefined();
-            expect(data.phaseId).toBeUndefined();
         });
     });
 

@@ -20,15 +20,12 @@ The platform's own PostgreSQL database, defined with Drizzle in each module's `t
 
 ### `event`
 
-| Table          | Column                      | Type        | Notes                                                                |
-| -------------- | --------------------------- | ----------- | -------------------------------------------------------------------- |
-| `events`       | name, description, location | text        |                                                                      |
-|                | starts_at, ends_at          | timestamptz | `ends_at >= starts_at` (domain-enforced; no SQL check)               |
-|                | phase_id                    | uuid fk     | current phase, from `event_phases`; nullable                         |
-|                | archived_at                 | timestamptz | nullable                                                             |
-|                | created_by                  | text        | Discord ID of the creator; nullable, written by the auth module (S1) |
-| `event_phases` | name                        | text        | unique; club-wide list edited by HR and executives                   |
-|                | position                    | int         | display order                                                        |
+| Table    | Column                      | Type        | Notes                                                                |
+| -------- | --------------------------- | ----------- | -------------------------------------------------------------------- |
+| `events` | name, description, location | text        |                                                                      |
+|          | starts_at, ends_at          | timestamptz | `ends_at >= starts_at` (domain-enforced; no SQL check)               |
+|          | archived_at                 | timestamptz | nullable                                                             |
+|          | created_by                  | text        | Discord ID of the creator; nullable, written by the auth module (S1) |
 
 ### `team`
 
@@ -215,14 +212,8 @@ classDiagram
         +text location
         +timestamptz startsAt
         +timestamptz endsAt
-        +uuid phaseId
         +timestamptz archivedAt
         +text createdBy
-    }
-    class EventPhase {
-        +uuid id
-        +text name
-        +int position
     }
     class Team {
         +uuid id
@@ -458,7 +449,6 @@ classDiagram
         failed
     }
 
-    EventPhase "1" --> "0..*" Event : phase
     Person "1" --> "0..*" EventPerson : takes part in
     PersonType "1" --> "0..*" EventPerson : type
     Workflow "1" --> "1..*" WorkflowStage : stages

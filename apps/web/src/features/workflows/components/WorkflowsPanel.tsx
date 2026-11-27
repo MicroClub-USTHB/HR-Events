@@ -38,7 +38,7 @@ export function WorkflowsPanel({
           id={headingId}
           ref={headingRef}
           tabIndex={-1}
-          className="header-xs text-foreground outline-none"
+          className="sr-only outline-none"
         >
           Workflows
         </h2>

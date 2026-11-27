@@ -9,5 +9,4 @@ export type IEventUpdateData = {
     location?: string;
     startsAt?: Date;
     endsAt?: Date;
-    phaseId?: string | undefined;
 };

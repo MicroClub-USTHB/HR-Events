@@ -116,7 +116,6 @@ function buildEvent(overrides: Partial<IEvent> = {}): IEvent {
         endsAt: new Date('2026-11-02T18:00:00.000Z'),
         location: 'campus',
         description: '',
-        phaseId: null,
         createdBy: null,
         archivedAt: null,
         ...rowDates,

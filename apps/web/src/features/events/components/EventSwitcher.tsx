@@ -13,8 +13,7 @@ import {
   McDropdownMenuSeparator,
   McDropdownMenuTrigger,
 } from '@/shared/components/ui/mc-dropdown-menu'
-import { eventDetailOptions, usePhases, useEvents } from '../api/queries'
-import { phaseNameOf } from '../lib/phase-name'
+import { eventDetailOptions, useEvents } from '../api/queries'
 import { EVENT_TABS } from '../types'
 import type { EventTab } from '../types'
 
@@ -32,7 +31,6 @@ export function EventSwitcher() {
   const navigate = useNavigate()
   const { eventId, section } = useOpenEvent()
   const events = useEvents(switchable)
-  const phases = usePhases()
   // An archived event is not in the active list: read it on its own.
   const listed = events.data?.data.find((event) => event.id === eventId)
   const detail = useQuery({
@@ -71,8 +69,7 @@ export function EventSwitcher() {
                 {current.name}
               </span>
               <span className="paragraph-xs truncate text-muted-foreground">
-                {formatDateRange(current.startsAt, current.endsAt)} ·{' '}
-                {phaseNameOf(current.phaseId, phases.data, phases.isError)}
+                {formatDateRange(current.startsAt, current.endsAt)}
               </span>
             </>
           ) : (

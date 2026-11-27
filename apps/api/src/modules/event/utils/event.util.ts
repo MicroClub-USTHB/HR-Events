@@ -12,7 +12,6 @@ export class EventUtil {
             endsAt: event.endsAt.toISOString(),
             location: event.location,
             description: event.description,
-            phaseId: event.phaseId,
             createdBy: event.createdBy,
             archivedAt: event.archivedAt?.toISOString() ?? null,
         };

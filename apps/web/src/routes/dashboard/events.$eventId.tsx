@@ -12,7 +12,6 @@ import {
   EventDetailSkeleton,
   EventNotFound,
   eventDetailOptions,
-  phaseListOptions,
   EventsLoadError,
 } from '@/features/events'
 import type { EventTabPanels, HrEvent } from '@/features/events'
@@ -50,6 +49,7 @@ import {
 import {
   EventPersonStageHistory,
   WorkflowsPanel,
+  WorkflowsSetupCard,
   useWorkflows,
   workflowListOptions,
   workflowsKeys,
@@ -114,6 +114,8 @@ const eventSearchSchema = z.object({
   reviewSearch: z.string().trim().max(120).optional().catch(undefined),
   reviewPage: z.number().int().min(1).optional().catch(undefined),
   reviewHistoryPage: z.number().int().min(1).optional().catch(undefined),
+  // Set right after the event is created: the overview shows the setup card until it is answered.
+  setup: z.boolean().optional().catch(undefined),
 })
 
 export const Route = createFileRoute('/dashboard/events/$eventId')({
@@ -130,7 +132,6 @@ export const Route = createFileRoute('/dashboard/events/$eventId')({
     if (!z.uuid().safeParse(params.eventId).success) {
       throw notFound()
     }
-    void context.queryClient.prefetchQuery(phaseListOptions())
     void context.queryClient.prefetchQuery(teamListOptions(params.eventId))
     if (deps.tab === 'forms') {
       void context.queryClient.prefetchQuery(formListOptions(params.eventId))
@@ -526,7 +527,7 @@ function NeedsAttention({ event }: { event: HrEvent }) {
 
 function EventRoute() {
   const { eventId } = Route.useParams()
-  const { tab } = Route.useSearch()
+  const { tab, setup } = Route.useSearch()
   const navigate = Route.useNavigate()
   const canReadPeople = useCan(
     'events.create',
@@ -557,6 +558,20 @@ function EventRoute() {
         })
       }
       panels={panels}
+      banner={
+        setup ? (
+          <WorkflowsSetupCard
+            eventId={eventId}
+            onConfirm={() =>
+              void navigate({
+                search: (prev) => ({ ...prev, setup: undefined }),
+                replace: true,
+              })
+            }
+            onEdit={() => void navigate({ search: { tab: 'workflows' } })}
+          />
+        ) : undefined
+      }
     />
   )
 }

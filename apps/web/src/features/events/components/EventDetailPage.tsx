@@ -1,5 +1,5 @@
 import { Archive, Pencil } from 'lucide-react'
-import { useId, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { EventPermission } from '@hr-event/contracts'
 import { ConfirmDialog } from '@/shared/components/common/ConfirmDialog'
@@ -7,23 +7,15 @@ import { PageHeader } from '@/shared/components/common/PageHeader'
 import { McAlert } from '@/shared/components/ui/mc-alert'
 import { McButton } from '@/shared/components/ui/mc-button'
 import { McCard } from '@/shared/components/ui/mc-card'
-import {
-  McSelect,
-  McSelectContent,
-  McSelectItem,
-  McSelectTrigger,
-  McSelectValue,
-} from '@/shared/components/ui/mc-select'
-import { McSkeleton } from '@/shared/components/ui/mc-skeleton'
 import { toast } from '@/shared/components/ui/mc-sonner'
 import { usePermissions } from '@/shared/hooks/use-can'
 import { sectionLabel } from '@/shared/lib/dashboard-nav'
 import { formatDateRange } from '@/shared/lib/date'
 import { formatDateTime } from '../lib/date'
 import { toEventError } from '../api/mappers'
-import { useArchiveEvent, useUpdateEvent } from '../api/mutations'
-import { useEvent, usePhases } from '../api/queries'
-import type { EventPhase, EventTab, EventTabPanels, HrEvent } from '../types'
+import { useArchiveEvent } from '../api/mutations'
+import { useEvent } from '../api/queries'
+import type { EventTab, EventTabPanels, HrEvent } from '../types'
 import { EventDetailSkeleton } from './EventDetailSkeleton'
 import { EventFormDialog } from './EventFormDialog'
 import { EventStatusBadge } from './EventStatusBadge'
@@ -57,9 +49,6 @@ const TABS: { id: EventTab; label: string; permissions?: EventPermission[] }[] =
     { id: 'discord', label: 'Discord' },
   ]
 
-// Select values are strings; this one stands for "no phase".
-const NO_PHASE = 'none'
-
 interface EventDetailPageProps {
   eventId: string
   tab: EventTab
@@ -69,6 +58,8 @@ interface EventDetailPageProps {
   panels?: EventTabPanels
   /** The headcount at the top of the overview, built by the route (the people feature). */
   summary?: (event: HrEvent) => ReactNode
+  /** A notice under the header, built by the route (the setup card right after creation). */
+  banner?: ReactNode
 }
 
 export function EventDetailPage({
@@ -77,9 +68,9 @@ export function EventDetailPage({
   onTabChange,
   panels = {},
   summary,
+  banner,
 }: EventDetailPageProps) {
   const event = useEvent(eventId)
-  const phases = usePhases()
   const permissions = usePermissions()
 
   if (event.data === undefined) {
@@ -117,100 +108,47 @@ export function EventDetailPage({
   return (
     <EventDetail
       event={event.data}
-      phases={phases.data}
-      phasesFailed={phases.isError}
-      phasesError={
-        phases.isError ? toEventError(phases.error).message : undefined
-      }
-      onRetryPhases={() => void phases.refetch()}
       canEdit={permissions.includes('events.create')}
       tabs={visibleTabs}
       activeTab={activeTab}
       onTabChange={onTabChange}
       panels={panels}
       summary={summary}
+      banner={banner}
     />
   )
 }
 
 interface EventDetailProps {
   event: HrEvent
-  /** Undefined while the phase list is loading or failed to load. */
-  phases: EventPhase[] | undefined
-  phasesFailed: boolean
-  phasesError: string | undefined
-  onRetryPhases: () => void
   canEdit: boolean
   tabs: typeof TABS
   activeTab: EventTab | undefined
   onTabChange: (tab: EventTab) => void
   panels: EventTabPanels
   summary?: (event: HrEvent) => ReactNode
+  banner?: ReactNode
 }
 
 function EventDetail({
   event,
-  phases,
-  phasesFailed,
-  phasesError,
-  onRetryPhases,
   canEdit,
   tabs,
   activeTab,
   onTabChange,
   panels,
   summary,
+  banner,
 }: EventDetailProps) {
-  const updateEvent = useUpdateEvent()
   const archiveEvent = useArchiveEvent()
   const [isEditing, setIsEditing] = useState(false)
   const [isArchiving, setIsArchiving] = useState(false)
-  const [phaseError, setPhaseError] = useState<string>()
-  const phaseLabelId = useId()
   // Archiving removes the button that opened the dialog, so focus goes to the page heading instead.
   const headingRef = useRef<HTMLHeadingElement>(null)
   const archived = useRef(false)
 
   // Cosmetic: the API refuses every change without events.create, and any change to an archived event (51002).
   const editable = canEdit && !event.archived
-  const phaseName = (id: string | null) => {
-    if (id === null) {
-      return 'No phase'
-    }
-    if (phases === undefined) {
-      return phasesFailed ? 'Not available' : 'Loading…'
-    }
-    return phases.find((phase) => phase.id === id)?.name ?? 'Unknown phase'
-  }
-
-  // An event's phase can be changed but not cleared, so "No phase" is listed only while the event has none.
-  const phaseItems = [
-    ...(event.phaseId ? [] : [{ value: NO_PHASE, label: 'No phase' }]),
-    ...(phases ?? []).map((phase) => ({ value: phase.id, label: phase.name })),
-  ]
-  // A phase deleted meanwhile still needs a label in the select.
-  if (
-    event.phaseId &&
-    !phaseItems.some(({ value }) => value === event.phaseId)
-  ) {
-    phaseItems.push({ value: event.phaseId, label: 'Unknown phase' })
-  }
-
-  function changePhase(phaseId: string | null) {
-    if (!phaseId || phaseId === NO_PHASE || phaseId === event.phaseId) {
-      return
-    }
-    setPhaseError(undefined)
-    updateEvent.mutate(
-      { id: event.id, changes: { phaseId } },
-      {
-        onSuccess: (saved) =>
-          toast.success(`The phase is now “${phaseName(saved.phaseId)}”.`),
-        onError: (error) => setPhaseError(toEventError(error).message),
-      },
-    )
-  }
-
   function archive() {
     archiveEvent.mutate(event.id, {
       onSuccess: () => {
@@ -239,8 +177,7 @@ function EventDetail({
         description={
           <>
             {activeTab !== 'overview' && `${event.name} · `}
-            {formatDateRange(event.startsAt, event.endsAt)} · {event.location} ·{' '}
-            {phaseName(event.phaseId)}
+            {formatDateRange(event.startsAt, event.endsAt)} · {event.location}
           </>
         }
         actions={
@@ -271,6 +208,8 @@ function EventDetail({
         }
       />
 
+      {activeTab === 'overview' && banner}
+
       {event.archived && (
         <McAlert
           variant="default"
@@ -281,78 +220,7 @@ function EventDetail({
 
       {/* The sidebar lists the sections; the page shows the open one. */}
       {activeTab === 'overview' && (
-        <EventOverview
-          event={event}
-          summary={summary?.(event)}
-          phaseControl={
-            <div className="flex flex-col gap-1.5">
-              <span
-                id={phaseLabelId}
-                className="paragraph-sm font-medium text-muted-foreground"
-              >
-                Phase
-              </span>
-              {phases === undefined && phasesFailed ? (
-                <div className="flex flex-col items-start gap-3">
-                  <McAlert
-                    variant="destructive"
-                    title="The phases could not be loaded"
-                    description={phasesError}
-                  />
-                  <McButton
-                    variant="secondary"
-                    onClick={onRetryPhases}
-                    className="min-h-11"
-                  >
-                    Retry
-                  </McButton>
-                </div>
-              ) : phases === undefined ? (
-                <>
-                  <output className="sr-only">Loading the phases</output>
-                  <McSkeleton
-                    rectangle
-                    height={44}
-                    className="w-full max-w-80"
-                    aria-hidden="true"
-                  />
-                </>
-              ) : editable ? (
-                <McSelect
-                  items={phaseItems}
-                  value={event.phaseId ?? NO_PHASE}
-                  onValueChange={changePhase}
-                  disabled={updateEvent.isPending}
-                >
-                  <McSelectTrigger
-                    aria-labelledby={phaseLabelId}
-                    className="min-h-11 w-full sm:w-80"
-                  >
-                    <McSelectValue />
-                  </McSelectTrigger>
-                  <McSelectContent>
-                    {phaseItems.map((item) => (
-                      <McSelectItem key={item.value} value={item.value}>
-                        {item.label}
-                      </McSelectItem>
-                    ))}
-                  </McSelectContent>
-                </McSelect>
-              ) : (
-                <p className="paragraph-md text-foreground">
-                  {phaseName(event.phaseId)}
-                </p>
-              )}
-              {phaseError && (
-                <McAlert
-                  variant="destructive"
-                  title="The phase was not changed"
-                  description={phaseError}
-                />
-              )}
-            </div>
-          }
-        >
+        <EventOverview event={event} summary={summary?.(event)}>
           {tabs.map(({ id }) => {
             const section = id === 'overview' ? undefined : panels[id]?.overview
             return section ? (
@@ -368,7 +236,6 @@ function EventDetail({
       <EventFormDialog
         open={isEditing}
         onOpenChange={setIsEditing}
-        phases={phases}
         event={event}
         onSaved={() => toast.success('The changes are saved.')}
       />
@@ -379,7 +246,7 @@ function EventDetail({
           archiveEvent.reset()
         }}
         title={`Archive “${event.name}”?`}
-        description="It leaves the active list and can no longer be edited, nor can its phase change. Archiving cannot be undone here."
+        description="It leaves the active list and can no longer be edited. Archiving cannot be undone here."
         confirmLabel="Archive"
         onConfirm={archive}
         // Once archived, the Archive button is gone: focus lands on the heading instead.
@@ -398,14 +265,11 @@ function EventDetail({
 function EventOverview({
   event,
   summary,
-  phaseControl,
   children,
 }: {
   event: HrEvent
   /** The headcount of the event's people, composed by the route (people feature). */
   summary?: ReactNode
-  /** The phase: a select for members who may change it, the name otherwise. */
-  phaseControl: ReactNode
   /** The other sections' overview cards (EventTabPanel.overview). */
   children?: ReactNode
 }) {
@@ -434,7 +298,6 @@ function EventOverview({
               </div>
             ))}
           </dl>
-          {phaseControl}
           <section className="flex flex-col gap-1">
             <h3 className="paragraph-xs font-medium text-muted-foreground">
               Description
