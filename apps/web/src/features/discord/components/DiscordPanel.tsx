@@ -46,7 +46,7 @@ export function DiscordPanel({ eventId }: DiscordPanelProps) {
         id={headingId}
         ref={headingRef}
         tabIndex={-1}
-        className="header-xs text-foreground outline-none"
+        className="sr-only outline-none"
       >
         Discord
       </h2>

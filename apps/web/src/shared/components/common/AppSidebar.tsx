@@ -1,26 +1,32 @@
+import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { Link, useLocation } from '@tanstack/react-router'
+import { Settings } from 'lucide-react'
+import { Link, useLocation, useSearch } from '@tanstack/react-router'
 import { usePermissions } from '@/shared/hooks/use-can'
 import { useOpenEvent } from '@/shared/hooks/use-open-event'
 import {
   DASHBOARD_NAV,
   EVENT_SECTIONS,
+  SETTINGS_SECTIONS,
   canSeeSection,
+  canSeeSetting,
+  CHECKIN_SCREENS_VISIBLE,
+  EVENT_SECTION_GROUPS,
 } from '@/shared/lib/dashboard-nav'
-import type { EventSection } from '@/shared/lib/dashboard-nav'
+import { useSidebarGroupsStore } from '@/shared/stores/sidebar-groups-store'
 import { canOpen } from '@/shared/lib/route-access'
 import { BrandMark } from './BrandMark'
 import {
   McSidebar,
+  McSidebarCollapsible,
   McSidebarContent,
   McSidebarFooter,
-  McSidebarGroup,
-  McSidebarGroupContent,
-  McSidebarGroupLabel,
   McSidebarHeader,
   McSidebarMenu,
   McSidebarMenuButton,
   McSidebarMenuItem,
+  McSidebarMenuSubButton,
+  McSidebarMenuSubItem,
   McSidebarRail,
 } from '@/shared/components/ui/mc-sidebar'
 
@@ -36,7 +42,26 @@ interface AppSidebarProps {
 export function AppSidebar({ eventSwitcher }: AppSidebarProps) {
   const { pathname } = useLocation()
   const permissions = usePermissions()
-  const { eventId, section } = useOpenEvent()
+  // A group is open until the member closes it, and keeps that choice across pages and across a rebuild of the
+  // sidebar. Settings alone starts closed, and opens when its own pages are on screen.
+  const openById = useSidebarGroupsStore((state) => state.openById)
+  const setGroupOpen = useSidebarGroupsStore((state) => state.setOpen)
+  const { eventId: openEventId, section } = useOpenEvent()
+  const settingsSearch = useSearch({ strict: false }) as { section?: string }
+  const onSettings = pathname.startsWith('/dashboard/settings')
+  // Settings is club-wide, so its URL names no event: keep showing the event the member came from, until they
+  // go to another page that has none (the events list, the dashboard).
+  const [lastEventId, setLastEventId] = useState<string>()
+  // Updated while rendering (React re-renders at once), so no frame shows the groups missing.
+  if (openEventId && openEventId !== lastEventId) {
+    setLastEventId(openEventId)
+  } else if (!openEventId && !onSettings && lastEventId !== undefined) {
+    setLastEventId(undefined)
+  }
+  const eventId = openEventId ?? (onSettings ? lastEventId : undefined)
+  const settingsPages = SETTINGS_SECTIONS.filter((item) =>
+    canSeeSetting(item, permissions),
+  )
   const canOpenEvents = canOpen('/dashboard/events', permissions)
 
   const sections = eventId
@@ -49,6 +74,8 @@ export function AppSidebar({ eventSwitcher }: AppSidebarProps) {
   const club = DASHBOARD_NAV.filter(
     (item) =>
       canOpen(item.to, permissions) &&
+      item.to !== '/dashboard/settings' &&
+      (CHECKIN_SCREENS_VISIBLE || item.to !== '/dashboard/check-in') &&
       // Inside an event, check-in is one of its sections.
       !(eventId && item.to === '/dashboard/check-in'),
   )
@@ -76,22 +103,91 @@ export function AppSidebar({ eventSwitcher }: AppSidebarProps) {
             {eventSwitcher}
           </div>
         )}
-        {eventId && (
-          <>
-            <SectionGroup
-              label="This event"
-              items={sections.filter((item) => item.group === 'event')}
-              eventId={eventId}
-              current={section}
-            />
-            <SectionGroup
-              label="Setup"
-              items={sections.filter((item) => item.group === 'setup')}
-              eventId={eventId}
-              current={section}
-            />
-          </>
-        )}
+        {/* The groups are drop-downs, stacked one under the other; each stays as the member left it.
+            The event's own group holds only Overview now, so that one link stands on its own, above the groups. */}
+        <McSidebarMenu>
+          {eventId &&
+            EVENT_SECTION_GROUPS.map((group) => {
+              const items = sections.filter((item) => item.group === group.id)
+              if (items.length === 0) {
+                return null
+              }
+              const link = (item: (typeof items)[number]) =>
+                item.tab === 'checkin' ? (
+                  <Link to="/dashboard/check-in" search={{ eventId }} />
+                ) : (
+                  <Link
+                    to="/dashboard/events/$eventId"
+                    params={{ eventId }}
+                    search={{ tab: item.tab }}
+                  />
+                )
+              if (group.id === 'event') {
+                return items.map((item) => (
+                  <McSidebarMenuItem key={item.tab}>
+                    <McSidebarMenuButton
+                      tooltip={item.label}
+                      isActive={section === item.tab}
+                      render={link(item)}
+                    >
+                      <item.icon aria-hidden="true" />
+                      <span>{item.label}</span>
+                    </McSidebarMenuButton>
+                  </McSidebarMenuItem>
+                ))
+              }
+              return (
+                <McSidebarCollapsible
+                  key={group.id}
+                  label={group.label}
+                  icon={group.icon}
+                  tooltip={group.label}
+                  open={openById[group.id] ?? true}
+                  onOpenChange={(open) => setGroupOpen(group.id, open)}
+                >
+                  {items.map((item) => (
+                    <McSidebarMenuSubItem key={item.tab}>
+                      <McSidebarMenuSubButton
+                        isActive={section === item.tab}
+                        render={link(item)}
+                      >
+                        <item.icon aria-hidden="true" />
+                        <span>{item.label}</span>
+                      </McSidebarMenuSubButton>
+                    </McSidebarMenuSubItem>
+                  ))}
+                </McSidebarCollapsible>
+              )
+            })}
+          {canOpen('/dashboard/settings', permissions) && (
+            <McSidebarCollapsible
+              label="Settings"
+              icon={Settings}
+              tooltip="Settings"
+              open={openById.settings ?? onSettings}
+              onOpenChange={(open) => setGroupOpen('settings', open)}
+            >
+              {settingsPages.map((page) => (
+                <McSidebarMenuSubItem key={page.id}>
+                  <McSidebarMenuSubButton
+                    isActive={
+                      onSettings &&
+                      (settingsSearch.section ?? 'workflows') === page.id
+                    }
+                    render={
+                      <Link
+                        to="/dashboard/settings"
+                        search={{ section: page.id }}
+                      />
+                    }
+                  >
+                    <span>{page.label}</span>
+                  </McSidebarMenuSubButton>
+                </McSidebarMenuSubItem>
+              ))}
+            </McSidebarCollapsible>
+          )}
+        </McSidebarMenu>
       </McSidebarContent>
 
       {club.length > 0 && (
@@ -119,52 +215,5 @@ export function AppSidebar({ eventSwitcher }: AppSidebarProps) {
       )}
       <McSidebarRail />
     </McSidebar>
-  )
-}
-
-function SectionGroup({
-  label,
-  items,
-  eventId,
-  current,
-}: {
-  label: string
-  items: EventSection[]
-  eventId: string
-  current: string | undefined
-}) {
-  if (items.length === 0) {
-    return null
-  }
-  return (
-    <McSidebarGroup className="p-0">
-      <McSidebarGroupLabel>{label}</McSidebarGroupLabel>
-      <McSidebarGroupContent>
-        <McSidebarMenu>
-          {items.map((item) => (
-            <McSidebarMenuItem key={item.tab}>
-              <McSidebarMenuButton
-                tooltip={item.label}
-                isActive={current === item.tab}
-                render={
-                  item.tab === 'checkin' ? (
-                    <Link to="/dashboard/check-in" search={{ eventId }} />
-                  ) : (
-                    <Link
-                      to="/dashboard/events/$eventId"
-                      params={{ eventId }}
-                      search={{ tab: item.tab }}
-                    />
-                  )
-                }
-              >
-                <item.icon aria-hidden="true" />
-                <span>{item.label}</span>
-              </McSidebarMenuButton>
-            </McSidebarMenuItem>
-          ))}
-        </McSidebarMenu>
-      </McSidebarGroupContent>
-    </McSidebarGroup>
   )
 }
