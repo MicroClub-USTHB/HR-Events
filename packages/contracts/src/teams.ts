@@ -7,10 +7,7 @@ export interface TeamDto {
   archivedAt: string | null
 }
 
-export type CreateTeamDto = Pick<
-  TeamDto,
-  'eventId' | 'name' | 'description'
->
+export type CreateTeamDto = Pick<TeamDto, 'eventId' | 'name' | 'description'>
 
 // Every field optional: an edit sends only what changed. A team never moves to another event.
 export type UpdateTeamDto = Partial<Pick<TeamDto, 'name' | 'description'>>
@@ -24,4 +21,20 @@ export enum EnumTeamStatusCodeError {
   notFound = 51100,
   nameTaken = 51101,
   archived = 51102,
+  commentNotFound = 51103,
+}
+
+// Wire shape of an internal comment HR leaves on a team: ISO-8601 strings.
+export interface TeamCommentDto {
+  id: string
+  teamId: string
+  authorDiscordId: string
+  /** The name the author had when writing. */
+  authorName: string
+  body: string
+  createdAt: string
+}
+
+export interface CreateTeamCommentDto {
+  body: string
 }

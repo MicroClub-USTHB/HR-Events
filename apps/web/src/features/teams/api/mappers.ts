@@ -3,11 +3,17 @@ import {
   EnumEventStatusCodeError,
   EnumTeamStatusCodeError,
 } from '@hr-event/contracts'
-import type { CreateTeamDto, TeamDto, UpdateTeamDto } from '@hr-event/contracts'
+import type {
+  CreateTeamDto,
+  TeamCommentDto,
+  TeamDto,
+  UpdateTeamDto,
+} from '@hr-event/contracts'
 import { ApiError } from '@/shared/types'
 import type {
   CreateTeamInput,
   Team,
+  TeamComment,
   TeamError,
   UpdateTeamInput,
 } from '../types'
@@ -20,6 +26,17 @@ export function toTeam(dto: TeamDto): Team {
     name: dto.name,
     description: dto.description,
     archived: dto.archivedAt !== null,
+  }
+}
+
+export function toTeamComment(dto: TeamCommentDto): TeamComment {
+  return {
+    id: dto.id,
+    teamId: dto.teamId,
+    authorName: dto.authorName,
+    authorDiscordId: dto.authorDiscordId,
+    body: dto.body,
+    createdAt: new Date(dto.createdAt),
   }
 }
 
@@ -59,6 +76,9 @@ const TEAM_ERRORS: Partial<Record<number, TeamErrorText>> = {
   },
   [EnumTeamStatusCodeError.archived]: {
     message: 'An archived team cannot be changed.',
+  },
+  [EnumTeamStatusCodeError.commentNotFound]: {
+    message: 'This comment no longer exists.',
   },
   [EnumEventStatusCodeError.notFound]: {
     message: 'This event no longer exists.',

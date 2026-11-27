@@ -8,6 +8,7 @@ export type {
   PublicForm,
   PublicFormAnswer,
   PublicFormAnswers,
+  PublicFormSubmitAnswers,
   PublicFormFailure,
   PublicFormFailureKind,
   PublicFormField,

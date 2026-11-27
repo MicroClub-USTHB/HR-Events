@@ -31,14 +31,14 @@ pnpm --filter @hr-event/api db:studio       # inspect (local only)
 
 ## Cross-file foreign keys
 
-A column that references another table file of the same module (e.g. `events.phase_id -> event_phases.id`,
-both in `event`) is **not** declared with `.references()`: drizzle-kit loads each table file alone, a
-hand-written migration is the way the FK reaches the database, as in `drizzle/0003_events-phase-fk.sql`.
+A column that references another table file of the same module (e.g. `workflow_stages.workflow_id -> workflows.id`,
+both in `workflow`) is **not** declared with `.references()`: drizzle-kit loads each table file alone, a
+hand-written migration is the way the FK reaches the database, as in `drizzle/0016_workflow-stages-fk.sql`.
 References to another **module** stay plain `uuid` columns with no database FK (data-model.md). The FK
 never appears in the schema or in a snapshot, so:
 
 1. Write it with `drizzle-kit generate --custom` and keep deletions safe: `ON DELETE RESTRICT`,
-   `ON UPDATE NO ACTION` (`events.phase_id -> event_phases.id`); the owning domain maps the resulting
+   `ON UPDATE NO ACTION` (`workflow_stages.workflow_id -> workflows.id`); the owning domain maps the resulting
    `23503` to its 409 exception.
 2. The custom migration's snapshot equals the previous one; keep it that way.
 3. Never run `db:push` against a migrated database: push derives its diff from the files, so it would

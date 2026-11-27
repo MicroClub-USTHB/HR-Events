@@ -121,4 +121,62 @@ describe('teamsService', () => {
     expect(error).toBeInstanceOf(ApiError)
     expect(error).toMatchObject({ status: 409, body: { statusCode: 51101 } })
   })
+
+  describe('comments', () => {
+    const comment = {
+      id: 'c1',
+      teamId: teamDto.id,
+      authorDiscordId: '123456789012345678',
+      authorName: 'Sara B.',
+      body: 'Two are first-years.',
+      createdAt: '2026-11-27T10:00:00.000Z',
+    }
+
+    it('lists the comments of a team without the envelope', async () => {
+      server.use(
+        http.get(`${apiUrl}/v1/staff/team/comment/list/${teamDto.id}`, () =>
+          HttpResponse.json({ data: [comment] }),
+        ),
+      )
+
+      await expect(teamsService.listComments(teamDto.id)).resolves.toEqual([
+        comment,
+      ])
+    })
+
+    it('adds a comment with a POST of its body', async () => {
+      let body: unknown
+      server.use(
+        http.post(
+          `${apiUrl}/v1/staff/team/comment/create/${teamDto.id}`,
+          async ({ request }) => {
+            body = await request.json()
+            return HttpResponse.json({ data: comment }, { status: 201 })
+          },
+        ),
+      )
+
+      await expect(
+        teamsService.createComment(teamDto.id, 'Two are first-years.'),
+      ).resolves.toEqual(comment)
+      expect(body).toEqual({ body: 'Two are first-years.' })
+    })
+
+    it('deletes a comment with a DELETE to its id', async () => {
+      let method: string | undefined
+      server.use(
+        http.delete(
+          `${apiUrl}/v1/staff/team/comment/delete/c1`,
+          ({ request }) => {
+            method = request.method
+            return HttpResponse.json({ data: comment })
+          },
+        ),
+      )
+
+      await teamsService.deleteComment('c1')
+
+      expect(method).toBe('DELETE')
+    })
+  })
 })

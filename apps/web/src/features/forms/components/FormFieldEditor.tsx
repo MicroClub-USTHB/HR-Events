@@ -31,6 +31,13 @@ import {
   FIELD_TYPE_LABELS,
   FIELD_TYPES,
 } from '../lib/labels'
+import {
+  limitIssues,
+  limitKind,
+  limitsFromSettings,
+  settingsFromLimits,
+} from '../lib/limits'
+import type { Limits } from '../lib/limits'
 import type { EventFormDetail, FormField, FormFieldType } from '../types'
 
 // Same limits as the API (apps/api form.constant.ts), so most mistakes are caught before a request.
@@ -51,6 +58,7 @@ interface FieldValues {
   helpText: string
   required: boolean
   options: string[]
+  limits: Limits
 }
 
 function fieldSchema(takenKeys: string[], isNew: boolean) {
@@ -87,8 +95,20 @@ function fieldSchema(takenKeys: string[], isNew: boolean) {
         .max(HELP_MAX, `Keep the help text under ${HELP_MAX} characters.`),
       required: z.boolean(),
       options: z.array(z.string()),
+      limits: z.object({
+        min: z.string(),
+        max: z.string(),
+        minLength: z.string(),
+        maxLength: z.string(),
+        integer: z.boolean(),
+      }),
     })
     .superRefine((values, ctx) => {
+      for (const [name, message] of Object.entries(
+        limitIssues(values.type as FormFieldType, values.limits),
+      )) {
+        ctx.addIssue({ code: 'custom', path: ['limits', name], message })
+      }
       if (!isChoiceType(values.type as FormFieldType)) {
         return
       }
@@ -141,6 +161,7 @@ export function FormFieldEditor({
     helpText: field?.helpText ?? '',
     required: field?.required ?? false,
     options: field ? [...field.options] : ['', ''],
+    limits: limitsFromSettings(field?.settings ?? null),
   }))
   // Options have no id of their own: each input gets a stable React key that follows it when another is removed.
   const [optionKeys, setOptionKeys] = useState(() =>
@@ -188,6 +209,16 @@ export function FormFieldEditor({
     })
   }
 
+  function changeLimit(
+    name: 'min' | 'max' | 'minLength' | 'maxLength',
+    value: string,
+  ) {
+    setValues((current) => ({
+      ...current,
+      limits: { ...current.limits, [name]: value },
+    }))
+  }
+
   function changeOption(index: number, value: string) {
     change(
       'options',
@@ -203,25 +234,33 @@ export function FormFieldEditor({
     const result = fieldSchema(takenKeys, isNew).safeParse(values)
     if (!result.success) {
       const { fieldErrors } = z.flattenError(result.error)
-      setErrors(
-        Object.fromEntries(
-          Object.entries(fieldErrors).map(([name, messages]) => [
-            name,
-            messages?.[0],
-          ]),
-        ),
+      const found: FieldErrors = Object.fromEntries(
+        Object.entries(fieldErrors).map(([name, messages]) => [
+          name,
+          messages?.[0],
+        ]),
       )
+      // A limit's message goes under its own input: `limits.min`, `limits.maxLength`...
+      for (const issue of result.error.issues) {
+        if (issue.path[0] === 'limits' && typeof issue.path[1] === 'string') {
+          found[`limits.${issue.path[1]}`] ??= issue.message
+        }
+      }
+      setErrors(found)
       return
     }
     setErrors({})
 
+    const { limits, ...rest } = values
+    const input = { ...rest, settings: settingsFromLimits(values.type, limits) }
+
     try {
       if (field) {
-        const saved = await updateField.mutateAsync({ field, input: values })
+        const saved = await updateField.mutateAsync({ field, input })
         toast.success(`“${saved.label}” is saved.`)
         onDone(saved)
       } else {
-        const saved = await createField.mutateAsync(values)
+        const saved = await createField.mutateAsync(input)
         toast.success(`“${saved.label}” is added.`)
         onDone(saved)
       }
@@ -233,11 +272,9 @@ export function FormFieldEditor({
   }
 
   return (
-    <section
-      aria-labelledby={headingId}
-      className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4"
-    >
-      <h2 id={headingId} className="header-xs text-foreground">
+    // The properties panel, beside the field list.
+    <section aria-labelledby={headingId} className="flex flex-col gap-4 p-4">
+      <h2 id={headingId} className="paragraph-sm font-semibold text-foreground">
         {isNew ? 'New field' : `Field: ${field.label}`}
       </h2>
 
@@ -354,6 +391,113 @@ export function FormFieldEditor({
           onChange={(e) => change('helpText', e.target.value)}
           error={errors.helpText}
         />
+
+        {limitKind(values.type) && (
+          <fieldset className="flex flex-col gap-3">
+            <legend className="paragraph-sm mb-1.5 font-medium text-muted-foreground">
+              Limits
+            </legend>
+            {limitKind(values.type) === 'text' && (
+              <div className="grid grid-cols-2 gap-3">
+                <McInput
+                  name="minLength"
+                  label="Fewest characters"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  disabled={readOnly || locked}
+                  value={values.limits.minLength}
+                  onChange={(e) => changeLimit('minLength', e.target.value)}
+                  error={errors['limits.minLength']}
+                />
+                <McInput
+                  name="maxLength"
+                  label="Most characters"
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  disabled={readOnly || locked}
+                  value={values.limits.maxLength}
+                  onChange={(e) => changeLimit('maxLength', e.target.value)}
+                  error={errors['limits.maxLength']}
+                />
+              </div>
+            )}
+            {limitKind(values.type) === 'number' && (
+              <>
+                <div className="grid grid-cols-2 gap-3">
+                  <McInput
+                    name="min"
+                    label="Smallest"
+                    type="number"
+                    inputMode="decimal"
+                    step="any"
+                    disabled={readOnly || locked}
+                    value={values.limits.min}
+                    onChange={(e) => changeLimit('min', e.target.value)}
+                    error={errors['limits.min']}
+                  />
+                  <McInput
+                    name="max"
+                    label="Largest"
+                    type="number"
+                    inputMode="decimal"
+                    step="any"
+                    disabled={readOnly || locked}
+                    value={values.limits.max}
+                    onChange={(e) => changeLimit('max', e.target.value)}
+                    error={errors['limits.max']}
+                  />
+                </div>
+                <label className="paragraph-sm flex min-h-11 items-center gap-3 text-foreground">
+                  <input
+                    type="checkbox"
+                    checked={values.limits.integer}
+                    disabled={readOnly || locked}
+                    onChange={(e) =>
+                      setValues((current) => ({
+                        ...current,
+                        limits: {
+                          ...current.limits,
+                          integer: e.target.checked,
+                        },
+                      }))
+                    }
+                    className="size-4 shrink-0 accent-primary"
+                  />
+                  Whole numbers only
+                </label>
+              </>
+            )}
+            {limitKind(values.type) === 'date' && (
+              <div className="grid grid-cols-2 gap-3">
+                <McInput
+                  name="min"
+                  label="Earliest day"
+                  type="date"
+                  disabled={readOnly || locked}
+                  value={values.limits.min}
+                  onChange={(e) => changeLimit('min', e.target.value)}
+                  error={errors['limits.min']}
+                />
+                <McInput
+                  name="max"
+                  label="Latest day"
+                  type="date"
+                  disabled={readOnly || locked}
+                  value={values.limits.max}
+                  onChange={(e) => changeLimit('max', e.target.value)}
+                  error={errors['limits.max']}
+                />
+              </div>
+            )}
+            {locked && (
+              <p className="paragraph-sm text-muted-foreground">
+                Fixed: the limits are registered on the MCID webhook.
+              </p>
+            )}
+          </fieldset>
+        )}
 
         <div className="flex flex-col gap-1.5">
           <span

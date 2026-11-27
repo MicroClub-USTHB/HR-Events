@@ -125,3 +125,11 @@ export enum EnumWorkflowStatusCodeError {
   invalidTransition = 51313,
   sourceInvalid = 51314,
 }
+
+/**
+ * Request body for copying the club default workflows into an event.
+ * @public
+ */
+export interface SeedWorkflowDefaultsDto {
+  eventId: string;
+}

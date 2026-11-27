@@ -1,11 +1,9 @@
 import {
-  Link,
   createFileRoute,
   notFound,
   stripSearchParams,
   useRouter,
 } from '@tanstack/react-router'
-import { ArrowLeft } from 'lucide-react'
 import { z } from 'zod'
 import { meOptions } from '@/features/auth'
 import {
@@ -38,7 +36,7 @@ import {
 import { useCan } from '@/shared/hooks/use-can'
 import { ApiError } from '@/shared/types'
 
-const FORM_TABS = ['builder', 'responses'] as const
+const FORM_TABS = ['builder', 'preview', 'settings', 'responses'] as const
 type FormTab = (typeof FORM_TABS)[number]
 
 const defaultSearch = {
@@ -185,19 +183,17 @@ function FormRoute() {
       }
       className="flex flex-col gap-4"
     >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <Link
-          to="/dashboard/events/$eventId"
-          params={{ eventId }}
-          search={{ tab: 'forms' }}
-          className="paragraph-sm inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-sm font-medium whitespace-nowrap text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
-        >
-          <ArrowLeft aria-hidden="true" className="size-4" />
-          Back to the forms
-        </Link>
+      {/* The breadcrumb leads back to the forms; the tabs switch between building, previewing, the settings and the answers. */}
+      <div>
         <McTabsList variant="line">
           <McTabsTrigger value="builder" className="min-h-11">
-            Builder
+            Build
+          </McTabsTrigger>
+          <McTabsTrigger value="preview" className="min-h-11">
+            Preview
+          </McTabsTrigger>
+          <McTabsTrigger value="settings" className="min-h-11">
+            Settings
           </McTabsTrigger>
           {canReadResponses && (
             <McTabsTrigger value="responses" className="min-h-11">
@@ -207,22 +203,26 @@ function FormRoute() {
         </McTabsList>
       </div>
 
-      <McTabsPanel value="builder">
-        <FormBuilderPage
-          eventId={eventId}
-          formId={formId}
-          eventArchived={event.data?.archived === true}
-          // The builder offers a team field only on participant workflows: the route joins both features.
-          workflows={workflows.data?.map(({ id, name, personTypeId }) => ({
-            id,
-            name,
-            forParticipants:
-              personTypes.data?.find((type) => type.id === personTypeId)
-                ?.name === 'participant',
-          }))}
-          queue={<SubmissionStatusCard formId={formId} />}
-        />
-      </McTabsPanel>
+      {/* Build, Preview and Settings are three screens of the same builder. */}
+      {(['builder', 'preview', 'settings'] as const).map((view) => (
+        <McTabsPanel key={view} value={view}>
+          <FormBuilderPage
+            eventId={eventId}
+            formId={formId}
+            view={view}
+            eventArchived={event.data?.archived === true}
+            // The builder offers a team field only on participant workflows: the route joins both features.
+            workflows={workflows.data?.map(({ id, name, personTypeId }) => ({
+              id,
+              name,
+              forParticipants:
+                personTypes.data?.find((type) => type.id === personTypeId)
+                  ?.name === 'participant',
+            }))}
+            queue={<SubmissionStatusCard formId={formId} />}
+          />
+        </McTabsPanel>
+      ))}
       <McTabsPanel value="responses">
         {canReadResponses ? (
           form.data === undefined ? (

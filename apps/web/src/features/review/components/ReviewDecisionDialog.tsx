@@ -3,7 +3,6 @@ import type { FormEvent } from 'react'
 import { ChevronDown } from 'lucide-react'
 import type { DecisionOutcome } from '@hr-event/contracts'
 import { McAlert } from '@/shared/components/ui/mc-alert'
-import { McBadge } from '@/shared/components/ui/mc-badge'
 import { McButton } from '@/shared/components/ui/mc-button'
 import {
   McDialog,
@@ -27,6 +26,7 @@ import type { ReviewQueueItem, ReviewWorkflowOption } from '../types'
 import { DecisionFields, validateDecision } from './DecisionFields'
 import type { DecisionErrors } from './DecisionFields'
 import { SubmissionAnswersView } from './SubmissionAnswersView'
+import { StatePill } from '@/shared/components/common/StatePill'
 
 interface ReviewDecisionDialogProps {
   open: boolean
@@ -145,7 +145,7 @@ function DecisionForm({ person, workflow, onDone }: DecisionFormProps) {
         <div className="flex items-center justify-between gap-2">
           <p className="header-xs text-foreground">{person.name}</p>
           {person.hasUnresolvedMismatch && (
-            <McBadge variant="destructive">Identity mismatch</McBadge>
+            <StatePill tone="destructive">Identity mismatch</StatePill>
           )}
         </div>
         <p className="paragraph-sm text-muted-foreground">{person.email}</p>

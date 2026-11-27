@@ -9,6 +9,10 @@ export interface EventPerson {
   workflowId: string
   stageId: string
   teamId: string | null
+  /** What the person typed when they were matched to their team by similarity; null otherwise. */
+  teamTypedName: string | null
+  /** The form answer this person came from; null for someone HR added by hand. */
+  sourceSubmissionId: string | null
   name: string
   email: string
   discordId: string | null
@@ -68,4 +72,12 @@ export interface PeopleOption {
 export interface PersonError {
   message: string
   fields: Partial<Record<string, string>>
+}
+
+// A workflow and its stages in order, as the overview's headcount needs them (the route reads them from the
+// workflows feature).
+export interface SummaryWorkflow {
+  id: string
+  name: string
+  stages: PeopleOption[]
 }

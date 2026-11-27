@@ -227,6 +227,70 @@ describe('EventPersonRepository', () => {
         });
     });
 
+    it('summarises the people of one event by type and by stage', async () => {
+        await withIsolatedDatabase(async database => {
+            const repository = buildRepository(database);
+            const participantTypeId = await insertPersonType(
+                database,
+                'participant',
+            );
+            const staffTypeId = await insertPersonType(database, 'staff');
+            const add = async (
+                email: string,
+                typeId: string,
+                stage: string,
+                event = eventId,
+            ) => {
+                const person = await insertPerson(database, { email });
+                await repository.create({
+                    ...defaultInsert,
+                    eventId: event,
+                    personId: person.id,
+                    typeId,
+                    stageId: stage,
+                });
+            };
+            await add('one@club.dz', participantTypeId, stageId);
+            await add('two@club.dz', participantTypeId, stageId);
+            await add('three@club.dz', staffTypeId, otherStageId);
+            // Someone on another event is not counted.
+            const other = await insertEvent(database);
+            await add('four@club.dz', participantTypeId, stageId, other.id);
+
+            const summary = await repository.summarizeByEventId(eventId);
+
+            expect(summary.total).toBe(3);
+            expect(summary.byType).toEqual(
+                expect.arrayContaining([
+                    { typeId: participantTypeId, count: 2 },
+                    { typeId: staffTypeId, count: 1 },
+                ]),
+            );
+            expect(summary.byType).toHaveLength(2);
+            expect(summary.byStage).toEqual(
+                expect.arrayContaining([
+                    { workflowId, stageId, count: 2 },
+                    { workflowId, stageId: otherStageId, count: 1 },
+                ]),
+            );
+            expect(summary.unresolvedMismatches).toBe(0);
+        });
+    });
+
+    it('summarises an event without people as zeros', async () => {
+        await withIsolatedDatabase(async database => {
+            const summary =
+                await buildRepository(database).summarizeByEventId(eventId);
+
+            expect(summary).toEqual({
+                total: 0,
+                byType: [],
+                byStage: [],
+                unresolvedMismatches: 0,
+            });
+        });
+    });
+
     it('lists only the event persons of the asked event', async () => {
         await withIsolatedDatabase(async database => {
             const repository = buildRepository(database);

@@ -6,7 +6,6 @@ import { CheckinDomain } from '@modules/checkin/domains/checkin.domain';
 import { CheckinRepository } from '@modules/checkin/repositories/checkin.repository';
 import { CheckinUtil } from '@modules/checkin/utils/checkin.util';
 import { EventDomain } from '@modules/event/domains/event.domain';
-import { EventPhaseRepository } from '@modules/event/repositories/event.phase.repository';
 import { EventRepository } from '@modules/event/repositories/event.repository';
 import { EventSearchUtil } from '@modules/event/utils/event.search.util';
 import { eventTable } from '@modules/event/tables/event.table';
@@ -72,8 +71,6 @@ function buildDomains(database: ITestDatabaseService): {
             paginationService,
             new EventSearchUtil(),
         ),
-        new EventPhaseRepository(database as DatabaseService),
-        databaseUtil,
     );
     const teamDomain = new TeamDomain(
         new TeamRepository(database as DatabaseService, paginationService),

@@ -62,7 +62,7 @@ export function DeliveriesSection({
 
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id={headingId} className="header-xs text-foreground">
           Deliveries
         </h2>
@@ -79,7 +79,7 @@ export function DeliveriesSection({
         </McButton>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:w-2/3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:max-w-xl">
         <LabelledSelect
           label="Email kind"
           items={kindItems}

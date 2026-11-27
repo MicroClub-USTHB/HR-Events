@@ -3,7 +3,6 @@ import { useId, useRef, useState } from 'react'
 import { ConfirmDialog } from '@/shared/components/common/ConfirmDialog'
 import { EmptyState } from '@/shared/components/common/EmptyState'
 import { McAlert } from '@/shared/components/ui/mc-alert'
-import { McBadge, McBadgeDot } from '@/shared/components/ui/mc-badge'
 import { McButton } from '@/shared/components/ui/mc-button'
 import { McCard } from '@/shared/components/ui/mc-card'
 import { McSkeleton } from '@/shared/components/ui/mc-skeleton'
@@ -20,9 +19,9 @@ import type { DiscordStatus, EventDiscord } from '../types'
 import { DiscordLinkDialog } from './DiscordLinkDialog'
 import { DiscordProvisionSection } from './DiscordProvisionSection'
 import { DiscordResources } from './DiscordResources'
+import { StatePill } from '@/shared/components/common/StatePill'
 
-const FACT_LABEL =
-  'paragraph-xs font-semibold tracking-wider text-muted-foreground uppercase'
+const FACT_LABEL = 'paragraph-xs font-medium text-muted-foreground'
 
 interface DiscordPanelProps {
   eventId: string
@@ -47,7 +46,7 @@ export function DiscordPanel({ eventId }: DiscordPanelProps) {
         id={headingId}
         ref={headingRef}
         tabIndex={-1}
-        className="header-xs text-foreground outline-none"
+        className="sr-only outline-none"
       >
         Discord
       </h2>
@@ -151,16 +150,17 @@ const STATUS_LABEL: Record<DiscordStatus, string> = {
 
 function DiscordStatusBadge({ status }: { status: DiscordStatus }) {
   return (
-    <McBadge
-      variant={status === 'partial' ? 'destructive' : 'outline'}
-      icon={
-        status === 'provisioned' ? (
-          <McBadgeDot className="text-primary" />
-        ) : undefined
+    <StatePill
+      tone={
+        status === 'partial'
+          ? 'destructive'
+          : status === 'provisioned'
+            ? 'success'
+            : 'neutral'
       }
     >
       {STATUS_LABEL[status]}
-    </McBadge>
+    </StatePill>
   )
 }
 

@@ -10,10 +10,13 @@ import type {
     ReviewBulkResultDto,
     ReviewDecideResponseDto,
     ReviewDto,
+    ReviewReopenItemResultDto,
+    ReviewReopenResultDto,
 } from '@modules/review/dtos/review.dto';
 import type { ReviewAddDirectlyRequestDto } from '@modules/review/dtos/request/review.add-directly.request.dto';
 import type { ReviewDecideBulkRequestDto } from '@modules/review/dtos/request/review.decide-bulk.request.dto';
 import type { ReviewDecideRequestDto } from '@modules/review/dtos/request/review.decide.request.dto';
+import type { ReviewReopenRequestDto } from '@modules/review/dtos/request/review.reopen.request.dto';
 import type { ReviewStaffListRequestDto } from '@modules/review/dtos/request/review.staff-list.request.dto';
 import { ReviewUtil } from '@modules/review/utils/review.util';
 
@@ -59,6 +62,24 @@ export class ReviewHttpService {
                 ? {
                       ok: true,
                       decision: this.reviewUtil.mapDecideDto(outcome.decision),
+                  }
+                : { ok: false, error: this.reviewUtil.mapError(outcome.error) },
+        );
+
+        return { data: { results } };
+    }
+
+    async reopen(
+        dto: ReviewReopenRequestDto,
+        actor: string,
+    ): Promise<IResponseReturn<ReviewReopenResultDto>> {
+        const outcomes = await this.reviewDomain.reopenBulk(dto, actor);
+        const results: ReviewReopenItemResultDto[] = outcomes.map(outcome =>
+            outcome.ok
+                ? {
+                      ok: true,
+                      eventPersonId: outcome.eventPersonId,
+                      stageId: outcome.stageId,
                   }
                 : { ok: false, error: this.reviewUtil.mapError(outcome.error) },
         );

@@ -13,6 +13,7 @@ export {
   useAddDirectlyMutation,
   useDecideBulkMutation,
   useDecideMutation,
+  useReopenMutation,
 } from './api/mutations'
 export type {
   AddPersonDirectlyInput,

@@ -20,24 +20,25 @@ The platform's own PostgreSQL database, defined with Drizzle in each module's `t
 
 ### `event`
 
-| Table          | Column                      | Type        | Notes                                                                |
-| -------------- | --------------------------- | ----------- | -------------------------------------------------------------------- |
-| `events`       | name, description, location | text        |                                                                      |
-|                | starts_at, ends_at          | timestamptz | `ends_at >= starts_at` (domain-enforced; no SQL check)               |
-|                | phase_id                    | uuid fk     | current phase, from `event_phases`; nullable                         |
-|                | archived_at                 | timestamptz | nullable                                                             |
-|                | created_by                  | text        | Discord ID of the creator; nullable, written by the auth module (S1) |
-| `event_phases` | name                        | text        | unique; club-wide list edited by HR and executives                   |
-|                | position                    | int         | display order                                                        |
+| Table    | Column                      | Type        | Notes                                                                |
+| -------- | --------------------------- | ----------- | -------------------------------------------------------------------- |
+| `events` | name, description, location | text        |                                                                      |
+|          | starts_at, ends_at          | timestamptz | `ends_at >= starts_at` (domain-enforced; no SQL check)               |
+|          | archived_at                 | timestamptz | nullable                                                             |
+|          | created_by                  | text        | Discord ID of the creator; nullable, written by the auth module (S1) |
 
 ### `team`
 
-| Table   | Column      | Type        | Notes                  |
-| ------- | ----------- | ----------- | ---------------------- |
-| `teams` | event_id    | uuid ref    | `events.id`            |
-|         | name        | text        | unique per event       |
-|         | description | text        | what the team is about |
-|         | archived_at | timestamptz | nullable               |
+| Table           | Column                         | Type        | Notes                                        |
+| --------------- | ------------------------------ | ----------- | -------------------------------------------- |
+| `teams`         | event_id                       | uuid ref    | `events.id`                                  |
+|                 | name                           | text        | unique per event                             |
+|                 | description                    | text        | what the team is about                       |
+|                 | archived_at                    | timestamptz | nullable                                     |
+| `team_comments` | team_id                        | uuid ref    | `teams.id` (validated by the domain)         |
+|                 | author_discord_id, author_name | text        | who wrote it, and the name they went by then |
+|                 | body                           | text        | at most 1000 characters                      |
+|                 | created_at                     | timestamptz |                                              |
 
 ### `staff`
 
@@ -68,6 +69,7 @@ The platform's own PostgreSQL database, defined with Drizzle in each module's `t
 |                              | workflow_id                 | uuid ref          | `workflows.id`; its person type must equal `type_id`                                                                           |
 |                              | stage_id                    | uuid ref          | current `workflow_stages.id`                                                                                                   |
 |                              | team_id                     | uuid ref          | nullable; `teams.id` (at most one team per event; participants only)                                                           |
+|                              | team_typed_name             | text              | what the person typed when they were matched to their team by similarity; null otherwise; cleared when HR moves them           |
 |                              | source_submission_id        | uuid ref          | nullable; `submissions.id`                                                                                                     |
 |                              | added_by                    | text              | nullable; Discord ID when HR added the person directly                                                                         |
 |                              |                             |                   | unique (`event_id`, `person_id`)                                                                                               |
@@ -99,25 +101,26 @@ The platform's own PostgreSQL database, defined with Drizzle in each module's `t
 
 ### `form`
 
-| Table         | Column             | Type        | Notes                                                                                                           |
-| ------------- | ------------------ | ----------- | --------------------------------------------------------------------------------------------------------------- |
-| `forms`       | event_id           | uuid ref    | `events.id`                                                                                                     |
-|               | workflow_id        | uuid ref    | required for `registration`, optional otherwise                                                                 |
-|               | purpose            | text        | `registration` or `other` (feedback, survey ...)                                                                |
-|               | name, description  | text        |                                                                                                                 |
-|               | slug               | text        | unique; the public URL segment                                                                                  |
-|               | status             | text        | `draft`, `open`, `closed`                                                                                       |
-|               | webhook_id         | text        | nullable; MCID inbound webhook id                                                                               |
-|               | webhook_secret_enc | text        | nullable; AES-256-GCM ciphertext, never logged or returned                                                      |
-|               | webhook_gone_at    | timestamptz | nullable; first MCID 410 Gone (kept on later 410s), cleared on relink/sync; the outbox holds the form's rows meanwhile|
-|               | archived_at        | timestamptz | nullable                                                                                                        |
-| `form_fields` | form_id            | uuid fk     | `forms.id`                                                                                                      |
-|               | key                | text        | unique per form; the Discord ID field has the reserved key `discord_id`                                         |
-|               | type               | text        | `short_text`, `long_text`, `single_choice`, `multiple_choice`, `dropdown`, `email`, `phone`, `team`; `file` is disabled |
-|               | label, help_text   | text        |                                                                                                                 |
-|               | required           | boolean     |                                                                                                                 |
-|               | options            | jsonb       | choices for the choice types                                                                                    |
-|               | position           | int         |                                                                                                                 |
+| Table         | Column             | Type        | Notes                                                                                                                                                                     |
+| ------------- | ------------------ | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `forms`       | event_id           | uuid ref    | `events.id`                                                                                                                                                               |
+|               | workflow_id        | uuid ref    | required for `registration`, optional otherwise                                                                                                                           |
+|               | purpose            | text        | `registration` or `other` (feedback, survey ...)                                                                                                                          |
+|               | name, description  | text        |                                                                                                                                                                           |
+|               | slug               | text        | unique; the public URL segment                                                                                                                                            |
+|               | status             | text        | `draft`, `open`, `closed`                                                                                                                                                 |
+|               | webhook_id         | text        | nullable; MCID inbound webhook id                                                                                                                                         |
+|               | webhook_secret_enc | text        | nullable; AES-256-GCM ciphertext, never logged or returned                                                                                                                |
+|               | webhook_gone_at    | timestamptz | nullable; first MCID 410 Gone (kept on later 410s), cleared on relink/sync; the outbox holds the form's rows meanwhile                                                    |
+|               | archived_at        | timestamptz | nullable                                                                                                                                                                  |
+| `form_fields` | form_id            | uuid fk     | `forms.id`                                                                                                                                                                |
+|               | key                | text        | unique per form; the Discord ID field has the reserved key `discord_id`                                                                                                   |
+|               | type               | text        | `short_text`, `long_text`, `single_choice`, `multiple_choice`, `dropdown`, `email`, `phone`, `url`, `number`, `date`, `yes_no`, `team`; `file` is disabled                |
+|               | label, help_text   | text        |                                                                                                                                                                           |
+|               | required           | boolean     |                                                                                                                                                                           |
+|               | options            | jsonb       | choices for the choice types                                                                                                                                              |
+|               | settings           | jsonb       | constraints, by type: `minLength`/`maxLength` (texts), `min`/`max`/`integer` (number), `min`/`max` as `YYYY-MM-DD` (date); null when none; locked once the form is opened |
+|               | position           | int         |                                                                                                                                                                           |
 
 ### `submission`
 
@@ -169,21 +172,23 @@ The platform's own PostgreSQL database, defined with Drizzle in each module's `t
 
 ### `email`
 
-| Table             | Column                                                                       | Type        | Notes                                                                                                     |
-| ----------------- | ---------------------------------------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------- |
-| `email_templates` | event_id                                                                     | uuid ref    | nullable; null is the shared default                                                                      |
-|                   | person_type_id                                                               | uuid ref    | nullable; null applies to every type                                                                      |
-|                   | kind                                                                         | text        | `accepted`, `waitlisted`, `rejected`                                                                      |
-|                   | subject, body                                                                | text        | fixed `{{variables}}` only, no scripting                                                                  |
-|                   | updated_by                                                                   | text        | Discord ID                                                                                                |
-|                   |                                                                              |             | unique (`event_id`, `person_type_id`, `kind`); lookup order: event + type, event, default + type, default |
-| `email_sends`     | event_id, event_person_id                                                    | uuid ref    |                                                                                                           |
-|                   | kind                                                                         | text        |                                                                                                           |
-|                   | template_id                                                                  | uuid        | the template version used                                                                                 |
-|                   | recipient_email                                                              | text        | snapshot at queue time                                                                                    |
-|                   | idempotency_key, status, attempts, next_attempt_at, locked_until, last_error |             | queue shape; the key is event person + kind                                                               |
-|                   | sent_at                                                                      | timestamptz | nullable                                                                                                  |
-|                   | created_by                                                                   | text        | Discord ID of the HR member who confirmed the send                                                        |
+| Table                     | Column                                                                       | Type        | Notes                                                                                                     |
+| ------------------------- | ---------------------------------------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------- |
+| `email_templates`         | event_id                                                                     | uuid ref    | nullable; null is the shared default                                                                      |
+|                           | person_type_id                                                               | uuid ref    | nullable; null applies to every type                                                                      |
+|                           | kind                                                                         | text        | `accepted`, `waitlisted`, `rejected`                                                                      |
+|                           | subject, body                                                                | text        | fixed `{{variables}}` only, no scripting                                                                  |
+|                           | updated_by                                                                   | text        | Discord ID                                                                                                |
+|                           |                                                                              |             | unique (`event_id`, `person_type_id`, `kind`); lookup order: event + type, event, default + type, default |
+| `email_template_versions` | template_id                                                                  | uuid ref    | validated by the domain; deleted with the template                                                        |
+|                           | subject, body, saved_by                                                      | text        | one row per create, edit and restore (`saved_by` is a Discord ID)                                         |
+| `email_sends`             | event_id, event_person_id                                                    | uuid ref    |                                                                                                           |
+|                           | kind                                                                         | text        |                                                                                                           |
+|                           | template_id                                                                  | uuid        | the template version used                                                                                 |
+|                           | recipient_email                                                              | text        | snapshot at queue time                                                                                    |
+|                           | idempotency_key, status, attempts, next_attempt_at, locked_until, last_error |             | queue shape; the key is event person + kind                                                               |
+|                           | sent_at                                                                      | timestamptz | nullable                                                                                                  |
+|                           | created_by                                                                   | text        | Discord ID of the HR member who confirmed the send                                                        |
 
 ### `discord`
 
@@ -215,14 +220,8 @@ classDiagram
         +text location
         +timestamptz startsAt
         +timestamptz endsAt
-        +uuid phaseId
         +timestamptz archivedAt
         +text createdBy
-    }
-    class EventPhase {
-        +uuid id
-        +text name
-        +int position
     }
     class Team {
         +uuid id
@@ -431,6 +430,10 @@ classDiagram
         dropdown
         email
         phone
+        url
+        number
+        date
+        yes_no
         team
     }
     class DecisionOutcome {
@@ -458,7 +461,6 @@ classDiagram
         failed
     }
 
-    EventPhase "1" --> "0..*" Event : phase
     Person "1" --> "0..*" EventPerson : takes part in
     PersonType "1" --> "0..*" EventPerson : type
     Workflow "1" --> "1..*" WorkflowStage : stages

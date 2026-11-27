@@ -28,6 +28,8 @@ interface DataTableProps<TData extends RowData> {
   getRowId?: (row: TData) => string
   /** Shows the rows under a heading per group; `data` must already be ordered by group. */
   getGroup?: (row: TData) => DataTableGroup
+  /** The row in focus (e.g. the person whose drawer is open): marked with the highlight bar. */
+  highlightedRowId?: string
 }
 
 export function DataTable<TData extends RowData>({
@@ -35,6 +37,7 @@ export function DataTable<TData extends RowData>({
   data,
   getRowId,
   getGroup,
+  highlightedRowId,
 }: DataTableProps<TData>) {
   const table = useTable({ features, columns, data, getRowId })
   const rows = table.getRowModel().rows
@@ -59,15 +62,15 @@ export function DataTable<TData extends RowData>({
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-border">
-      <table className="paragraph-sm w-full text-left">
+    <div className="overflow-x-auto rounded-lg border border-border bg-card">
+      <table className="paragraph-sm w-full text-left tabular-nums">
         <thead className="bg-muted text-muted-foreground">
           {table.getHeaderGroups().map((group) => (
             <tr key={group.id}>
               {group.headers.map((header) => (
                 <th
                   key={header.id}
-                  className="paragraph-xs px-4 py-2 font-semibold tracking-wider uppercase"
+                  className="paragraph-xs px-4 py-2.5 font-medium"
                 >
                   {header.isPlaceholder ? null : (
                     <table.FlexRender header={header} />
@@ -85,7 +88,7 @@ export function DataTable<TData extends RowData>({
                 <th
                   scope="rowgroup"
                   colSpan={columns.length}
-                  className="paragraph-xs px-4 py-2 text-left font-semibold tracking-wider text-muted-foreground uppercase"
+                  className="paragraph-xs px-4 py-2 text-left font-semibold text-muted-foreground"
                 >
                   {group.label}
                 </th>
@@ -94,10 +97,15 @@ export function DataTable<TData extends RowData>({
             {group.rows.map((row) => (
               <tr
                 key={row.id}
-                className="border-t border-border transition-colors duration-75 hover:bg-primary/5"
+                aria-current={row.id === highlightedRowId ? 'true' : undefined}
+                className="group/row border-t border-border transition-colors duration-75 hover:bg-primary/5 aria-[current=true]:bg-primary/5"
               >
                 {row.getAllCells().map((cell) => (
-                  <td key={cell.id} className="px-4 py-2">
+                  <td
+                    key={cell.id}
+                    // The first cell draws the highlight bar: the only use of the highlight in tables.
+                    className="relative h-12 px-4 py-2 first:group-aria-[current=true]/row:before:absolute first:group-aria-[current=true]/row:before:inset-y-0 first:group-aria-[current=true]/row:before:start-0 first:group-aria-[current=true]/row:before:w-[3px] first:group-aria-[current=true]/row:before:bg-highlight"
+                  >
                     <table.FlexRender cell={cell} />
                   </td>
                 ))}

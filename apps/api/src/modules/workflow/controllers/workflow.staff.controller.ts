@@ -20,6 +20,8 @@ import { WorkflowHistoryRequestSchema } from '@modules/workflow/dtos/request/wor
 import type { WorkflowHistoryRequestDto } from '@modules/workflow/dtos/request/workflow.history.request.dto';
 import { WorkflowListRequestSchema } from '@modules/workflow/dtos/request/workflow.list.request.dto';
 import type { WorkflowListRequestDto } from '@modules/workflow/dtos/request/workflow.list.request.dto';
+import { WorkflowSeedDefaultsRequestSchema } from '@modules/workflow/dtos/request/workflow.seed-defaults.request.dto';
+import type { WorkflowSeedDefaultsRequestDto } from '@modules/workflow/dtos/request/workflow.seed-defaults.request.dto';
 import { WorkflowStageCreateRequestSchema } from '@modules/workflow/dtos/request/workflow.stage.create.request.dto';
 import type { WorkflowStageCreateRequestDto } from '@modules/workflow/dtos/request/workflow.stage.create.request.dto';
 import { WorkflowStageGetRequestSchema } from '@modules/workflow/dtos/request/workflow.stage.get.request.dto';
@@ -76,6 +78,21 @@ export class WorkflowStaffController {
         body: WorkflowCreateRequestDto,
     ): Promise<IResponseReturn<WorkflowDto>> {
         return this.workflowHttpService.create(body);
+    }
+
+    @Post('/seed-defaults')
+    @ApiSuccessResponse(
+        'Copy the club default workflows into an event',
+        WorkflowSchema,
+        201,
+        'list',
+    )
+    @RequirePermission('events.create')
+    async seedDefaults(
+        @Body({ schema: WorkflowSeedDefaultsRequestSchema })
+        body: WorkflowSeedDefaultsRequestDto,
+    ): Promise<IResponseReturn<WorkflowDto[]>> {
+        return this.workflowHttpService.seedDefaults(body);
     }
 
     @Put('/update/:id')

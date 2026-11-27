@@ -1,5 +1,5 @@
 import { LogOut, ShieldAlert } from 'lucide-react'
-import { TerminalPanel } from '@/shared/components/common/TerminalPanel'
+import { BrandPanel } from '@/shared/components/common/BrandPanel'
 import { McAlert } from '@/shared/components/ui/mc-alert'
 import { McButton } from '@/shared/components/ui/mc-button'
 import { McCard } from '@/shared/components/ui/mc-card'
@@ -11,28 +11,20 @@ export function NoAccessPage() {
   return (
     <McCard className="animate-rise gap-6 p-6 md:flex-row md:items-stretch">
       <div className="order-last md:order-none md:w-5/12">
-        <TerminalPanel
-          title="hr_event — access"
-          lines={[
-            { label: 'account', value: 'verified', tone: 'success' },
-            { label: 'dashboard role', value: 'none', tone: 'destructive' },
-            { label: 'access', value: 'denied', tone: 'destructive' },
-          ]}
-          prompt="ask_for_access"
-        />
+        <BrandPanel caption="Access is given by role." />
       </div>
       <div className="flex flex-1 flex-col justify-center gap-4">
         <div className="flex flex-col gap-1">
-          <p className="flex items-center gap-1.5 font-mono paragraph-xs uppercase tracking-widest text-destructive">
+          <p className="flex items-center gap-1.5 paragraph-xs font-medium text-destructive">
             <ShieldAlert className="size-3.5" aria-hidden="true" />
-            {'// access denied'}
+            Access denied
           </p>
           <h1 className="header-xs sm:header-sm text-card-foreground">
             No access to the dashboard
           </h1>
           <p className="paragraph-sm sm:paragraph-md text-muted-foreground">
-            Your Micro Club account doesn't have a role that gives access to HR
-            Event. Ask an HR member or a club executive to add one, then sign in
+            Your Micro Club account doesn't have a role that gives access to
+            MC-HR. Ask an HR member or a club executive to add one, then sign in
             again.
           </p>
         </div>

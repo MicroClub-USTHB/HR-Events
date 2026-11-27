@@ -17,6 +17,8 @@ export interface EventPersonDto {
   workflowId: string
   stageId: string
   teamId: string | null
+  /** What the person typed when they were matched to this team by similarity; null otherwise. */
+  teamTypedName: string | null
   sourceSubmissionId: string | null
   addedBy: string | null
   name: string
@@ -25,6 +27,15 @@ export interface EventPersonDto {
   organization: string | null
   phone: string | null
   hasUnresolvedMismatch: boolean
+}
+
+// The headcount of one event's people (GET person/summary): the overview's numbers in one call.
+export interface EventPeopleSummaryDto {
+  total: number
+  byType: { typeId: string; count: number }[]
+  byStage: { workflowId: string; stageId: string; count: number }[]
+  // Event persons whose person has an identity mismatch nobody has resolved yet.
+  unresolvedMismatches: number
 }
 
 export type UpdateEventPersonDto = {

@@ -13,6 +13,7 @@ import { ConfirmDialog } from '@/shared/components/common/ConfirmDialog'
 import { PageHeader } from '@/shared/components/common/PageHeader'
 import { McAlert } from '@/shared/components/ui/mc-alert'
 import { McButton, buttonVariants } from '@/shared/components/ui/mc-button'
+import { McCard } from '@/shared/components/ui/mc-card'
 import { McSkeleton } from '@/shared/components/ui/mc-skeleton'
 import { toast } from '@/shared/components/ui/mc-sonner'
 import { useCan } from '@/shared/hooks/use-can'
@@ -21,15 +22,23 @@ import { toFormError } from '../api/mappers'
 import {
   useArchiveForm,
   useCloseForm,
+  useCreateFormField,
   useOpenForm,
   useSyncWebhook,
 } from '../api/mutations'
 import { useForm } from '../api/queries'
+import { newFieldInput } from '../lib/palette'
 import { PURPOSE_LABELS } from '../lib/labels'
 import { NEW_FIELD } from '../lib/selection'
-import type { EventFormDetail, FormWorkflowOption } from '../types'
+import type {
+  EventFormDetail,
+  FormFieldType,
+  FormWorkflowOption,
+} from '../types'
+import { FieldPalette } from './FieldPalette'
 import { FormFieldEditor } from './FormFieldEditor'
 import { FormFieldList } from './FormFieldList'
+import { FormEndpointPanel } from './FormEndpointPanel'
 import { FormPreview } from './FormPreview'
 import { FormSettingsDialog } from './FormSettingsDialog'
 import { FormStatusBadge } from './FormStatusBadge'
@@ -44,7 +53,12 @@ interface FormBuilderPageProps {
   workflows: FormWorkflowOption[] | undefined
   /** The route composes other features here (the registration outbox, issue #19). */
   queue?: ReactNode
+  /** Which screen of the builder is open; the route keeps it in the URL. */
+  view?: FormView
 }
+
+/** The builder's screens: build the fields, preview the form as people see it, and the form's settings. */
+export type FormView = 'builder' | 'preview' | 'settings'
 
 // The form builder (scope S7): fields on the left, the selected field's editor, a live preview, and the
 // form's lifecycle (webhook, open, close). Members without events.create see it read-only.
@@ -54,6 +68,7 @@ export function FormBuilderPage({
   eventArchived,
   workflows,
   queue,
+  view = 'builder',
 }: FormBuilderPageProps) {
   const form = useForm(formId)
 
@@ -86,6 +101,7 @@ export function FormBuilderPage({
       form={form.data}
       workflows={workflows}
       queue={queue}
+      view={view}
     />
   )
 }
@@ -158,12 +174,14 @@ function FormBuilder({
   form,
   workflows,
   queue,
+  view,
 }: {
   eventId: string
   eventArchived: boolean
   form: EventFormDetail
   workflows: FormWorkflowOption[] | undefined
   queue: ReactNode
+  view: FormView
 }) {
   const canCreate = useCan('events.create')
   const editable = canCreate && !form.archived && !eventArchived
@@ -171,6 +189,7 @@ function FormBuilder({
   const [selected, setSelected] = useState<string | undefined>(
     form.fields[0]?.id,
   )
+  const [adding, setAdding] = useState<FormFieldType>()
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [isLinkOpen, setIsLinkOpen] = useState(false)
   const [confirm, setConfirm] = useState<Confirm>()
@@ -178,6 +197,7 @@ function FormBuilder({
   const closeForm = useCloseForm(form.id)
   const archiveForm = useArchiveForm(form.id)
   const syncWebhook = useSyncWebhook(form.id)
+  const createField = useCreateFormField(form.id)
   const navigate = useNavigate()
 
   const selectedField =
@@ -215,6 +235,25 @@ function FormBuilder({
     },
   } as const
   const current = confirm ? confirmAction[confirm] : undefined
+
+  // The palette adds a ready field of the chosen type and opens it in the properties panel.
+  async function addField(type: FormFieldType) {
+    setAdding(type)
+    try {
+      const saved = await createField.mutateAsync(
+        newFieldInput(
+          type,
+          form.fields.map((field) => field.key),
+        ),
+      )
+      toast.success(`“${saved.label}” is added.`)
+      setSelected(saved.id)
+    } catch (error) {
+      toast.error(toFormError(error).message)
+    } finally {
+      setAdding(undefined)
+    }
+  }
   const teamAllowed =
     form.purpose === 'registration' &&
     workflows?.find((workflow) => workflow.id === form.workflowId)
@@ -222,9 +261,8 @@ function FormBuilder({
     !form.fields.some((field) => field.type === 'team')
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow="Form"
         title={form.name}
         titleAddon={<FormStatusBadge status={form.status} />}
         description={
@@ -238,17 +276,6 @@ function FormBuilder({
           (editable || form.status === 'open') && (
             <div className="flex flex-wrap gap-2">
               {form.status === 'open' && <PublicLinkActions slug={form.slug} />}
-              {editable && (
-                <McButton
-                  variant="secondary"
-                  icon="leading"
-                  iconDefinition={<Settings aria-hidden="true" />}
-                  onClick={() => setIsSettingsOpen(true)}
-                  className="min-h-11"
-                >
-                  Settings
-                </McButton>
-              )}
               {!editable ? null : form.status === 'open' ? (
                 <McButton
                   variant="secondary"
@@ -310,48 +337,96 @@ function FormBuilder({
         />
       )}
 
-      {/* Registrations only exist once the form has been opened: the route's queue is shown from then on. */}
-      {form.status !== 'draft' && queue}
-
-      {editable && !form.schemaLocked && (
-        <WebhookSection
-          form={form}
-          onLink={() => setIsLinkOpen(true)}
-          onSync={() =>
-            syncWebhook.mutate(undefined, {
-              onSuccess: () => toast.success('The webhook is synced.'),
-            })
-          }
-          isSyncing={syncWebhook.isPending}
-          syncError={
-            syncWebhook.isError ? toFormError(syncWebhook.error) : undefined
-          }
-        />
+      {view === 'builder' && (
+        // Palette, the fields (the canvas), and the selected field's properties; stacked on narrower screens.
+        <div className="grid items-start gap-6 xl:grid-cols-[13rem_minmax(0,1fr)_minmax(0,24rem)]">
+          <FieldPalette
+            onAdd={(type) => void addField(type)}
+            disabled={!editable || form.schemaLocked}
+            disabledReason={
+              form.schemaLocked
+                ? 'This form was opened, so its fields are fixed. Duplicate it to change them.'
+                : !editable
+                  ? 'You can read this form but not change it.'
+                  : undefined
+            }
+            teamAllowed={teamAllowed}
+            adding={adding}
+          />
+          <FormFieldList
+            form={form}
+            selected={selectedField?.id ?? selected}
+            onSelect={(next) =>
+              // Clicking the open field closes its properties.
+              setSelected((current) =>
+                current === next && next !== NEW_FIELD ? undefined : next,
+              )
+            }
+            editable={editable}
+          />
+          <div className="xl:sticky xl:top-20">
+            {selected === NEW_FIELD || selectedField ? (
+              <McCard className="flex-col gap-0 p-0">
+                <FormFieldEditor
+                  key={editorKey}
+                  form={form}
+                  field={selectedField}
+                  editable={editable}
+                  teamAllowed={teamAllowed}
+                  onDone={(field) =>
+                    setSelected(field?.id ?? form.fields[0]?.id)
+                  }
+                />
+              </McCard>
+            ) : (
+              <p className="paragraph-sm rounded-xl border border-dashed border-border p-5 text-muted-foreground">
+                Pick a field to edit its properties, or add one from the
+                palette.
+              </p>
+            )}
+          </div>
+        </div>
       )}
 
-      <div className="grid items-start gap-4 lg:grid-cols-3">
-        <FormFieldList
-          form={form}
-          selected={selectedField?.id ?? selected}
-          onSelect={setSelected}
-          editable={editable}
-        />
-        {selected === NEW_FIELD || selectedField ? (
-          <FormFieldEditor
-            key={editorKey}
+      {view === 'preview' && <PreviewView form={form} />}
+
+      {view === 'settings' && (
+        <div className="flex flex-col gap-6">
+          <SettingsSummary
             form={form}
-            field={selectedField}
+            workflows={workflows}
             editable={editable}
-            teamAllowed={teamAllowed}
-            onDone={(field) => setSelected(field?.id ?? form.fields[0]?.id)}
+            onEdit={() => setIsSettingsOpen(true)}
           />
-        ) : (
-          <p className="paragraph-sm rounded-lg border border-dashed border-border p-4 text-muted-foreground">
-            Pick a field to see its settings.
-          </p>
-        )}
-        <FormPreview form={form} />
-      </div>
+          <FormEndpointPanel form={form} />
+          {/* Registrations only exist once the form has been opened: the route's queue is shown from then on. */}
+          {form.status !== 'draft' && queue}
+          {editable && !form.schemaLocked && (
+            <details className="rounded-xl border border-border bg-card px-5 py-3">
+              <summary className="paragraph-sm cursor-pointer font-medium text-foreground">
+                Advanced: MCID webhook
+              </summary>
+              <div className="pt-3">
+                <WebhookSection
+                  form={form}
+                  onLink={() => setIsLinkOpen(true)}
+                  onSync={() =>
+                    syncWebhook.mutate(undefined, {
+                      onSuccess: () => toast.success('The webhook is synced.'),
+                    })
+                  }
+                  isSyncing={syncWebhook.isPending}
+                  syncError={
+                    syncWebhook.isError
+                      ? toFormError(syncWebhook.error)
+                      : undefined
+                  }
+                />
+              </div>
+            </details>
+          )}
+        </div>
+      )}
 
       <FormSettingsDialog
         open={isSettingsOpen}
@@ -414,8 +489,8 @@ interface WebhookSectionProps {
   syncError: ReturnType<typeof toFormError> | undefined
 }
 
-// Before a form opens it needs its MCID webhook: created by the API (sync) once MCID allows it, or linked by
-// hand meanwhile. After a field change the webhook is synced again so its schema matches.
+// Opening a form creates its MCID webhook by itself, so HR never has to. This is for the rare cases: syncing it
+// again after the fields changed, or linking one an admin created by hand when MCID cannot create it.
 function WebhookSection({
   form,
   onLink,
@@ -426,14 +501,14 @@ function WebhookSection({
   return (
     <section
       aria-label="MCID webhook"
-      className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4"
+      className="flex flex-col gap-3 rounded-xl border border-border bg-card p-5"
     >
       <div className="flex flex-col gap-1">
         <h2 className="header-xs text-foreground">MCID webhook</h2>
         <p className="paragraph-sm text-muted-foreground">
           {form.webhookLinked
             ? 'Linked. Answers to this form go to it. Sync it again after changing the fields.'
-            : 'Not linked yet: the form cannot open without it.'}
+            : 'Not created yet. It is created automatically when you open the form.'}
         </p>
       </div>
       {syncError && (
@@ -468,6 +543,102 @@ function WebhookSection({
           {form.webhookLinked ? 'Link another webhook' : 'Link by hand'}
         </McButton>
       </div>
+    </section>
+  )
+}
+
+const PREVIEW_WIDTHS = {
+  desktop: 'max-w-2xl',
+  phone: 'max-w-sm',
+} as const
+type PreviewWidth = keyof typeof PREVIEW_WIDTHS
+
+// The Preview screen: the form as people see it, at desktop or phone width.
+function PreviewView({ form }: { form: EventFormDetail }) {
+  const [width, setWidth] = useState<PreviewWidth>('desktop')
+  return (
+    <div className="flex flex-col gap-4">
+      <fieldset className="flex flex-wrap items-center gap-2">
+        <legend className="sr-only">Preview width</legend>
+        {(Object.keys(PREVIEW_WIDTHS) as PreviewWidth[]).map((name) => (
+          <McButton
+            key={name}
+            size="sm"
+            variant={width === name ? 'primary' : 'secondary'}
+            aria-pressed={width === name}
+            onClick={() => setWidth(name)}
+            className="min-h-9"
+          >
+            {name === 'desktop' ? 'Desktop' : 'Phone'}
+          </McButton>
+        ))}
+      </fieldset>
+      <div className={cn('mx-auto w-full', PREVIEW_WIDTHS[width])}>
+        <FormPreview form={form} />
+      </div>
+    </div>
+  )
+}
+
+// What the form is, at a glance, and the way to change it (the dialog holds the editing).
+function SettingsSummary({
+  form,
+  workflows,
+  editable,
+  onEdit,
+}: {
+  form: EventFormDetail
+  workflows: FormWorkflowOption[] | undefined
+  editable: boolean
+  onEdit: () => void
+}) {
+  const workflowName = form.workflowId
+    ? (workflows?.find((workflow) => workflow.id === form.workflowId)?.name ??
+      (workflows ? 'Unknown workflow' : 'Loading…'))
+    : 'No workflow'
+  const rows = [
+    { term: 'Kind', value: PURPOSE_LABELS[form.purpose] },
+    { term: 'Name', value: form.name },
+    { term: 'Link', value: `/f/${form.slug}`, mono: true },
+    { term: 'Workflow', value: workflowName },
+    { term: 'Description', value: form.description || 'No description' },
+  ]
+  return (
+    <section
+      aria-label="Form settings"
+      className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="header-xs text-foreground">Settings</h2>
+        {editable && (
+          <McButton
+            variant="secondary"
+            icon="leading"
+            iconDefinition={<Settings aria-hidden="true" />}
+            onClick={onEdit}
+            className="min-h-11"
+          >
+            Edit settings
+          </McButton>
+        )}
+      </div>
+      <dl className="grid gap-4 sm:grid-cols-2">
+        {rows.map(({ term, value, mono }) => (
+          <div key={term} className="flex min-w-0 flex-col gap-1">
+            <dt className="paragraph-xs font-medium text-muted-foreground">
+              {term}
+            </dt>
+            <dd
+              className={cn(
+                'paragraph-sm break-words whitespace-pre-line text-foreground',
+                mono && 'font-mono',
+              )}
+            >
+              {value}
+            </dd>
+          </div>
+        ))}
+      </dl>
     </section>
   )
 }

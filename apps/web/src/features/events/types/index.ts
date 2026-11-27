@@ -7,7 +7,6 @@ export interface HrEvent {
   endsAt: Date
   location: string
   description: string
-  phaseId: string | null
   createdBy: string | null
   archivedAt: string | null
   archived: boolean
@@ -19,10 +18,9 @@ export interface CreateEventInput {
   endsAt: Date
   location: string
   description: string
-  phaseId?: string
 }
 
-// An edit sends only the fields that changed. phaseId can be changed but not cleared (the API takes no null).
+// An edit sends only the fields that changed.
 export type UpdateEventInput = Partial<CreateEventInput>
 
 // How the events list is shown. It lives in the URL but is not a filter: it never reaches the API or the cache key.
@@ -35,20 +33,12 @@ export interface EventFilters {
   pageSize: number
   includeArchived: boolean
   search?: string
-  phaseId?: string
 }
 
 // A failed call put into words: `message` for an alert, `fields` for messages under form fields (by field name).
 export interface EventError {
   message: string
   fields: Partial<Record<string, string>>
-}
-
-// One entry of the club-wide phase list (S3); position orders the list from 1.
-export interface EventPhase {
-  id: string
-  name: string
-  position: number
 }
 
 // The tabs of the event detail page, in display order. Later features (forms, responses, ...) each add theirs.

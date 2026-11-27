@@ -2,8 +2,13 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
 import type { TeamDto } from '@hr-event/contracts'
 import type { CreateTeamInput, UpdateTeamInput } from '../types'
-import { toCreateTeamDto, toTeam, toUpdateTeamDto } from './mappers'
-import { teamListOptions } from './queries'
+import {
+  toCreateTeamDto,
+  toTeam,
+  toTeamComment,
+  toUpdateTeamDto,
+} from './mappers'
+import { teamCommentListOptions, teamListOptions } from './queries'
 import { teamsService } from './service'
 
 // The API answers with the team after the change. It goes into the event's list at once, so the list is
@@ -59,6 +64,54 @@ export function useArchiveTeam() {
         teams.filter((team) => team.id !== dto.id),
       )
       return toTeam(dto)
+    },
+  })
+}
+
+// The comment is added to the thread at once, then the thread is read again in the background.
+export function useAddTeamComment(teamId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (body: string) => {
+      const dto = await teamsService.createComment(teamId, body)
+      queryClient.setQueryData(
+        teamCommentListOptions(teamId).queryKey,
+        (list) => (list ? [...list, dto] : list),
+      )
+      void queryClient.invalidateQueries({
+        queryKey: teamCommentListOptions(teamId).queryKey,
+      })
+      return toTeamComment(dto)
+    },
+  })
+}
+
+export function useDeleteTeamComment(teamId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) => {
+      await teamsService.deleteComment(id)
+      queryClient.setQueryData(
+        teamCommentListOptions(teamId).queryKey,
+        (list) => list?.filter((comment) => comment.id !== id),
+      )
+      void queryClient.invalidateQueries({
+        queryKey: teamCommentListOptions(teamId).queryKey,
+      })
+    },
+  })
+}
+
+// A note on any team, for a decision that spans several teams. The thread of that team is read again.
+export function useAddTeamNote() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ teamId, body }: { teamId: string; body: string }) => {
+      const dto = await teamsService.createComment(teamId, body)
+      void queryClient.invalidateQueries({
+        queryKey: teamCommentListOptions(teamId).queryKey,
+      })
+      return toTeamComment(dto)
     },
   })
 }

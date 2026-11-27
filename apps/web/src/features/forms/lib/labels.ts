@@ -21,6 +21,10 @@ export const FIELD_TYPE_LABELS: Record<FormFieldType, string> = {
   email: 'Email',
   phone: 'Phone',
   team: 'Team (join or create)',
+  number: 'Number',
+  date: 'Date',
+  url: 'Web link',
+  yes_no: 'Yes / no',
   file: 'File upload',
 }
 

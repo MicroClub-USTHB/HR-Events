@@ -1,4 +1,9 @@
-import { Plus, Workflow as WorkflowIcon } from 'lucide-react'
+import {
+  ChevronsDownUp,
+  ChevronsUpDown,
+  Plus,
+  Workflow as WorkflowIcon,
+} from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import { EmptyState } from '@/shared/components/common/EmptyState'
@@ -34,6 +39,24 @@ export function WorkflowCollection({
   const [creatingFor, setCreatingFor] = useState<string>()
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const created = useRef(false)
+  // The folded workflows (open is the default, so a new workflow shows its stages).
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  )
+  const allCollapsed =
+    workflows.length > 0 && workflows.every((w) => collapsed.has(w.id))
+
+  function setWorkflowOpen(id: string, open: boolean) {
+    setCollapsed((current) => {
+      const next = new Set(current)
+      if (open) {
+        next.delete(id)
+      } else {
+        next.add(id)
+      }
+      return next
+    })
+  }
 
   const typeLabel = (id: string) => {
     const type = personTypes?.find((t) => t.id === id)
@@ -67,15 +90,43 @@ export function WorkflowCollection({
         />
       )}
 
-      {editable && creatableTypes.length > 0 && (
-        <McButton
-          icon="leading"
-          iconDefinition={<Plus aria-hidden="true" />}
-          onClick={() => startCreate()}
-          className="min-h-11 self-start"
-        >
-          {eventId === null ? 'New default workflow' : 'New workflow'}
-        </McButton>
+      {((editable && creatableTypes.length > 0) || workflows.length > 1) && (
+        <div className="flex flex-wrap items-center gap-2">
+          {editable && creatableTypes.length > 0 && (
+            <McButton
+              icon="leading"
+              iconDefinition={<Plus aria-hidden="true" />}
+              onClick={() => startCreate()}
+              className="min-h-11"
+            >
+              {eventId === null ? 'New default workflow' : 'New workflow'}
+            </McButton>
+          )}
+          {workflows.length > 1 && (
+            <McButton
+              variant="tertiary"
+              size="sm"
+              icon="leading"
+              iconDefinition={
+                allCollapsed ? (
+                  <ChevronsUpDown aria-hidden="true" />
+                ) : (
+                  <ChevronsDownUp aria-hidden="true" />
+                )
+              }
+              onClick={() =>
+                setCollapsed(
+                  allCollapsed
+                    ? new Set()
+                    : new Set(workflows.map((w) => w.id)),
+                )
+              }
+              className="ms-auto min-h-11"
+            >
+              {allCollapsed ? 'Expand all' : 'Collapse all'}
+            </McButton>
+          )}
+        </div>
       )}
 
       {workflows.length === 0 && (
@@ -100,6 +151,8 @@ export function WorkflowCollection({
           personTypeLabel={typeLabel(workflow.personTypeId)}
           editable={editable}
           fallbackFocus={headingRef}
+          open={!collapsed.has(workflow.id)}
+          onOpenChange={(open) => setWorkflowOpen(workflow.id, open)}
         />
       ))}
 

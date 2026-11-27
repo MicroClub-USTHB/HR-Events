@@ -22,6 +22,7 @@ import { PersonNotFoundException } from '@modules/person/exceptions/person.not-f
 import { PersonIdentityMismatchDomain } from '@modules/person/domains/person.identity-mismatch.domain';
 import { PersonTypeDomain } from '@modules/person/domains/person.type.domain';
 import type {
+    IEventPeopleSummary,
     ICreateEventPersonInput,
     IEventPerson,
     IEventPersonDetail,
@@ -171,6 +172,10 @@ export class PersonDomain {
             params,
             options,
         );
+    }
+
+    async getSummaryByEventId(eventId: string): Promise<IEventPeopleSummary> {
+        return this.eventPersonRepository.summarizeByEventId(eventId);
     }
 
     async getOneDetailById(id: string): Promise<IEventPersonDetail> {
@@ -460,9 +465,14 @@ export class PersonDomain {
         return refreshed;
     }
 
+    /**
+     * Puts the event person in a team, or takes them out (`teamId: null`). `typedName` is what they typed when the
+     * team was matched by similarity; a move by HR clears it, since the person is where HR put them.
+     */
     async assignTeam(
         eventPersonId: string,
         dto: EventPersonAssignTeamRequestDto,
+        options: { typedName?: string | null } = {},
     ): Promise<IEventPersonDetail> {
         const detail = await this.getOneDetailById(eventPersonId);
         await this.assertEventNotArchived(detail.eventId);
@@ -473,7 +483,11 @@ export class PersonDomain {
 
         const updated = await this.eventPersonRepository.updateById(
             eventPersonId,
-            { teamId: dto.teamId },
+            {
+                teamId: dto.teamId,
+                teamTypedName:
+                    dto.teamId === null ? null : (options.typedName ?? null),
+            },
         );
         if (!updated) {
             throw new EventPersonNotFoundException();

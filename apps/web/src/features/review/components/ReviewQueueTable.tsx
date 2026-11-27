@@ -1,9 +1,10 @@
 import { FileText } from 'lucide-react'
-import { McBadge } from '@/shared/components/ui/mc-badge'
 import { McButton } from '@/shared/components/ui/mc-button'
 import { McCheckbox } from '@/shared/components/ui/mc-checkbox'
 import { cn } from '@/shared/lib/utils'
 import type { ReviewQueueItem } from '../types'
+import { StatePill } from '@/shared/components/common/StatePill'
+import { PersonIdentity } from '@/shared/components/common/PersonIdentity'
 
 interface ReviewQueueTableProps {
   people: ReviewQueueItem[]
@@ -61,17 +62,13 @@ export function ReviewQueueTable({
                 />
               </th>
             )}
-            <th className="paragraph-xs px-4 py-2 font-semibold tracking-wider uppercase">
-              Name
-            </th>
-            <th className="paragraph-xs px-4 py-2 font-semibold tracking-wider uppercase">
-              Email
-            </th>
-            <th className="paragraph-xs px-4 py-2 font-semibold tracking-wider uppercase">
+            <th className="paragraph-xs px-4 py-2.5 font-medium">Name</th>
+            <th className="paragraph-xs px-4 py-2.5 font-medium">Email</th>
+            <th className="paragraph-xs px-4 py-2.5 font-medium">
               Application
             </th>
             {canReview && (
-              <th className="paragraph-xs px-4 py-2 text-right font-semibold tracking-wider uppercase">
+              <th className="paragraph-xs px-4 py-2.5 text-right font-medium">
                 Action
               </th>
             )}
@@ -99,21 +96,19 @@ export function ReviewQueueTable({
                   </td>
                 )}
                 <td className="px-4 py-2">
-                  <div className="flex flex-col gap-0.5">
-                    <div className="inline-flex flex-wrap items-center gap-2">
-                      <span className="font-medium text-foreground">
-                        {person.name}
-                      </span>
-                      {person.hasUnresolvedMismatch && (
-                        <McBadge variant="destructive">
-                          Identity mismatch
-                        </McBadge>
-                      )}
-                    </div>
-                    {person.discordId && (
-                      <span className="paragraph-xs text-muted-foreground">
-                        Discord: {person.discordId}
-                      </span>
+                  <div className="inline-flex flex-wrap items-center gap-2">
+                    <PersonIdentity
+                      name={person.name}
+                      detail={
+                        person.discordId
+                          ? `Discord: ${person.discordId}`
+                          : undefined
+                      }
+                    />
+                    {person.hasUnresolvedMismatch && (
+                      <StatePill tone="destructive">
+                        Identity mismatch
+                      </StatePill>
                     )}
                   </div>
                 </td>

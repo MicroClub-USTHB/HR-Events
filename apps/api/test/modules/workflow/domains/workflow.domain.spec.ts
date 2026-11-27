@@ -392,6 +392,94 @@ describe('WorkflowDomain', () => {
         });
     });
 
+    describe('seedEventFromDefaults', () => {
+        const staffTypeId = '6b6b4b2e-4e6e-4a19-4a09-8a1e9e8d5e77';
+        const participantDefault = buildWorkflow({
+            id: 'a1a1a1a1-0000-4000-8000-000000000001',
+            eventId: null,
+            name: 'Default Participant',
+            isDefault: true,
+        });
+        const staffDefault = buildWorkflow({
+            id: 'a1a1a1a1-0000-4000-8000-000000000002',
+            eventId: null,
+            name: 'Default Staff',
+            personTypeId: staffTypeId,
+            isDefault: true,
+        });
+
+        it('copies the default of each built-in type into the event', async () => {
+            workflowRepository.findAllByEventId.mockImplementation(
+                async (id: string | null) =>
+                    id === null ? [participantDefault, staffDefault] : [],
+            );
+            const create = vi
+                .spyOn(domain, 'create')
+                .mockResolvedValue({ ...buildWorkflow(), stages: [] });
+
+            const result = await domain.seedEventFromDefaults(eventId);
+
+            expect(result).toHaveLength(2);
+            expect(create).toHaveBeenCalledWith({
+                eventId,
+                name: 'Participant',
+                personTypeId,
+                fromWorkflowId: participantDefault.id,
+            });
+            expect(create).toHaveBeenCalledWith({
+                eventId,
+                name: 'Staff',
+                personTypeId: staffTypeId,
+                fromWorkflowId: staffDefault.id,
+            });
+            create.mockRestore();
+        });
+
+        it('skips a type the event already has a workflow for', async () => {
+            workflowRepository.findAllByEventId.mockImplementation(
+                async (id: string | null) =>
+                    id === null ? [participantDefault] : [buildWorkflow()],
+            );
+            const create = vi.spyOn(domain, 'create');
+
+            await expect(
+                domain.seedEventFromDefaults(eventId),
+            ).resolves.toEqual([]);
+            expect(create).not.toHaveBeenCalled();
+            create.mockRestore();
+        });
+
+        it('skips defaults of types that are not built in', async () => {
+            workflowRepository.findAllByEventId.mockImplementation(
+                async (id: string | null) =>
+                    id === null ? [participantDefault] : [],
+            );
+            personTypeDomain.getOneById.mockResolvedValue({
+                id: personTypeId,
+                isBuiltin: false,
+                archivedAt: null,
+            });
+            const create = vi.spyOn(domain, 'create');
+
+            await expect(
+                domain.seedEventFromDefaults(eventId),
+            ).resolves.toEqual([]);
+            expect(create).not.toHaveBeenCalled();
+            create.mockRestore();
+        });
+
+        it('refuses an archived event', async () => {
+            eventDomain.getOneById.mockResolvedValue({
+                id: eventId,
+                archivedAt: new Date(),
+            });
+
+            await expect(
+                domain.seedEventFromDefaults(eventId),
+            ).rejects.toBeInstanceOf(EventArchivedException);
+        });
+    });
+
     describe('update', () => {
         it('renames workflow and updates attributes', async () => {
             const wf = buildWorkflow();

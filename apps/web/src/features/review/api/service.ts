@@ -8,6 +8,8 @@ import type {
   ReviewDecideRequestDto,
   ReviewDecideResponseDto,
   ReviewDecisionDto,
+  ReviewReopenRequestDto,
+  ReviewReopenResultDto,
   SubmissionDetailDto,
 } from '@hr-event/contracts'
 import type { ReviewHistoryFilters, ReviewQueueFilters } from '../types'
@@ -51,6 +53,14 @@ export const reviewService = {
     apiClient
       .post<ApiResponse<ReviewBulkResultDto>>(
         '/v1/staff/review/decide-bulk',
+        input,
+      )
+      .then((res) => res.data.data),
+
+  reopen: (input: ReviewReopenRequestDto) =>
+    apiClient
+      .post<ApiResponse<ReviewReopenResultDto>>(
+        '/v1/staff/review/reopen',
         input,
       )
       .then((res) => res.data.data),

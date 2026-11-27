@@ -13,6 +13,7 @@ export const EventPersonSchema = z.object({
     workflowId: z.uuid(),
     stageId: z.uuid(),
     teamId: z.uuid().nullable(),
+    teamTypedName: z.string().nullable(),
     sourceSubmissionId: z.uuid().nullable(),
     addedBy: z.string().nullable(),
     name: z.string(),

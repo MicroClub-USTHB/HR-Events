@@ -1,10 +1,15 @@
-import { Pencil, Trash2 } from 'lucide-react'
+import { ChevronDown, Pencil, Trash2 } from 'lucide-react'
 import { useCallback, useId, useRef, useState } from 'react'
 import type { FormEvent, RefObject } from 'react'
 import { ConfirmDialog } from '@/shared/components/common/ConfirmDialog'
 import { McBadge } from '@/shared/components/ui/mc-badge'
 import { McButton } from '@/shared/components/ui/mc-button'
 import { McCard } from '@/shared/components/ui/mc-card'
+import {
+  McCollapsible,
+  McCollapsibleContent,
+  McCollapsibleTrigger,
+} from '@/shared/components/ui/mc-collapsible'
 import { McInput } from '@/shared/components/ui/mc-input'
 import { toast } from '@/shared/components/ui/mc-sonner'
 import { toWorkflowError } from '../api/mappers'
@@ -21,15 +26,21 @@ interface WorkflowEditorProps {
   editable: boolean
   /** Where focus goes once the workflow is deleted (its card is gone). */
   fallbackFocus: RefObject<HTMLElement | null>
+  /** Whether the stages are shown; the collection holds it so it can open or close them all. */
+  open: boolean
+  onOpenChange: (open: boolean) => void
 }
 
-// One workflow: its name, its person type and its stages, edited in place.
+// One workflow: its name, its person type and its stages, edited in place. The stages fold away so a long
+// list of workflows stays scannable; the header keeps the name, the type and the stage count.
 export function WorkflowEditor({
   workflow,
   personType,
   personTypeLabel,
   editable,
   fallbackFocus,
+  open,
+  onOpenChange,
 }: WorkflowEditorProps) {
   const headingId = useId()
   const headingRef = useRef<HTMLHeadingElement | null>(null)
@@ -57,9 +68,21 @@ export function WorkflowEditor({
     })
   }
 
+  const stageCount = workflow.stages.length
+  const stageCountLabel = `${stageCount} ${stageCount === 1 ? 'stage' : 'stages'}`
+
   return (
     <McCard>
-      <section className="flex flex-col gap-4" aria-labelledby={headingId}>
+      <McCollapsible
+        open={open}
+        onOpenChange={onOpenChange}
+        render={
+          <section
+            className="flex flex-col gap-4"
+            aria-labelledby={headingId}
+          />
+        }
+      >
         {isRenaming ? (
           <RenameForm
             workflow={workflow}
@@ -73,22 +96,34 @@ export function WorkflowEditor({
           />
         ) : (
           <div className="flex flex-wrap items-start justify-between gap-2">
-            <div className="flex min-w-0 flex-col gap-1">
-              <h3
-                id={headingId}
-                ref={setHeading}
-                tabIndex={-1}
-                className="header-xs break-words text-foreground outline-none"
+            <div className="flex min-w-0 items-start gap-1">
+              <McCollapsibleTrigger
+                aria-label={`${open ? 'Hide' : 'Show'} the stages of ${workflow.name}`}
+                className="group/toggle -ms-2 flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-primary/5 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
               >
-                {workflow.name}
-              </h3>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="paragraph-sm text-muted-foreground">
-                  For {personTypeLabel}
-                </span>
-                {workflow.isDefault && (
-                  <McBadge variant="secondary">Default</McBadge>
-                )}
+                {/* Points right while folded, down while open (Base UI sets data-panel-open on the trigger). */}
+                <ChevronDown
+                  aria-hidden="true"
+                  className="size-5 -rotate-90 transition-transform duration-150 group-data-[panel-open]/toggle:rotate-0 motion-reduce:transition-none"
+                />
+              </McCollapsibleTrigger>
+              <div className="flex min-w-0 flex-col gap-1 pt-2">
+                <h3
+                  id={headingId}
+                  ref={setHeading}
+                  tabIndex={-1}
+                  className="header-xs break-words text-foreground outline-none"
+                >
+                  {workflow.name}
+                </h3>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="paragraph-sm text-muted-foreground">
+                    For {personTypeLabel} · {stageCountLabel}
+                  </span>
+                  {workflow.isDefault && (
+                    <McBadge variant="secondary">Default</McBadge>
+                  )}
+                </div>
               </div>
             </div>
             {editable && (
@@ -126,13 +161,15 @@ export function WorkflowEditor({
           </span>
         )}
 
-        <StageList
-          workflow={workflow}
-          personType={personType}
-          editable={editable}
-          fallbackFocus={headingRef}
-        />
-      </section>
+        <McCollapsibleContent>
+          <StageList
+            workflow={workflow}
+            personType={personType}
+            editable={editable}
+            fallbackFocus={headingRef}
+          />
+        </McCollapsibleContent>
+      </McCollapsible>
 
       <ConfirmDialog
         open={isDeleteOpen}

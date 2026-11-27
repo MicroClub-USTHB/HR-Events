@@ -23,6 +23,8 @@ describe('people mappers', () => {
       workflowId: participantPersonDto.workflowId,
       stageId: participantPersonDto.stageId,
       teamId: teamDto.id,
+      teamTypedName: null,
+      sourceSubmissionId: null,
       name: 'Amina K.',
       email: 'amina@example.com',
       discordId: '234567890123456789',

@@ -5,6 +5,7 @@ import {
   useRouter,
 } from '@tanstack/react-router'
 import { AccountMenu, meOptions, useMe } from '@/features/auth'
+import { EventBreadcrumb, EventSwitcher } from '@/features/events'
 import { AccessProvider } from '@/shared/components/common/AccessProvider'
 import { AppSidebar } from '@/shared/components/common/AppSidebar'
 import { DashboardError } from '@/shared/components/common/DashboardError'
@@ -61,11 +62,16 @@ function DashboardLayout() {
         >
           Skip to main content
         </a>
-        <AppSidebar />
+        <AppSidebar eventSwitcher={<EventSwitcher />} />
         <McSidebarInset id="main-content">
-          <DashboardTopBar accountMenu={<AccountMenu />} />
-          <div className="flex-1 p-4 sm:p-6">
-            <Outlet />
+          <DashboardTopBar
+            accountMenu={<AccountMenu />}
+            breadcrumb={<EventBreadcrumb />}
+          />
+          <div className="flex-1 px-4 py-6 sm:px-8 sm:py-8">
+            <div className="mx-auto w-full max-w-7xl">
+              <Outlet />
+            </div>
           </div>
         </McSidebarInset>
       </McSidebarProvider>

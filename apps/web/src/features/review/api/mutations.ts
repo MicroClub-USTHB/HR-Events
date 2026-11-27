@@ -4,6 +4,7 @@ import type {
   ReviewAddDirectlyRequestDto,
   ReviewDecideBulkRequestDto,
   ReviewDecideRequestDto,
+  ReviewReopenRequestDto,
 } from '@hr-event/contracts'
 import { reviewKeys } from './keys'
 import { reviewService } from './service'
@@ -39,6 +40,15 @@ export function useAddDirectlyMutation(eventId: string) {
   return useMutation({
     mutationFn: (input: ReviewAddDirectlyRequestDto) =>
       reviewService.addDirectly(input),
+    onSuccess: () => invalidateReviews(queryClient, eventId),
+  })
+}
+
+// Sending people back to review changes the queues and the history like a decision does.
+export function useReopenMutation(eventId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (input: ReviewReopenRequestDto) => reviewService.reopen(input),
     onSuccess: () => invalidateReviews(queryClient, eventId),
   })
 }

@@ -36,7 +36,10 @@ interface PeoplePanelProps {
   personTypes: PeopleOption[] | undefined
   personTypesFailed: boolean
   /** Shown in the drawer under the person's details (the stage history), composed by the route. */
-  personExtra?: (eventPersonId: string) => ReactNode
+  personExtra?: (person: {
+    id: string
+    sourceSubmissionId: string | null
+  }) => ReactNode
 }
 
 // The People tab of an event (scope S5): everyone in it, with their type and team.
@@ -81,7 +84,7 @@ export function PeoplePanel({
         id={headingId}
         ref={headingRef}
         tabIndex={-1}
-        className="header-xs text-foreground outline-none"
+        className="sr-only outline-none"
       >
         People
       </h2>
@@ -169,7 +172,11 @@ export function PeoplePanel({
           )}
           aria-busy={people.isPlaceholderData}
         >
-          <PeopleTable people={people.data.data} {...lists} />
+          <PeopleTable
+            people={people.data.data}
+            {...lists}
+            openPersonId={openPersonId}
+          />
           <Pager
             page={people.data.page}
             pageSize={people.data.pageSize}

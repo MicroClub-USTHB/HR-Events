@@ -32,6 +32,7 @@ function buildDetail(
         workflowId: '2b3c4d5e-6f70-4b8c-9d0e-1f2a3b4c5d6e',
         stageId: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d',
         teamId: null,
+        teamTypedName: null,
         sourceSubmissionId: null,
         addedBy: null,
         name: 'Aya Benali',
@@ -79,6 +80,7 @@ describe('PersonUtil', () => {
     it('maps an event person row to its wire DTO with the row id as eventPersonId', () => {
         const detail = buildDetail({
             teamId: '3c4d5e6f-7081-4c9d-0e1f-2a3b4c5d6e70',
+            teamTypedName: null,
             addedBy: 'hr',
         });
 
@@ -90,6 +92,7 @@ describe('PersonUtil', () => {
             workflowId: '2b3c4d5e-6f70-4b8c-9d0e-1f2a3b4c5d6e',
             stageId: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d',
             teamId: '3c4d5e6f-7081-4c9d-0e1f-2a3b4c5d6e70',
+            teamTypedName: null,
             sourceSubmissionId: null,
             addedBy: 'hr',
             name: 'Aya Benali',

@@ -8,8 +8,15 @@ export type IEventPerson = InferSelectModel<typeof eventPersonTable>;
 export type IEventPersonInsertData = InferInsertModel<typeof eventPersonTable>;
 
 export type IEventPersonUpdateData = Partial<
-    Pick<IEventPerson, 'stageId' | 'teamId'>
+    Pick<IEventPerson, 'stageId' | 'teamId' | 'teamTypedName'>
 >;
+
+export interface IEventPeopleSummary {
+    total: number;
+    byType: { typeId: string; count: number }[];
+    byStage: { workflowId: string; stageId: string; count: number }[];
+    unresolvedMismatches: number;
+}
 
 export interface IEventPersonListOptions {
     eventId: string;

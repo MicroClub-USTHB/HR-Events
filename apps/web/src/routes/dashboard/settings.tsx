@@ -1,4 +1,5 @@
 import {
+  Link,
   createFileRoute,
   stripSearchParams,
   useRouter,
@@ -6,12 +7,9 @@ import {
 import { z } from 'zod'
 import { PageHeader } from '@/shared/components/common/PageHeader'
 import { McCard } from '@/shared/components/ui/mc-card'
-import {
-  EventPhasesSettings,
-  EventPhasesSkeleton,
-  phaseListOptions,
-  EventsLoadError,
-} from '@/features/events'
+import { useCan } from '@/shared/hooks/use-can'
+import { cn } from '@/shared/lib/utils'
+import { EventsLoadError } from '@/features/events'
 import { meOptions } from '@/features/auth'
 import {
   DiscordLayoutsSettings,
@@ -36,10 +34,25 @@ import {
   defaultWorkflowListOptions,
 } from '@/features/workflows'
 
-const defaultSearch = { template: TEMPLATE_KINDS[0] }
+// The club-wide lists, one at a time: the section on screen lives in the URL like the template kind.
+const SECTIONS = [
+  { id: 'workflows', label: 'Default workflows' },
+  { id: 'types', label: 'Person types' },
+  { id: 'emails', label: 'Email templates' },
+  { id: 'discord', label: 'Discord layouts' },
+] as const
+const SECTION_IDS = ['workflows', 'types', 'emails', 'discord'] as const
+type SettingsSection = (typeof SECTION_IDS)[number]
+
+const defaultSection: SettingsSection = 'workflows'
+const defaultSearch = { template: TEMPLATE_KINDS[0], section: defaultSection }
 
 // The email template on screen lives in the URL, so a link can point at it; an unknown one falls back to the first.
 const settingsSearchSchema = z.object({
+  section: z
+    .enum(SECTION_IDS)
+    .default(defaultSearch.section)
+    .catch(defaultSearch.section),
   template: z
     .enum(TEMPLATE_KINDS)
     .default(defaultSearch.template)
@@ -49,9 +62,8 @@ const settingsSearchSchema = z.object({
 export const Route = createFileRoute('/dashboard/settings')({
   validateSearch: settingsSearchSchema,
   search: { middlewares: [stripSearchParams(defaultSearch)] },
-  // The lists load in parallel. The page waits for the phases only: the others are prefetched,
-  // which never throws, so a failure there stays in its own section (error and retry) and the phases still show.
-  loader: async ({ context }) => {
+  // The lists are prefetched in parallel. A prefetch never throws, so a failure stays in its own section (error and retry).
+  loader: ({ context }) => {
     void context.queryClient.prefetchQuery(personTypeListOptions())
     void context.queryClient.prefetchQuery(discordLayoutListOptions())
     void context.queryClient.prefetchQuery(defaultWorkflowListOptions())
@@ -60,7 +72,6 @@ export const Route = createFileRoute('/dashboard/settings')({
     if (TEMPLATE_READ_PERMISSIONS.some((p) => me?.permissions.includes(p))) {
       void context.queryClient.prefetchQuery(emailTemplateListOptions(null))
     }
-    await context.queryClient.ensureQueryData(phaseListOptions())
   },
   pendingComponent: SettingsPending,
   errorComponent: SettingsErrorBoundary,
@@ -81,9 +92,8 @@ function SettingsErrorBoundary({ error }: { error: unknown }) {
 function SettingsHeader() {
   return (
     <PageHeader
-      eyebrow="Manage"
       title="Settings"
-      description="What every event shares: phases, person types, default workflows, Discord layouts and default emails."
+      description="What every event shares: default workflows, person types, Discord layouts and default emails."
     />
   )
 }
@@ -93,13 +103,10 @@ function SettingsPending() {
     <div className="flex flex-col gap-6">
       <SettingsHeader />
       <McCard>
-        <EventPhasesSkeleton />
+        <WorkflowDefaultsSkeleton />
       </McCard>
       <McCard>
         <PersonTypesSkeleton />
-      </McCard>
-      <McCard>
-        <WorkflowDefaultsSkeleton />
       </McCard>
       <McCard>
         <DiscordLayoutsSkeleton />
@@ -111,39 +118,77 @@ function SettingsPending() {
 function SettingsPage() {
   // The email templates name person types; the route hands the list over (a feature never imports another).
   const personTypes = usePersonTypes()
-  const { template } = Route.useSearch()
+  const { template, section } = Route.useSearch()
   const navigate = Route.useNavigate()
+  const canReadTemplates = useCan(...TEMPLATE_READ_PERMISSIONS)
+  const sections = SECTIONS.filter(
+    (item) => item.id !== 'emails' || canReadTemplates,
+  )
+  const open = sections.some((item) => item.id === section)
+    ? section
+    : defaultSection
+
   return (
     <div className="flex flex-col gap-6">
       <SettingsHeader />
-      <McCard>
-        <EventPhasesSettings />
-      </McCard>
-      <McCard>
-        <PersonTypesSettings />
-      </McCard>
-      <McCard>
-        {/* The default workflows name person types; the route hands the list over too. */}
-        <WorkflowDefaultsSettings
-          personTypes={personTypes.data}
-          personTypesFailed={personTypes.isError}
-        />
-      </McCard>
-      <McCard>
-        <DiscordLayoutsSettings />
-      </McCard>
-      {/* Renders its own card, and nothing for members who may not read templates. */}
-      <EmailTemplatesSettings
-        personTypes={personTypes.data}
-        kind={template}
-        onKindChange={(next) =>
-          void navigate({
-            search: (prev) => ({ ...prev, template: next }),
-            replace: true,
-            resetScroll: false,
-          })
-        }
-      />
+      <div className="flex flex-col gap-6">
+        <nav
+          aria-label="Settings sections"
+          // From md up the sidebar lists these pages under "Settings"; phones keep this strip.
+          className="flex gap-1 overflow-x-auto md:hidden"
+        >
+          {sections.map((item) => (
+            <Link
+              key={item.id}
+              from={Route.fullPath}
+              search={(prev) => ({ ...prev, section: item.id })}
+              aria-current={item.id === open ? 'page' : undefined}
+              className={cn(
+                'paragraph-sm flex min-h-9 shrink-0 items-center rounded-lg border border-transparent px-3 whitespace-nowrap text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                item.id === open &&
+                  'border-border bg-card font-medium text-foreground',
+              )}
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+        <div className="min-w-0">
+          {open === 'types' && (
+            <McCard>
+              <PersonTypesSettings />
+            </McCard>
+          )}
+          {open === 'workflows' && (
+            <McCard>
+              {/* The default workflows name person types; the route hands the list over too. */}
+              <WorkflowDefaultsSettings
+                personTypes={personTypes.data}
+                personTypesFailed={personTypes.isError}
+              />
+            </McCard>
+          )}
+          {open === 'discord' && (
+            <McCard>
+              <DiscordLayoutsSettings />
+            </McCard>
+          )}
+          {/* Renders its own card. */}
+          {open === 'emails' && (
+            <EmailTemplatesSettings
+              personTypes={personTypes.data}
+              kind={template}
+              onKindChange={(next) =>
+                void navigate({
+                  search: (prev) => ({ ...prev, template: next }),
+                  replace: true,
+                  resetScroll: false,
+                })
+              }
+            />
+          )}
+        </div>
+      </div>
     </div>
   )
 }

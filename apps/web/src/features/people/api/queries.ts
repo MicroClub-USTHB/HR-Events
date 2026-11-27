@@ -77,3 +77,26 @@ export const mismatchListOptions = (eventId: string, page: number) =>
 
 export const useMismatches = (eventId: string, page: number) =>
   useQuery(mismatchListOptions(eventId, page))
+
+// The headcount of an event's people, for its overview. It sits under peopleKeys.all, so any change to the
+// people of an event (a decision, a stage move) refreshes it with the lists.
+export const peopleSummaryOptions = (eventId: string) =>
+  queryOptions({
+    queryKey: peopleKeys.summary(eventId),
+    queryFn: () => peopleService.summary(eventId),
+  })
+
+export const usePeopleSummary = (eventId: string) =>
+  useQuery(peopleSummaryOptions(eventId))
+
+// All the people of an event at once, to see how far each team's review is. Under peopleKeys.all, so every decision
+// or move refreshes it. Mapped by the reader (progressByTeam), not here.
+export const everyoneOptions = (eventId: string) =>
+  queryOptions({
+    queryKey: peopleKeys.everyone(eventId),
+    queryFn: () => peopleService.listEveryone(eventId),
+    select: (people) => people.map(toEventPerson),
+  })
+
+export const useEveryone = (eventId: string) =>
+  useQuery(everyoneOptions(eventId))

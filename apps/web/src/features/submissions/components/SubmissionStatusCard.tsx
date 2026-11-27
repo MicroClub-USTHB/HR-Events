@@ -67,11 +67,74 @@ export function SubmissionStatusCard({ formId }: SubmissionStatusCardProps) {
   return (
     <section
       aria-label="Registrations and pull"
-      className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4"
+      className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5"
     >
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <h2 className="header-xs text-foreground">Registrations</h2>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex min-w-0 flex-col gap-1">
+          <h2 className="header-xs text-foreground">Registrations</h2>
+          {status.isPending ? (
+            // The status lines, at their final height, while the status is read.
+            <McSkeleton
+              rectangle
+              height={40}
+              className="w-72 max-w-full"
+              aria-busy="true"
+              aria-label="Reading the registration status"
+            />
+          ) : status.isError && data === undefined ? (
+            <div className="flex flex-col items-start gap-2">
+              <p role="alert" className="paragraph-sm text-destructive">
+                The registration status could not be read.
+              </p>
+              <McButton
+                variant="secondary"
+                size="sm"
+                isLoading={status.isFetching}
+                onClick={() => void status.refetch()}
+                className="min-h-11"
+              >
+                Try again
+              </McButton>
+            </div>
+          ) : data !== undefined ? (
+            <>
+              <p className="paragraph-sm text-muted-foreground">
+                {data.lastPulledAt === null ? (
+                  'Never pulled yet. Pull now to fetch the registrations Micro Club ID already holds.'
+                ) : (
+                  <>
+                    Last pull:{' '}
+                    <time dateTime={data.lastPulledAt.toISOString()}>
+                      {formatDateTime(data.lastPulledAt)}
+                    </time>
+                  </>
+                )}
+              </p>
+              <p className="paragraph-sm text-muted-foreground">
+                {waitingCount === 0
+                  ? 'No registration is waiting for Micro Club ID.'
+                  : `${waitingCount} registration${waitingCount === 1 ? '' : 's'} waiting for Micro Club ID. They stay queued until it accepts them, and nobody has to submit again.`}
+              </p>
+              {status.isError && (
+                <output className="paragraph-sm text-muted-foreground">
+                  The status could not be refreshed: this is the last one read.
+                </output>
+              )}
+            </>
+          ) : null}
+        </div>
         <div className="flex flex-wrap items-center gap-2">
+          <McButton
+            variant="tertiary"
+            size="sm"
+            icon="leading"
+            iconDefinition={<RefreshCw aria-hidden="true" />}
+            isLoading={status.isFetching}
+            onClick={() => void status.refetch()}
+            className="min-h-11"
+          >
+            Refresh
+          </McButton>
           <McButton
             variant="primary"
             size="sm"
@@ -87,95 +150,37 @@ export function SubmissionStatusCard({ formId }: SubmissionStatusCardProps) {
           >
             {retry ? 'Try again' : 'Pull now'}
           </McButton>
-          <McButton
-            variant="tertiary"
-            size="sm"
-            icon="leading"
-            iconDefinition={<RefreshCw aria-hidden="true" />}
-            isLoading={status.isFetching}
-            onClick={() => void status.refetch()}
-            className="min-h-11"
-          >
-            Refresh
-          </McButton>
         </div>
       </div>
 
-      <ImportCsvAction importCsv={importCsv} disabled={isPulling} />
-
-      {status.isPending ? (
-        // The two status lines, at their final height, while the status is read.
-        <McSkeleton
-          rectangle
-          height={44}
-          className="w-full"
-          aria-busy="true"
-          aria-label="Reading the registration status"
+      {data?.webhookInactive && (
+        <McAlert
+          variant="destructive"
+          title="The form's MCID webhook is inactive"
+          description="Micro Club ID answered that the webhook no longer exists. Registrations stay queued until the form's webhook works again."
         />
-      ) : status.isError && data === undefined ? (
-        <div className="flex flex-col items-start gap-2">
-          <p role="alert" className="paragraph-sm text-destructive">
-            The registration status could not be read.
-          </p>
-          <McButton
-            variant="secondary"
-            size="sm"
-            isLoading={status.isFetching}
-            onClick={() => void status.refetch()}
-            className="min-h-11"
-          >
-            Try again
-          </McButton>
-        </div>
-      ) : data !== undefined ? (
-        <>
-          <p className="paragraph-sm text-muted-foreground">
-            {data.lastPulledAt === null ? (
-              'Never pulled yet. Pull now to fetch the registrations Micro Club ID already holds.'
-            ) : (
-              <>
-                Last pull:{' '}
-                <time dateTime={data.lastPulledAt.toISOString()}>
-                  {formatDateTime(data.lastPulledAt)}
-                </time>
-              </>
-            )}
-          </p>
+      )}
+      {data !== undefined && showsStoredError && (
+        <McAlert
+          variant="destructive"
+          title="The last attempt failed"
+          description={lastErrorText}
+        />
+      )}
+      {pullError !== undefined && (
+        <McAlert
+          variant="destructive"
+          title="The pull failed"
+          description={pullError.message}
+        />
+      )}
 
-          <p className="paragraph-sm text-muted-foreground">
-            {waitingCount === 0
-              ? 'No registration is waiting for Micro Club ID.'
-              : `${waitingCount} registration${waitingCount === 1 ? '' : 's'} waiting for Micro Club ID. They stay queued until it accepts them, and nobody has to submit again.`}
-          </p>
-
-          {status.isError && (
-            <output className="paragraph-sm text-muted-foreground">
-              The status could not be refreshed: this is the last one read.
-            </output>
-          )}
-          {data.webhookInactive && (
-            <McAlert
-              variant="destructive"
-              title="The form's MCID webhook is inactive"
-              description="Micro Club ID answered that the webhook no longer exists. Registrations stay queued until the form's webhook works again."
-            />
-          )}
-          {showsStoredError && (
-            <McAlert
-              variant="destructive"
-              title="The last attempt failed"
-              description={lastErrorText}
-            />
-          )}
-          {pullError !== undefined && (
-            <McAlert
-              variant="destructive"
-              title="The pull failed"
-              description={pullError.message}
-            />
-          )}
-        </>
-      ) : null}
+      <div className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <p className="paragraph-sm text-muted-foreground">
+          Have an export from Micro Club ID? Import it as a CSV file.
+        </p>
+        <ImportCsvAction importCsv={importCsv} disabled={isPulling} />
+      </div>
     </section>
   )
 }

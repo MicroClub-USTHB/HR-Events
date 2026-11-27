@@ -265,6 +265,45 @@ export class WorkflowDomain {
         });
     }
 
+    /**
+     * Copies the club default workflow of each built-in person type into an event.
+     * A type the event already has a workflow for is skipped, so calling it twice changes nothing.
+     */
+    async seedEventFromDefaults(
+        eventId: string,
+    ): Promise<IWorkflowWithStages[]> {
+        await this.assertEventNotArchived(eventId);
+
+        const defaults = await this.workflowRepository.findAllByEventId(null);
+        const existing =
+            await this.workflowRepository.findAllByEventId(eventId);
+        const coveredTypeIds = new Set(existing.map(w => w.personTypeId));
+
+        const created: IWorkflowWithStages[] = [];
+        for (const source of defaults) {
+            if (!source.isDefault || coveredTypeIds.has(source.personTypeId)) {
+                continue;
+            }
+            const personType = await this.personTypeDomain.getOneById(
+                source.personTypeId,
+            );
+            if (!personType.isBuiltin || personType.archivedAt) {
+                continue;
+            }
+
+            created.push(
+                await this.create({
+                    eventId,
+                    name: source.name.replace(/^Default\s+/i, ''),
+                    personTypeId: source.personTypeId,
+                    fromWorkflowId: source.id,
+                }),
+            );
+        }
+
+        return created;
+    }
+
     async update(
         id: string,
         input: IWorkflowUpdateInput,

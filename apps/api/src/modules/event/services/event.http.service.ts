@@ -28,7 +28,6 @@ export class EventHttpService {
             params,
             {
                 includeArchived: query.includeArchived,
-                phaseId: query.phaseId,
                 search: query.search,
             },
         );
