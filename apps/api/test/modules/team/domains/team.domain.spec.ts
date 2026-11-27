@@ -34,7 +34,6 @@ function buildEvent(overrides: Partial<IEvent> = {}): IEvent {
         endsAt: new Date('2026-11-02T18:00:00.000Z'),
         location: 'campus',
         description: '',
-        phaseId: null,
         createdBy: null,
         archivedAt: null,
         createdAt: new Date('2026-10-01T00:00:00.000Z'),
@@ -325,6 +324,116 @@ describe('TeamDomain', () => {
             await expect(
                 domain.findOrCreateByName(eventId, 'bravo'),
             ).resolves.toBe(bravo);
+        });
+    });
+
+    describe('resolveByName', () => {
+        const alpha = buildTeam({ id: 't-alpha', name: 'Alpha' });
+        const archived = buildTeam({
+            id: 't-old',
+            name: 'Old Guard',
+            archivedAt: new Date('2026-10-02T00:00:00.000Z'),
+        });
+
+        it('joins a team spelled with other accents, punctuation or spaces', async () => {
+            const team = buildTeam({ name: 'Équipe Alpha' });
+            teamRepository.findAllByEventId.mockResolvedValue([team]);
+
+            await expect(
+                domain.resolveByName(eventId, 'equipe-alpha!'),
+            ).resolves.toEqual({ team, typedName: 'equipe-alpha!' });
+            expect(teamRepository.create).not.toHaveBeenCalled();
+        });
+
+        it('joins the team a typo meant, and remembers what was typed', async () => {
+            teamRepository.findAllByEventId.mockResolvedValue([alpha]);
+
+            await expect(
+                domain.resolveByName(eventId, 'Alpah'),
+            ).resolves.toEqual({ team: alpha, typedName: 'Alpah' });
+            expect(teamRepository.create).not.toHaveBeenCalled();
+        });
+
+        it('remembers nothing when the name is the team name, whatever the case', async () => {
+            teamRepository.findAllByEventId.mockResolvedValue([alpha]);
+
+            await expect(
+                domain.resolveByName(eventId, ' ALPHA '),
+            ).resolves.toEqual({ team: alpha, typedName: null });
+        });
+
+        it('creates a separate team for a name that is not alike enough', async () => {
+            teamRepository.findAllByEventId.mockResolvedValue([alpha]);
+            const created = buildTeam({ id: 't-beta', name: 'Beta Squad' });
+            teamRepository.create.mockResolvedValue(created);
+
+            await expect(
+                domain.resolveByName(eventId, 'Beta Squad'),
+            ).resolves.toEqual({ team: created, typedName: null });
+        });
+
+        it('keeps numbered and lettered siblings apart', async () => {
+            const one = buildTeam({ id: 't1', name: 'Team 1' });
+            const a = buildTeam({ id: 'ta', name: 'Group A' });
+            teamRepository.findAllByEventId.mockResolvedValue([one, a]);
+            teamRepository.create.mockImplementation((data: { name: string }) =>
+                Promise.resolve(buildTeam({ name: data.name })),
+            );
+
+            await domain.resolveByName(eventId, 'Team 2');
+            await domain.resolveByName(eventId, 'Group B');
+
+            expect(teamRepository.create).toHaveBeenCalledTimes(2);
+        });
+
+        it('never matches by similarity to an archived team', async () => {
+            teamRepository.findAllByEventId.mockResolvedValue([archived]);
+            const created = buildTeam({ name: 'Old Guarg' });
+            teamRepository.create.mockResolvedValue(created);
+
+            await expect(
+                domain.resolveByName(eventId, 'Old Guarg'),
+            ).resolves.toEqual({ team: created, typedName: null });
+        });
+
+        it('still refuses the exact name of an archived team', async () => {
+            teamRepository.findAllByEventId.mockResolvedValue([archived]);
+
+            await expect(
+                domain.resolveByName(eventId, 'old guard'),
+            ).resolves.toEqual({ team: null, typedName: null });
+            expect(teamRepository.create).not.toHaveBeenCalled();
+        });
+
+        it('gives a tie between two alike teams to the older one', async () => {
+            const newer = buildTeam({
+                id: 't-new',
+                name: 'Alphi',
+                createdAt: new Date('2026-10-05T00:00:00.000Z'),
+            });
+            const older = buildTeam({
+                id: 't-old2',
+                name: 'Alphe',
+                createdAt: new Date('2026-10-02T00:00:00.000Z'),
+            });
+            teamRepository.findAllByEventId.mockResolvedValue([newer, older]);
+
+            const { team } = await domain.resolveByName(eventId, 'Alpha');
+
+            expect(team).toBe(older);
+        });
+
+        it('collapses spaces in the name it creates', async () => {
+            teamRepository.findAllByEventId.mockResolvedValue([]);
+            teamRepository.create.mockResolvedValue(buildTeam());
+
+            await domain.resolveByName(eventId, '  Robo   Warriors ');
+
+            expect(teamRepository.create).toHaveBeenCalledWith({
+                eventId,
+                name: 'Robo Warriors',
+                description: '',
+            });
         });
     });
 });

@@ -1,4 +1,4 @@
-import { Controller, Get, HttpStatus, Post, Put } from '@nestjs/common';
+import { Controller, Delete, Get, HttpStatus, Post, Put } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { ApiSuccessResponse } from '@app/decorators/app.swagger.decorator';
 import {
@@ -12,9 +12,17 @@ import type {
 } from '@common/response/interfaces/response.interface';
 import { DashboardEventPermissions } from '@modules/auth/constants/auth.constant';
 import {
+    CurrentDiscordId,
     RequireAnyPermission,
     RequirePermission,
 } from '@modules/auth/decorators/auth.permission.decorator';
+import { TeamCommentSchema } from '@modules/team/dtos/team.comment.dto';
+import type { TeamCommentDto } from '@modules/team/dtos/team.comment.dto';
+import { TeamCommentCreateRequestSchema } from '@modules/team/dtos/request/team.comment.create.request.dto';
+import type { TeamCommentCreateRequestDto } from '@modules/team/dtos/request/team.comment.create.request.dto';
+import { TeamCommentGetRequestSchema } from '@modules/team/dtos/request/team.comment.get.request.dto';
+import type { TeamCommentGetRequestDto } from '@modules/team/dtos/request/team.comment.get.request.dto';
+import { TeamCommentHttpService } from '@modules/team/services/team.comment.http.service';
 import { TeamSchema } from '@modules/team/dtos/team.dto';
 import type { TeamDto } from '@modules/team/dtos/team.dto';
 import { TeamCreateRequestSchema } from '@modules/team/dtos/request/team.create.request.dto';
@@ -30,7 +38,10 @@ import { TeamHttpService } from '@modules/team/services/team.http.service';
 @Controller({ version: '1', path: '/team' })
 @ApiTags('Teams')
 export class TeamStaffController {
-    constructor(private readonly teamHttpService: TeamHttpService) {}
+    constructor(
+        private readonly teamHttpService: TeamHttpService,
+        private readonly teamCommentHttpService: TeamCommentHttpService,
+    ) {}
 
     @Get('/list')
     @ApiSuccessResponse('List event teams', TeamSchema, 200, 'paginated')
@@ -100,5 +111,56 @@ export class TeamStaffController {
         params: TeamGetRequestDto,
     ): Promise<IResponseReturn<TeamDto>> {
         return this.teamHttpService.archive(params);
+    }
+
+    // Internal notes about a team's people: HR and reviewers read and write them, not every dashboard member.
+    @Get('/comment/list/:id')
+    @ApiSuccessResponse(
+        'List the comments of a team, oldest first',
+        TeamCommentSchema,
+        200,
+        'list',
+    )
+    @RequireAnyPermission(['events.create', 'events.review'])
+    async listComments(
+        @Param({
+            schema: TeamGetRequestSchema,
+            httpStatus: HttpStatus.BAD_REQUEST,
+        })
+        params: TeamGetRequestDto,
+    ): Promise<IResponseReturn<TeamCommentDto[]>> {
+        return this.teamCommentHttpService.getListByTeamId(params);
+    }
+
+    @Post('/comment/create/:id')
+    @ApiSuccessResponse('Leave a comment on a team', TeamCommentSchema, 201)
+    @RequireAnyPermission(['events.create', 'events.review'])
+    async createComment(
+        @Param({
+            schema: TeamGetRequestSchema,
+            httpStatus: HttpStatus.BAD_REQUEST,
+        })
+        params: TeamGetRequestDto,
+        @Body({
+            schema: TeamCommentCreateRequestSchema,
+            httpStatus: HttpStatus.BAD_REQUEST,
+        })
+        body: TeamCommentCreateRequestDto,
+        @CurrentDiscordId() discordId: string,
+    ): Promise<IResponseReturn<TeamCommentDto>> {
+        return this.teamCommentHttpService.create(params, body, discordId);
+    }
+
+    @Delete('/comment/delete/:id')
+    @ApiSuccessResponse('Delete a team comment', TeamCommentSchema, 200)
+    @RequirePermission('events.create')
+    async deleteComment(
+        @Param({
+            schema: TeamCommentGetRequestSchema,
+            httpStatus: HttpStatus.BAD_REQUEST,
+        })
+        params: TeamCommentGetRequestDto,
+    ): Promise<IResponseReturn<TeamCommentDto>> {
+        return this.teamCommentHttpService.delete(params);
     }
 }

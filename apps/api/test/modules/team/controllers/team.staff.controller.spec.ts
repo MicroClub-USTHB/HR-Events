@@ -9,7 +9,16 @@ import {
 } from '@modules/auth/constants/auth.constant';
 import { TeamStaffController } from '@modules/team/controllers/team.staff.controller';
 
-const handlers = ['list', 'get', 'create', 'update', 'archive'] as const;
+const handlers = [
+    'list',
+    'get',
+    'create',
+    'update',
+    'archive',
+    'listComments',
+    'createComment',
+    'deleteComment',
+] as const;
 
 function pipesOf(handler: (typeof handlers)[number]): PipeTransform[] {
     const args = Reflect.getMetadata(
@@ -51,7 +60,7 @@ describe('TeamStaffController', () => {
         }
     });
 
-    it.each(['create', 'update', 'archive'] as const)(
+    it.each(['create', 'update', 'archive', 'deleteComment'] as const)(
         'requires events.create on %s',
         handler => {
             expect(
@@ -72,6 +81,18 @@ describe('TeamStaffController', () => {
                     TeamStaffController.prototype[handler],
                 ),
             ).toEqual([...DashboardEventPermissions]);
+        },
+    );
+
+    it.each(['listComments', 'createComment'] as const)(
+        'keeps the internal notes to HR and reviewers on %s',
+        handler => {
+            expect(
+                Reflect.getMetadata(
+                    AuthRequireAnyPermissionMetaKey,
+                    TeamStaffController.prototype[handler],
+                ),
+            ).toEqual(['events.create', 'events.review']);
         },
     );
 });

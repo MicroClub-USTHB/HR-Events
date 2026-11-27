@@ -25,7 +25,10 @@ export type PersonDetailProps = PersonLists & {
   /** Cosmetic: the API refuses every change without events.create or on an archived event. */
   editable: boolean
   /** Shown under the details: what other features say about this event person, composed by the route. */
-  personExtra?: (eventPersonId: string) => ReactNode
+  personExtra?: (person: {
+    id: string
+    sourceSubmissionId: string | null
+  }) => ReactNode
 }
 
 // The content of the drawer: one event person, or why they cannot be shown.
@@ -97,7 +100,10 @@ export function PersonDetail({
   return (
     <div className="flex flex-col gap-6">
       <PersonSummary person={person.data} {...rest} />
-      {personExtra?.(id)}
+      {personExtra?.({
+        id,
+        sourceSubmissionId: person.data.sourceSubmissionId,
+      })}
     </div>
   )
 }

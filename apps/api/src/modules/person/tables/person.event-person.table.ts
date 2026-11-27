@@ -12,6 +12,8 @@ export const eventPersonTable = pgTable(
         workflowId: uuid('workflow_id').notNull(),
         stageId: uuid('stage_id').notNull(),
         teamId: uuid('team_id'),
+        // What the person typed when they joined their team under another spelling ("Alpah" for "Alpha"); null otherwise.
+        teamTypedName: text('team_typed_name'),
         sourceSubmissionId: uuid('source_submission_id'),
         addedBy: text('added_by'),
         createdAt: timestamp('created_at', { withTimezone: true })

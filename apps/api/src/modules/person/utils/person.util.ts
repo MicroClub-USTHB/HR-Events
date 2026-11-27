@@ -34,6 +34,7 @@ export class PersonUtil {
             workflowId: eventPerson.workflowId,
             stageId: eventPerson.stageId,
             teamId: eventPerson.teamId,
+            teamTypedName: eventPerson.teamTypedName,
             sourceSubmissionId: eventPerson.sourceSubmissionId,
             addedBy: eventPerson.addedBy,
             name: eventPerson.name,
