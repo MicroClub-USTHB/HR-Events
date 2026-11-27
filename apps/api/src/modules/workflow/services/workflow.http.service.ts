@@ -5,6 +5,7 @@ import type { WorkflowCreateRequestDto } from '@modules/workflow/dtos/request/wo
 import type { WorkflowGetRequestDto } from '@modules/workflow/dtos/request/workflow.get.request.dto';
 import type { WorkflowHistoryRequestDto } from '@modules/workflow/dtos/request/workflow.history.request.dto';
 import type { WorkflowListRequestDto } from '@modules/workflow/dtos/request/workflow.list.request.dto';
+import type { WorkflowSeedDefaultsRequestDto } from '@modules/workflow/dtos/request/workflow.seed-defaults.request.dto';
 import type { WorkflowStageCreateRequestDto } from '@modules/workflow/dtos/request/workflow.stage.create.request.dto';
 import type { WorkflowStageGetRequestDto } from '@modules/workflow/dtos/request/workflow.stage.get.request.dto';
 import type { WorkflowStageReorderRequestDto } from '@modules/workflow/dtos/request/workflow.stage.reorder.request.dto';
@@ -87,6 +88,18 @@ export class WorkflowHttpService {
 
         return {
             data: this.mapWorkflow(workflow),
+        };
+    }
+
+    async seedDefaults(
+        dto: WorkflowSeedDefaultsRequestDto,
+    ): Promise<IResponseReturn<WorkflowDto[]>> {
+        const workflows = await this.workflowDomain.seedEventFromDefaults(
+            dto.eventId,
+        );
+
+        return {
+            data: workflows.map(w => this.mapWorkflow(w)),
         };
     }
 

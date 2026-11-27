@@ -20,27 +20,8 @@ describe('EventUpdateRequestSchema', () => {
         ).toThrow();
     });
 
-    it('accepts a patch without a phaseId', () => {
+    it('accepts an empty patch', () => {
         expect(EventUpdateRequestSchema.parse({})).toEqual({});
-    });
-
-    it('rejects a null phaseId so a patch cannot clear the phase', () => {
-        expect(() =>
-            EventUpdateRequestSchema.parse({ phaseId: null }),
-        ).toThrow();
-    });
-
-    it('rejects a phaseId that is not a uuid', () => {
-        expect(() =>
-            EventUpdateRequestSchema.parse({ phaseId: 'ideation' }),
-        ).toThrow();
-    });
-
-    it('accepts a patch that changes the phase', () => {
-        const phaseId = '1a043186-fdd7-4d02-9bb7-9ac2f5b030db';
-        expect(EventUpdateRequestSchema.parse({ phaseId })).toEqual({
-            phaseId,
-        });
     });
 
     it('transforms a provided start into a Date value', () => {

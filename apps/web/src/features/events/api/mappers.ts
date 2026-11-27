@@ -3,7 +3,6 @@ import { EnumEventStatusCodeError } from '@hr-event/contracts'
 import type {
   CreateEventDto,
   EventDto,
-  EventPhaseDto,
   UpdateEventDto,
 } from '@hr-event/contracts'
 import { ApiError } from '@/shared/types'
@@ -11,7 +10,6 @@ import type {
   CreateEventInput,
   EventError,
   EventFilters,
-  EventPhase,
   HrEvent,
   UpdateEventInput,
 } from '../types'
@@ -50,17 +48,12 @@ export function toUpdateEventDto(input: UpdateEventInput): UpdateEventDto {
 
 // One cache entry per real query: a blank search is no search (the API also refuses an empty one).
 export function toEventListFilters(filters: EventFilters): EventFilters {
-  const { search, phaseId, ...rest } = filters
+  const { search, ...rest } = filters
   const term = search?.trim()
   return {
     ...rest,
     ...(term ? { search: term } : {}),
-    ...(phaseId ? { phaseId } : {}),
   }
-}
-
-export function toEventPhase(dto: EventPhaseDto): EventPhase {
-  return { id: dto.id, name: dto.name, position: dto.position }
 }
 
 // The API's error body: a 5-digit statusCode, and per-field errors on a 422.
@@ -76,7 +69,7 @@ interface EventErrorText {
   field?: string
 }
 
-// Matched by statusCode, not HTTP status: four of these share 409. `field` puts the message under that form field.
+// Matched by statusCode, not HTTP status: several of these share one HTTP status. `field` puts the message under that form field.
 // The codes come from @hr-event/contracts, the list the API raises; `satisfies` makes every code need a message.
 const EVENT_ERRORS: Partial<Record<number, EventErrorText>> = {
   [EnumEventStatusCodeError.notFound]: {
@@ -88,23 +81,6 @@ const EVENT_ERRORS: Partial<Record<number, EventErrorText>> = {
   },
   [EnumEventStatusCodeError.archived]: {
     message: 'An archived event cannot be changed.',
-  },
-  [EnumEventStatusCodeError.phaseNotFound]: {
-    message: 'This phase no longer exists.',
-    field: 'phaseId',
-  },
-  [EnumEventStatusCodeError.phaseNameTaken]: {
-    message: 'A phase with this name already exists.',
-    field: 'name',
-  },
-  [EnumEventStatusCodeError.phaseInUse]: {
-    message: 'This phase is used by an event, so it cannot be deleted.',
-  },
-  [EnumEventStatusCodeError.phaseReorderInvalid]: {
-    message: 'The phase list changed meanwhile. Reload it, then try again.',
-  },
-  [EnumEventStatusCodeError.phaseListFull]: {
-    message: 'The phase list is full (100 phases at most).',
   },
 } satisfies Record<EnumEventStatusCodeError, EventErrorText>
 

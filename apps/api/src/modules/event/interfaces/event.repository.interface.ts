@@ -8,7 +8,6 @@ import type {
 
 export interface IEventListOptions {
     includeArchived: boolean;
-    phaseId?: string;
     search?: string;
 }
 

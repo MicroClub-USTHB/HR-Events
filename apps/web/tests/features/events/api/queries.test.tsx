@@ -2,13 +2,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { describe, expect, it } from 'vitest'
-import {
-  eventListOptions,
-  useEvent,
-  useEvents,
-  usePhases,
-} from '@/features/events'
-import { eventDto, phaseDto, secondPhaseDto } from '../../../mocks/handlers'
+import { eventListOptions, useEvent, useEvents } from '@/features/events'
+import { eventDto } from '../../../mocks/handlers'
 
 function createWrapper() {
   const queryClient = new QueryClient({
@@ -41,18 +36,6 @@ describe('events queries', () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
     expect(result.current.data?.endsAt).toEqual(new Date(eventDto.endsAt))
-  })
-
-  it('gives the phases in their order', async () => {
-    const { result } = renderHook(() => usePhases(), {
-      wrapper: createWrapper(),
-    })
-
-    await waitFor(() => expect(result.current.isSuccess).toBe(true))
-    expect(result.current.data?.map((phase) => phase.name)).toEqual([
-      phaseDto.name,
-      secondPhaseDto.name,
-    ])
   })
 
   it('shares one cache entry between a blank search and no search', () => {

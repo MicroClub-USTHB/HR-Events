@@ -7,7 +7,6 @@ const validBody = {
     endsAt: '2026-11-01T18:00:00.000Z',
     location: 'USTHB',
     description: '',
-    phaseId: '1a043186-fdd7-4d02-9bb7-9ac2f5b030db',
 };
 
 describe('EventCreateRequestSchema', () => {
@@ -17,7 +16,6 @@ describe('EventCreateRequestSchema', () => {
             name: '  Hackathon  ',
         });
         expect(parsed.name).toBe('Hackathon');
-        expect(parsed.phaseId).toBe(validBody.phaseId);
     });
 
     it('transforms the dates into Date values', () => {
@@ -39,25 +37,11 @@ describe('EventCreateRequestSchema', () => {
         ).toThrow();
     });
 
-    it('accepts a body without a phaseId', () => {
-        const { phaseId: _omitted, ...withoutPhase } = validBody;
-        expect(
-            EventCreateRequestSchema.parse(withoutPhase).phaseId,
-        ).toBeUndefined();
-    });
-
-    it('rejects a phaseId that is not a uuid', () => {
-        expect(() =>
-            EventCreateRequestSchema.parse({
-                ...validBody,
-                phaseId: 'ideation',
-            }),
-        ).toThrow();
-    });
-
-    it('rejects a null phaseId', () => {
-        expect(() =>
-            EventCreateRequestSchema.parse({ ...validBody, phaseId: null }),
-        ).toThrow();
+    it('ignores a phaseId, which no longer exists', () => {
+        const parsed = EventCreateRequestSchema.parse({
+            ...validBody,
+            phaseId: '1a043186-fdd7-4d02-9bb7-9ac2f5b030db',
+        });
+        expect(parsed).not.toHaveProperty('phaseId');
     });
 });

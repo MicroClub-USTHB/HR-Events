@@ -31,6 +31,24 @@ describe('workflowsService', () => {
     })
   })
 
+  it('copies the defaults into an event with a POST of the event id', async () => {
+    let body: unknown
+    server.use(
+      http.post(
+        `${apiUrl}/v1/staff/workflow/seed-defaults`,
+        async ({ request }) => {
+          body = await request.json()
+          return HttpResponse.json({ data: [workflowDto] }, { status: 201 })
+        },
+      ),
+    )
+
+    await expect(
+      workflowsService.seedDefaults({ eventId: eventDto.id }),
+    ).resolves.toEqual([workflowDto])
+    expect(body).toEqual({ eventId: eventDto.id })
+  })
+
   it('lists the defaults without an event filter', async () => {
     let url: URL | undefined
     server.use(

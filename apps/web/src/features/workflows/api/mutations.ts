@@ -23,6 +23,18 @@ export function useCreateWorkflow() {
   })
 }
 
+// A new event starts from the club defaults: the route calls this right after the event is created.
+export function useSeedEventWorkflows() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (eventId: string) => {
+      const dtos = await workflowsService.seedDefaults({ eventId })
+      await refreshLists(queryClient)
+      return dtos.map(toWorkflow)
+    },
+  })
+}
+
 export function useRenameWorkflow() {
   const queryClient = useQueryClient()
   return useMutation({

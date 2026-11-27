@@ -1,6 +1,6 @@
 import { McSkeleton } from '@/shared/components/ui/mc-skeleton'
 
-// Shaped like the detail page (back link, title, phase, tabs), so nothing jumps when the data arrives.
+// Shaped like the detail page (back link, title, tabs), so nothing jumps when the data arrives.
 export function EventDetailSkeleton() {
   return (
     <div className="flex flex-col gap-6">
