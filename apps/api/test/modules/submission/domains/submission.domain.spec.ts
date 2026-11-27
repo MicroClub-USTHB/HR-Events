@@ -75,6 +75,7 @@ const openForm: IFormWithFields = {
             helpText: null,
             required: true,
             options: null,
+            settings: null,
             position: 1,
             createdAt: new Date(),
             updatedAt: new Date(),

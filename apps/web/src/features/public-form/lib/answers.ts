@@ -6,6 +6,7 @@ import type {
   PublicFormAnswers,
   PublicFormField,
   PublicFormFieldErrors,
+  PublicFormSubmitValue,
 } from '../types'
 
 // Mirrors the API's SubmissionValidatorUtil; the server stays the authority and its 422 replaces these.
@@ -14,6 +15,7 @@ export const SHORT_TEXT_MAX = 255
 export const LONG_TEXT_MAX = 2000
 export const EMAIL_MAX = 254
 export const TEAM_NAME_MAX = 120
+export const URL_MAX = 2048
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const PHONE_REGEX = /^\+?[0-9\s\-().]{6,25}$/
@@ -27,20 +29,132 @@ const textSchema = (
   max: number,
   format?: { pattern: RegExp; message: string },
 ) => {
-  let schema = z.string().trim().max(max, `Keep this under ${max} characters.`)
+  // A limit HR set can tighten the platform's, never loosen it.
+  const longest = Math.min(field.settings?.maxLength ?? max, max)
+  const shortest = field.settings?.minLength
+  let schema = z
+    .string()
+    .trim()
+    .max(longest, `Keep this under ${longest} characters.`)
   if (field.required) {
     schema = schema.min(1, requiredMessage(field))
   }
+  // An optional field left empty is valid; only a filled value must meet the limits and the format.
+  const filled = schema.refine(
+    (value) =>
+      shortest === undefined || value === '' || value.length >= shortest,
+    `Use at least ${shortest} characters.`,
+  )
   if (format) {
     const { pattern, message } = format
-    // An optional field left empty is valid; only a filled value must match.
-    return schema.refine(
+    return filled.refine(
       (value) => value === '' || pattern.test(value),
       message,
     )
   }
-  return schema
+  return filled
 }
+
+const isWebAddress = (value: string) => {
+  try {
+    const { protocol } = new URL(value)
+    return protocol === 'http:' || protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
+const urlSchema = (field: PublicFormField) => {
+  let schema = z
+    .string()
+    .trim()
+    .max(URL_MAX, `Keep this under ${URL_MAX} characters.`)
+  if (field.required) {
+    schema = schema.min(1, requiredMessage(field))
+  }
+  return schema.refine(
+    (value) => value === '' || isWebAddress(value),
+    'Enter a web address starting with http:// or https://.',
+  )
+}
+
+// The box holds text; the answer sent is a number (or empty, for an optional field left blank).
+const numberSchema = (field: PublicFormField) => {
+  const { min, max, integer } = field.settings ?? {}
+  return z
+    .string()
+    .trim()
+    .transform((value, ctx): number | '' => {
+      if (value === '') {
+        if (field.required) {
+          ctx.addIssue({ code: 'custom', message: requiredMessage(field) })
+          return z.NEVER
+        }
+        return ''
+      }
+      const parsed = Number(value)
+      if (!Number.isFinite(parsed)) {
+        ctx.addIssue({ code: 'custom', message: 'Enter a number.' })
+        return z.NEVER
+      }
+      if (integer && !Number.isInteger(parsed)) {
+        ctx.addIssue({ code: 'custom', message: 'Enter a whole number.' })
+        return z.NEVER
+      }
+      if (typeof min === 'number' && parsed < min) {
+        ctx.addIssue({ code: 'custom', message: `Enter at least ${min}.` })
+        return z.NEVER
+      }
+      if (typeof max === 'number' && parsed > max) {
+        ctx.addIssue({ code: 'custom', message: `Enter at most ${max}.` })
+        return z.NEVER
+      }
+      return parsed
+    })
+}
+
+const DAY_REGEX = /^\d{4}-\d{2}-\d{2}$/
+
+// A day as the date box gives it, YYYY-MM-DD, which also compares correctly as text.
+const dateSchema = (field: PublicFormField) => {
+  const { min, max } = field.settings ?? {}
+  let schema = z.string().trim()
+  if (field.required) {
+    schema = schema.min(1, requiredMessage(field))
+  }
+  return schema.superRefine((value, ctx) => {
+    if (value === '') {
+      return
+    }
+    if (!DAY_REGEX.test(value) || Number.isNaN(Date.parse(value))) {
+      ctx.addIssue({ code: 'custom', message: 'Choose a valid day.' })
+    } else if (typeof min === 'string' && value < min) {
+      ctx.addIssue({
+        code: 'custom',
+        message: `Choose a day on or after ${min}.`,
+      })
+    } else if (typeof max === 'string' && value > max) {
+      ctx.addIssue({
+        code: 'custom',
+        message: `Choose a day on or before ${max}.`,
+      })
+    }
+  })
+}
+
+// A tick box: its state is the text 'true' or 'false'; the answer sent is a boolean. A required one must be ticked.
+const yesNoSchema = (field: PublicFormField) =>
+  z.string().transform((value, ctx): boolean => {
+    const ticked = value === 'true'
+    if (field.required && !ticked) {
+      ctx.addIssue({
+        code: 'custom',
+        message: `${field.label} must be accepted.`,
+      })
+      return z.NEVER
+    }
+    return ticked
+  })
 
 const choiceSchema = (field: PublicFormField) => {
   let schema = z.string().trim()
@@ -66,7 +180,9 @@ const multipleChoiceSchema = (field: PublicFormField) => {
   )
 }
 
-function answerSchema(field: PublicFormField): z.ZodType<PublicFormAnswer> {
+function answerSchema(
+  field: PublicFormField,
+): z.ZodType<PublicFormSubmitValue, PublicFormAnswer> {
   switch (field.type) {
     case 'short_text':
       return textSchema(
@@ -99,6 +215,14 @@ function answerSchema(field: PublicFormField): z.ZodType<PublicFormAnswer> {
     // An existing team's name or a new one: the API joins or creates it when the answers are pulled.
     case 'team':
       return textSchema(field, TEAM_NAME_MAX)
+    case 'number':
+      return numberSchema(field)
+    case 'date':
+      return dateSchema(field)
+    case 'url':
+      return urlSchema(field)
+    case 'yes_no':
+      return yesNoSchema(field)
     case 'file':
       // The API refuses file fields on a public form; a stored definition that still has one is caught there.
       return z.string()
@@ -106,7 +230,10 @@ function answerSchema(field: PublicFormField): z.ZodType<PublicFormAnswer> {
 }
 
 export function answersSchema(fields: PublicFormField[]) {
-  const shape: Record<string, z.ZodType<PublicFormAnswer>> = {}
+  const shape: Record<
+    string,
+    z.ZodType<PublicFormSubmitValue, PublicFormAnswer>
+  > = {}
   for (const field of fields) {
     shape[field.key] = answerSchema(field)
   }
@@ -116,7 +243,12 @@ export function answersSchema(fields: PublicFormField[]) {
 export function emptyAnswers(form: PublicForm): PublicFormAnswers {
   const answers: PublicFormAnswers = {}
   for (const field of form.fields) {
-    answers[field.key] = field.type === 'multiple_choice' ? [] : ''
+    answers[field.key] =
+      field.type === 'multiple_choice'
+        ? []
+        : field.type === 'yes_no'
+          ? 'false'
+          : ''
   }
   return answers
 }

@@ -49,8 +49,8 @@ export function FormsPanel({
 
   return (
     <section className="flex flex-col gap-4" aria-labelledby={headingId}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id={headingId} className="header-xs text-foreground">
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <h2 id={headingId} className="sr-only">
           Forms
         </h2>
         {/* The empty state carries its own button. */}

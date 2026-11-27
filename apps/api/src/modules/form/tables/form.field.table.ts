@@ -9,6 +9,7 @@ import {
     uuid,
 } from 'drizzle-orm/pg-core';
 import type { EnumFormFieldType } from '@modules/form/enums/form.field-type.enum';
+import type { IFormFieldSettings } from '@modules/form/interfaces/form.field.settings.interface';
 
 export const formFieldTable = pgTable(
     'form_fields',
@@ -21,6 +22,7 @@ export const formFieldTable = pgTable(
         helpText: text('help_text'),
         required: boolean('required').notNull().default(false),
         options: jsonb('options').$type<string[]>(),
+        settings: jsonb('settings').$type<IFormFieldSettings>(),
         position: integer('position').notNull(),
         createdAt: timestamp('created_at', { withTimezone: true })
             .notNull()

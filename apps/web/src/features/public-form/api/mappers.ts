@@ -6,7 +6,7 @@ import type {
 import { ApiError } from '@/shared/types'
 import type {
   PublicForm,
-  PublicFormAnswers,
+  PublicFormSubmitAnswers,
   PublicFormFailure,
   PublicFormFieldErrors,
 } from '../types'
@@ -29,6 +29,7 @@ export function toPublicForm(dto: PublicFormDto): PublicForm {
         helpText: field.helpText,
         required: field.required,
         options: field.options ? [...field.options] : [],
+        settings: field.settings ? { ...field.settings } : null,
         position: field.position,
       })),
   }
@@ -36,11 +37,15 @@ export function toPublicForm(dto: PublicFormDto): PublicForm {
 
 // Trimming here keeps a stray space from failing the API's format checks; the API still decides.
 export function toSubmitAnswersDto(
-  answers: PublicFormAnswers,
+  answers: PublicFormSubmitAnswers,
 ): SubmitAnswersRequestDto {
   const payload: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(answers)) {
-    payload[key] = Array.isArray(value) ? [...value] : value.trim()
+    payload[key] = Array.isArray(value)
+      ? [...value]
+      : typeof value === 'string'
+        ? value.trim()
+        : value
   }
   return { answers: payload }
 }

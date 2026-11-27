@@ -12,7 +12,9 @@ import { EventDomain } from '@modules/event/domains/event.domain';
 import { EventArchivedException } from '@modules/event/exceptions/event.archived.exception';
 import {
     FormClientRefFieldKey,
+    FormDescriptionMaxLength,
     FormReservedDiscordFieldKey,
+    FormShortTextMaxLength,
 } from '@modules/form/constants/form.constant';
 import { EnumFormFieldType } from '@modules/form/enums/form.field-type.enum';
 import { EnumFormPurpose } from '@modules/form/enums/form.purpose.enum';
@@ -37,6 +39,7 @@ import type {
     IFormField,
     IFormFieldInsert,
 } from '@modules/form/interfaces/form.field.interface';
+import type { IFormFieldSettings } from '@modules/form/interfaces/form.field.settings.interface';
 import type {
     IForm,
     IFormInsert,
@@ -74,6 +77,7 @@ export interface IFormFieldCreateInput {
     helpText?: string | null;
     required: boolean;
     options?: string[] | null;
+    settings?: IFormFieldSettings | null;
 }
 
 export interface IFormFieldUpdateInput {
@@ -81,6 +85,7 @@ export interface IFormFieldUpdateInput {
     helpText?: string | null;
     required?: boolean;
     options?: string[] | null;
+    settings?: IFormFieldSettings | null;
 }
 
 @Injectable()
@@ -146,6 +151,88 @@ export class FormDomain {
         const existing = await this.formRepository.findOneBySlug(slug);
         if (existing && existing.id !== excludeFormId) {
             throw new FormSlugTakenException();
+        }
+    }
+
+    /**
+     * Which constraints fit which type: text lengths, number bounds, date bounds. Anything else is refused, so a
+     * stored constraint always means something to the validator and to the MCID schema.
+     */
+    private assertSettingsValid(
+        type: EnumFormFieldType,
+        settings?: IFormFieldSettings | null,
+    ): void {
+        if (!settings || Object.keys(settings).length === 0) {
+            return;
+        }
+        const allowedKeys: Record<string, string[]> = {
+            [EnumFormFieldType.short_text]: ['minLength', 'maxLength'],
+            [EnumFormFieldType.long_text]: ['minLength', 'maxLength'],
+            [EnumFormFieldType.number]: ['min', 'max', 'integer'],
+            [EnumFormFieldType.date]: ['min', 'max'],
+        };
+        const allowed = allowedKeys[type] ?? [];
+        const unknownKey = Object.keys(settings).find(
+            key => !allowed.includes(key),
+        );
+        if (unknownKey !== undefined) {
+            throw new FormInvalidFieldSetException(
+                allowed.length === 0
+                    ? `A ${type} field takes no constraints`
+                    : `A ${type} field cannot have "${unknownKey}" (allowed: ${allowed.join(', ')})`,
+            );
+        }
+
+        if (type === EnumFormFieldType.number) {
+            const { min, max } = settings;
+            if (
+                (min !== undefined && typeof min !== 'number') ||
+                (max !== undefined && typeof max !== 'number')
+            ) {
+                throw new FormInvalidFieldSetException(
+                    'The bounds of a number field must be numbers',
+                );
+            }
+        }
+        if (type === EnumFormFieldType.date) {
+            const { min, max } = settings;
+            if (
+                (min !== undefined && typeof min !== 'string') ||
+                (max !== undefined && typeof max !== 'string')
+            ) {
+                throw new FormInvalidFieldSetException(
+                    'The bounds of a date field must be days (YYYY-MM-DD)',
+                );
+            }
+        }
+        if (
+            settings.min !== undefined &&
+            settings.max !== undefined &&
+            settings.min > settings.max
+        ) {
+            throw new FormInvalidFieldSetException(
+                'The minimum cannot be above the maximum',
+            );
+        }
+
+        const { minLength, maxLength } = settings;
+        if (
+            minLength !== undefined &&
+            maxLength !== undefined &&
+            minLength > maxLength
+        ) {
+            throw new FormInvalidFieldSetException(
+                'The minimum length cannot be above the maximum length',
+            );
+        }
+        const cap =
+            type === EnumFormFieldType.short_text
+                ? FormShortTextMaxLength
+                : FormDescriptionMaxLength;
+        if (maxLength !== undefined && maxLength > cap) {
+            throw new FormInvalidFieldSetException(
+                `The maximum length cannot be above ${cap} characters`,
+            );
         }
     }
 
@@ -487,6 +574,7 @@ export class FormDomain {
         }
 
         this.assertOptionsValid(input.type, input.options);
+        this.assertSettingsValid(input.type, input.settings);
 
         if (input.type === EnumFormFieldType.team) {
             await this.assertTeamFieldAllowed(form);
@@ -504,6 +592,10 @@ export class FormDomain {
             helpText: input.helpText ? input.helpText.trim() : null,
             required: input.required,
             options: input.options ? input.options.map(o => o.trim()) : null,
+            settings:
+                input.settings && Object.keys(input.settings).length > 0
+                    ? input.settings
+                    : null,
             position: currentCount + 1,
         };
 
@@ -529,7 +621,11 @@ export class FormDomain {
         // Making a field mandatory or changing choice options would no longer
         // match the schema registered on the MCID webhook.
         const tightensRequired = input.required === true && !field.required;
-        if (tightensRequired || input.options !== undefined) {
+        if (
+            tightensRequired ||
+            input.options !== undefined ||
+            input.settings !== undefined
+        ) {
             this.assertSchemaEditable(form);
         }
 
@@ -566,6 +662,14 @@ export class FormDomain {
             updateData.options = input.options
                 ? input.options.map(o => o.trim())
                 : null;
+        }
+
+        if (input.settings !== undefined) {
+            this.assertSettingsValid(field.type, input.settings);
+            updateData.settings =
+                input.settings && Object.keys(input.settings).length > 0
+                    ? input.settings
+                    : null;
         }
 
         const updated = await this.formFieldRepository.updateById(
@@ -669,10 +773,6 @@ export class FormDomain {
             return form;
         }
 
-        if (!form.webhookId || !form.webhookSecretEnc || form.webhookGoneAt) {
-            throw new FormWebhookNotLinkedException();
-        }
-
         const fields = await this.formFieldRepository.findAllByFormId(id);
         if (fields.length === 0) {
             throw new FormNotReadyToOpenException('Form has no fields');
@@ -714,6 +814,19 @@ export class FormDomain {
             throw new FormNotReadyToOpenException(
                 'A team field needs a registration form whose workflow is for participants',
             );
+        }
+
+        // The form is valid: make sure it has its MCID webhook. HR never creates it by hand: opening a form that has
+        // none (or whose webhook is gone) creates it from the fields, so a new form's URL simply starts working.
+        if (!form.webhookId || !form.webhookSecretEnc || form.webhookGoneAt) {
+            const synced = await this.syncWebhook(id);
+            if (
+                !synced.webhookId ||
+                !synced.webhookSecretEnc ||
+                synced.webhookGoneAt
+            ) {
+                throw new FormWebhookNotLinkedException();
+            }
         }
 
         const updated = await this.formRepository.updateById(id, {
@@ -931,6 +1044,7 @@ export class FormDomain {
                 required: f.required,
                 options:
                     f.type === EnumFormFieldType.team ? teamNames : f.options,
+                settings: f.settings,
                 position: f.position,
             })),
         };

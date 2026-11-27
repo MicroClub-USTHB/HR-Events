@@ -26,7 +26,24 @@ export type FormFieldType =
   | "email"
   | "phone"
   | "file"
-  | "team";
+  | "team"
+  | "number"
+  | "date"
+  | "url"
+  | "yes_no";
+
+/**
+ * The constraints a field can carry, by type: `minLength`/`maxLength` on texts, `min`/`max`/`integer` on numbers
+ * and `min`/`max` (a `YYYY-MM-DD` day) on dates. A field with none has null settings.
+ * @public
+ */
+export interface FormFieldSettings {
+  min?: number | string;
+  max?: number | string;
+  integer?: boolean;
+  minLength?: number;
+  maxLength?: number;
+}
 
 /**
  * Wire shape of a FormField (spec "Data model"): camelCase, ISO-8601 strings.
@@ -41,6 +58,7 @@ export interface FormFieldDto {
   helpText: string | null;
   required: boolean;
   options: string[] | null;
+  settings: FormFieldSettings | null;
   position: number;
   createdAt: string;
   updatedAt: string;
@@ -58,6 +76,7 @@ export interface PublicFormFieldDto {
   helpText: string | null;
   required: boolean;
   options: string[] | null;
+  settings: FormFieldSettings | null;
   position: number;
 }
 
@@ -139,6 +158,7 @@ export interface CreateFormFieldDto {
   helpText?: string | null;
   required: boolean;
   options?: string[] | null;
+  settings?: FormFieldSettings | null;
 }
 
 /**
@@ -150,6 +170,7 @@ export interface UpdateFormFieldDto {
   helpText?: string | null;
   required?: boolean;
   options?: string[] | null;
+  settings?: FormFieldSettings | null;
 }
 
 /**

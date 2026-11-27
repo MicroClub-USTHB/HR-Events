@@ -5,6 +5,7 @@ import {
     FormFieldKeyPattern,
     FormFieldLabelMaxLength,
 } from '@modules/form/constants/form.constant';
+import { FormFieldSettingsSchema } from '@modules/form/dtos/form.field.settings.dto';
 import { EnumFormFieldType } from '@modules/form/enums/form.field-type.enum';
 
 /**
@@ -27,6 +28,7 @@ export const FormFieldCreateRequestSchema = z.object({
     helpText: z.string().trim().max(FormFieldHelpTextMaxLength).nullish(),
     required: z.boolean().default(false),
     options: z.array(z.string().trim().min(1)).nullish(),
+    settings: FormFieldSettingsSchema.nullish(),
 });
 
 /**

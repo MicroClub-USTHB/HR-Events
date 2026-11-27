@@ -3,6 +3,7 @@ import {
     FormFieldHelpTextMaxLength,
     FormFieldLabelMaxLength,
 } from '@modules/form/constants/form.constant';
+import { FormFieldSettingsSchema } from '@modules/form/dtos/form.field.settings.dto';
 
 /**
  * Validates the body for updating a form field.
@@ -18,6 +19,7 @@ export const FormFieldUpdateRequestSchema = z.object({
         .optional(),
     required: z.boolean().optional(),
     options: z.array(z.string().trim().min(1)).nullable().optional(),
+    settings: FormFieldSettingsSchema.nullable().optional(),
 });
 
 /**

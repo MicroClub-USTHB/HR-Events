@@ -8,6 +8,7 @@ import {
   toFieldKey,
   toFormError,
   toLinkWebhookDto,
+  toSettings,
   toSlug,
   toUpdateFormDto,
   toUpdateFormFieldDto,
@@ -124,6 +125,7 @@ describe('toCreateFormFieldDto', () => {
         helpText: '',
         required: false,
         options: [' Beginner ', '', 'Expert'],
+        settings: null,
       }),
     ).toEqual({
       formId: 'form-1',
@@ -145,6 +147,7 @@ describe('toCreateFormFieldDto', () => {
         helpText: '',
         required: true,
         options: ['left over'],
+        settings: null,
       }).options,
     ).toBeNull()
   })
@@ -160,6 +163,7 @@ describe('toUpdateFormFieldDto', () => {
         helpText: trackFieldDto.helpText ?? '',
         required: true,
         options: ['Web', 'AI'],
+        settings: null,
       }),
     ).toEqual({
       label: 'Your track',
@@ -174,6 +178,7 @@ describe('toUpdateFormFieldDto', () => {
         helpText: '',
         required: false,
         options: ['Web', 'AI', 'Security'],
+        settings: null,
       }),
     ).toEqual({
       label: 'Track',
@@ -272,5 +277,74 @@ describe('toFormError', () => {
     expect(toFormError(new Error('boom')).message).toBe(
       'Something went wrong. Try again.',
     )
+  })
+})
+
+describe('field settings', () => {
+  const field = toEventFormDetail(draftFormDto).fields[1]
+  const base = {
+    label: 'Track',
+    helpText: trackFieldDto.helpText ?? '',
+    required: true,
+    options: ['Web', 'AI'],
+  }
+
+  it('sends the limits of a new field, leaving out the empty ones', () => {
+    expect(
+      toCreateFormFieldDto('form-1', {
+        key: 'age',
+        type: 'number',
+        label: 'Age',
+        helpText: '',
+        required: false,
+        options: [],
+        settings: { min: 16, max: undefined, integer: true },
+      }).settings,
+    ).toEqual({ min: 16, integer: true })
+  })
+
+  it('sends no settings key for a field without limits', () => {
+    expect(
+      toCreateFormFieldDto('form-1', {
+        key: 'bio',
+        type: 'long_text',
+        label: 'Bio',
+        helpText: '',
+        required: false,
+        options: [],
+        settings: {},
+      }),
+    ).not.toHaveProperty('settings')
+  })
+
+  it('sends changed limits on an update, and only then', () => {
+    expect(
+      toUpdateFormFieldDto(field, { ...base, settings: null }),
+    ).not.toHaveProperty('settings')
+    expect(
+      toUpdateFormFieldDto(field, { ...base, settings: { maxLength: 40 } }),
+    ).toMatchObject({ settings: { maxLength: 40 } })
+  })
+
+  it('clears the limits with null when they were removed', () => {
+    const limited = { ...field, settings: { maxLength: 40 } }
+    expect(
+      toUpdateFormFieldDto(limited, { ...base, settings: null }),
+    ).toMatchObject({ settings: null })
+  })
+})
+
+describe('toSettings', () => {
+  it('keeps what is filled in and drops the rest', () => {
+    expect(
+      toSettings({ min: 1, max: undefined, minLength: Number.NaN }),
+    ).toEqual({
+      min: 1,
+    })
+  })
+
+  it('is null for nothing at all', () => {
+    expect(toSettings({})).toBeNull()
+    expect(toSettings(null)).toBeNull()
   })
 })
