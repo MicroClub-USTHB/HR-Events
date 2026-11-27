@@ -35,6 +35,8 @@ import {
   TeamMembers,
   peopleKeys,
   peopleListOptions,
+  progressByTeam,
+  useEveryone,
   usePeopleSummary,
 } from '@/features/people'
 import type { PeopleFilters } from '@/features/people'
@@ -214,13 +216,7 @@ const panels: EventTabPanels = {
     overview: (event) => <NeedsAttention event={event} />,
   },
   teams: {
-    render: (event) => (
-      <TeamsPanel
-        eventId={event.id}
-        eventArchived={event.archived}
-        members={(teamId) => <TeamMembers eventId={event.id} teamId={teamId} />}
-      />
-    ),
+    render: (event) => <TeamsTab event={event} />,
     badge: (event) => <TeamsCount eventId={event.id} />,
     overview: (event, openTab) => (
       <TeamsSummary eventId={event.id} onOpen={openTab} />
@@ -243,6 +239,48 @@ const panels: EventTabPanels = {
   discord: {
     render: (event) => <DiscordPanel eventId={event.id} />,
   },
+}
+
+// A team's members come from the people feature; the route tells them where each one stands (the workflow stages)
+// and which teams they can be moved to, so no feature imports another.
+function TeamsTab({ event }: { event: HrEvent }) {
+  const workflows = useWorkflows(event.id)
+  const teams = useTeams(event.id)
+  const canEdit = useCan('events.create')
+  const everyone = useEveryone(event.id)
+  const stages = Object.fromEntries(
+    (workflows.data ?? []).flatMap((workflow) =>
+      workflow.stages.map(({ id, name, kind }) => [id, { name, kind }]),
+    ),
+  )
+
+  // Cheap (a few passes over the event's people), so it is not cached; it follows the people and the workflows.
+  const progress =
+    everyone.data && workflows.data
+      ? progressByTeam(
+          everyone.data,
+          Object.fromEntries(
+            Object.entries(stages).map(([id, { kind }]) => [id, kind]),
+          ),
+        )
+      : undefined
+
+  return (
+    <TeamsPanel
+      eventId={event.id}
+      eventArchived={event.archived}
+      progress={progress}
+      members={(teamId) => (
+        <TeamMembers
+          eventId={event.id}
+          teamId={teamId}
+          stages={workflows.data ? stages : undefined}
+          teams={teams.data?.map(({ id, name }) => ({ id, name }))}
+          editable={canEdit && !event.archived}
+        />
+      )}
+    />
+  )
 }
 
 // The workflows and teams are passed to the review tab, and a decision refreshes the people and
@@ -463,14 +501,14 @@ function PeopleTab({ event }: { event: HrEvent }) {
       teamsFailed={teams.isError}
       personTypes={personTypes.data}
       personTypesFailed={personTypes.isError}
-      personExtra={(eventPersonId) => (
+      personExtra={({ id }) => (
         <>
           {CHECKIN_SCREENS_VISIBLE && (
-            <PersonCheckinCode eventPersonId={eventPersonId} />
+            <PersonCheckinCode eventPersonId={id} />
           )}
           <EventPersonStageHistory
             eventId={event.id}
-            eventPersonId={eventPersonId}
+            eventPersonId={id}
           />
         </>
       )}

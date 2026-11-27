@@ -74,6 +74,7 @@ function buildEventPerson(overrides: Partial<IEventPerson> = {}): IEventPerson {
         workflowId,
         stageId,
         teamId: null,
+        teamTypedName: null,
         sourceSubmissionId: null,
         addedBy: null,
         ...rowDates,
@@ -1086,6 +1087,52 @@ describe('PersonDomain', () => {
             });
 
             expect(refreshed.teamId).toBe(teamId);
+            expect(eventPersonRepository.updateById).toHaveBeenCalledWith(
+                eventPersonId,
+                { teamId, teamTypedName: null },
+            );
+        });
+
+        it('records what the person typed when the team was matched by similarity', async () => {
+            eventPersonRepository.findOneDetailById
+                .mockResolvedValueOnce(buildDetail())
+                .mockResolvedValueOnce(buildDetail({ teamId }));
+            personTypeDomain.getOneById.mockResolvedValue(buildPersonType());
+            teamDomain.getOneById.mockResolvedValue({
+                id: teamId,
+                eventId,
+                archivedAt: null,
+            });
+            eventPersonRepository.updateById.mockResolvedValue(
+                buildEventPerson({ teamId }),
+            );
+
+            await domain.assignTeam(
+                eventPersonId,
+                { teamId },
+                { typedName: 'Alpah' },
+            );
+
+            expect(eventPersonRepository.updateById).toHaveBeenCalledWith(
+                eventPersonId,
+                { teamId, teamTypedName: 'Alpah' },
+            );
+        });
+
+        it('clears what was typed when HR takes the person out of the team', async () => {
+            eventPersonRepository.findOneDetailById
+                .mockResolvedValueOnce(buildDetail({ teamId }))
+                .mockResolvedValueOnce(buildDetail({ teamId: null }));
+            eventPersonRepository.updateById.mockResolvedValue(
+                buildEventPerson({ teamId: null }),
+            );
+
+            await domain.assignTeam(eventPersonId, { teamId: null });
+
+            expect(eventPersonRepository.updateById).toHaveBeenCalledWith(
+                eventPersonId,
+                { teamId: null, teamTypedName: null },
+            );
         });
 
         it('throws EventArchivedException when the event is archived', async () => {

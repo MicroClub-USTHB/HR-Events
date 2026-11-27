@@ -151,6 +151,7 @@ describe('SubmissionDomain', () => {
         findByIds: vi.fn().mockResolvedValue(new Map()),
         getOneById: vi.fn(),
         findOrCreateByName: vi.fn(),
+        resolveByName: vi.fn(),
     };
 
     const validatorUtil = new SubmissionValidatorUtil();
@@ -475,6 +476,92 @@ describe('SubmissionDomain', () => {
                     payload: expect.objectContaining({ name: 'Alice' }),
                 }),
             );
+        });
+
+        describe('team field', () => {
+            const teamForm: IFormWithFields = {
+                ...openForm,
+                fields: [
+                    ...openForm.fields,
+                    {
+                        ...openForm.fields[0],
+                        id: 'field-team',
+                        key: 'team',
+                        type: EnumFormFieldType.team,
+                        label: 'Team',
+                        required: false,
+                    },
+                ],
+            };
+
+            const submit = async (answers: Record<string, unknown>) => {
+                formDomain.getOpenFormBySlug.mockResolvedValue(teamForm);
+                registrationOutboxRepository.create.mockResolvedValue({
+                    id: 'outbox-t',
+                    formId: teamForm.id,
+                    payload: {},
+                    idempotencyKey: 'c',
+                    status: EnumRegistrationOutboxStatus.pending,
+                    attempts: 0,
+                    nextAttemptAt: new Date(),
+                    lockedUntil: null,
+                    lastError: null,
+                    sentAt: null,
+                    createdAt: new Date(),
+                    updatedAt: new Date(),
+                });
+                formDomain.getOneById.mockResolvedValue(teamForm);
+                secretService.decrypt.mockReturnValue('plain_secret');
+                mcidWebhookService.submitInboundWebhook.mockResolvedValue(
+                    undefined,
+                );
+                return domain.submitAnswers(teamForm.slug, answers);
+            };
+
+            it('creates or finds the team at once, so the next teammate sees it', async () => {
+                teamDomain.resolveByName.mockResolvedValue({
+                    team: { id: 'team-robo' },
+                    typedName: null,
+                });
+
+                await submit({ name: 'Alice', team: ' Robo ' });
+
+                expect(teamDomain.resolveByName).toHaveBeenCalledWith(
+                    'event-1',
+                    'Robo',
+                );
+            });
+
+            it('leaves the answer untouched in what is sent on', async () => {
+                teamDomain.resolveByName.mockResolvedValue({
+                    team: { id: 'team-robo' },
+                    typedName: 'Robbo',
+                });
+
+                await submit({ name: 'Alice', team: 'Robbo' });
+
+                expect(
+                    registrationOutboxRepository.create,
+                ).toHaveBeenCalledWith(
+                    expect.objectContaining({
+                        payload: expect.objectContaining({ team: 'Robbo' }),
+                    }),
+                );
+            });
+
+            it('does nothing for a registration that names no team', async () => {
+                await submit({ name: 'Alice' });
+
+                expect(teamDomain.resolveByName).not.toHaveBeenCalled();
+            });
+
+            it('never refuses the registration when the team cannot be prepared', async () => {
+                teamDomain.resolveByName.mockRejectedValue(new Error('db'));
+
+                await expect(
+                    submit({ name: 'Alice', team: 'Robo' }),
+                ).resolves.toEqual({ received: true });
+            });
         });
 
         it('throws SubmissionValidationException on invalid answers', async () => {
@@ -952,32 +1039,51 @@ describe('SubmissionDomain', () => {
             };
 
             it('puts the participant in the team they chose or named', async () => {
-                teamDomain.findOrCreateByName.mockResolvedValue({
-                    id: 'team-robo',
+                teamDomain.resolveByName.mockResolvedValue({
+                    team: { id: 'team-robo' },
+                    typedName: null,
                 });
 
                 const result = await pullOne(' Robo ');
 
                 expect(result.newSubmissions).toBe(1);
-                expect(teamDomain.findOrCreateByName).toHaveBeenCalledWith(
+                expect(teamDomain.resolveByName).toHaveBeenCalledWith(
                     'event-1',
                     'Robo',
                 );
-                expect(personDomain.assignTeam).toHaveBeenCalledWith('ep-bob', {
-                    teamId: 'team-robo',
+                expect(personDomain.assignTeam).toHaveBeenCalledWith(
+                    'ep-bob',
+                    { teamId: 'team-robo' },
+                    { typedName: null },
+                );
+            });
+
+            it('remembers what was typed when the team was matched by similarity', async () => {
+                teamDomain.resolveByName.mockResolvedValue({
+                    team: { id: 'team-robo' },
+                    typedName: 'Robbo',
                 });
+
+                await pullOne('Robbo');
+
+                expect(personDomain.assignTeam).toHaveBeenCalledWith(
+                    'ep-bob',
+                    { teamId: 'team-robo' },
+                    { typedName: 'Robbo' },
+                );
             });
 
             it('leaves the team empty when the answer is blank', async () => {
                 await pullOne('');
 
-                expect(teamDomain.findOrCreateByName).not.toHaveBeenCalled();
+                expect(teamDomain.resolveByName).not.toHaveBeenCalled();
                 expect(personDomain.assignTeam).not.toHaveBeenCalled();
             });
 
             it('still takes the registration when the team cannot be joined', async () => {
-                teamDomain.findOrCreateByName.mockResolvedValue({
-                    id: 'team-robo',
+                teamDomain.resolveByName.mockResolvedValue({
+                    team: { id: 'team-robo' },
+                    typedName: null,
                 });
                 personDomain.assignTeam.mockRejectedValue(
                     new Error('not a participant'),
@@ -990,7 +1096,10 @@ describe('SubmissionDomain', () => {
             });
 
             it('leaves an archived team to HR', async () => {
-                teamDomain.findOrCreateByName.mockResolvedValue(null);
+                teamDomain.resolveByName.mockResolvedValue({
+                    team: null,
+                    typedName: null,
+                });
 
                 await pullOne('Old');
 

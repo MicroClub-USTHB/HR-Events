@@ -58,15 +58,17 @@ describe('TeamsPanel', () => {
   it('lists the teams in one list with one New team button', async () => {
     await renderPanel()
 
-    expect(await screen.findByText('Team Alpha')).toBeVisible()
+    expect(
+      await screen.findByRole('button', { name: /^Team Alpha/ }),
+    ).toBeVisible()
     expect(screen.getByText('Hackathon, track A')).toBeVisible()
     expect(screen.getByText('Byte Busters')).toBeVisible()
-    // A team without a description says so.
-    expect(screen.getByText('No description')).toBeVisible()
+    // A team without a description shows none, rather than a placeholder line.
+    expect(screen.queryByText('No description')).toBeNull()
     expect(screen.getAllByRole('button', { name: 'New team' })).toHaveLength(1)
   })
 
-  it('opens and closes a team to show its members', async () => {
+  it('opens the first team beside the queue and switches team on a click', async () => {
     const user = userEvent.setup()
     await renderWithRouter(
       <TeamsPanel
@@ -77,21 +79,108 @@ describe('TeamsPanel', () => {
       { permissions: ['events.create'] },
     )
 
-    const alpha = await screen.findByRole('button', { name: /^Team Alpha/ })
-    expect(alpha).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.queryByText(`Members of ${teamDto.id}`)).toBeNull()
-
-    await user.click(alpha)
-    expect(alpha).toHaveAttribute('aria-expanded', 'true')
+    const detail = await screen.findByRole('region', {
+      name: 'Team Team Alpha',
+    })
+    expect(within(detail).getByText(`Members of ${teamDto.id}`)).toBeVisible()
     expect(
-      within(
-        screen.getByRole('region', { name: 'Members of Team Alpha' }),
-      ).getByText(`Members of ${teamDto.id}`),
-    ).toBeVisible()
+      within(detail).getByRole('button', { name: 'Previous team' }),
+    ).toBeDisabled()
 
-    await user.click(alpha)
-    expect(alpha).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.queryByText(`Members of ${teamDto.id}`)).toBeNull()
+    await user.click(screen.getByRole('button', { name: /^Byte Busters/ }))
+    expect(
+      screen.getByRole('region', { name: 'Team Byte Busters' }),
+    ).toBeVisible()
+  })
+
+  it('walks the queue with the next button', async () => {
+    const user = userEvent.setup()
+    await renderWithRouter(
+      <TeamsPanel
+        eventId={eventDto.id}
+        eventArchived={false}
+        members={() => <p>Members</p>}
+      />,
+      { permissions: ['events.create'] },
+    )
+
+    await screen.findByRole('region', { name: 'Team Team Alpha' })
+    await user.click(screen.getByRole('button', { name: 'Next team' }))
+    expect(
+      screen.getByRole('region', { name: /^Team (?!Team Alpha)/ }),
+    ).toBeVisible()
+  })
+
+  it('starts on the teams that need a decision, searches them, and shows the progress', async () => {
+    const user = userEvent.setup()
+    await renderWithRouter(
+      <TeamsPanel
+        eventId={eventDto.id}
+        eventArchived={false}
+        members={() => <p>Members</p>}
+        progress={{
+          [teamDto.id]: {
+            total: 2,
+            decided: 1,
+            accepted: 1,
+            waitlisted: 0,
+            rejected: 0,
+          },
+        }}
+      />,
+      { permissions: ['events.create'] },
+    )
+
+    // Only the team with someone left to decide is listed at first.
+    const alpha = await screen.findByRole('button', { name: /^Team Alpha/ })
+    expect(alpha).toHaveTextContent('1 to decide')
+    expect(screen.queryByRole('button', { name: /^Byte Busters/ })).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: 'Done' }))
+    expect(screen.getByText('No team matches.')).toBeVisible()
+
+    await user.click(screen.getByRole('button', { name: 'All' }))
+    await user.type(
+      screen.getByRole('searchbox', { name: 'Search teams' }),
+      'zzz',
+    )
+    expect(screen.getByText('No team matches.')).toBeVisible()
+  })
+
+  it('shows the team notes under its members, for a member who may read them', async () => {
+    server.use(
+      http.get(`${apiUrl}/v1/staff/team/comment/list/${teamDto.id}`, () =>
+        HttpResponse.json(
+          {
+            data: [
+              {
+                id: 'c1',
+                teamId: teamDto.id,
+                authorDiscordId: '123456789012345678',
+                authorName: 'Sara B.',
+                body: 'Needs a mentor.',
+                createdAt: '2026-11-27T10:00:00.000Z',
+              },
+            ],
+          },
+          { headers: corsHeaders },
+        ),
+      ),
+    )
+    await renderWithRouter(
+      <TeamsPanel
+        eventId={eventDto.id}
+        eventArchived={false}
+        members={() => <p>The members</p>}
+      />,
+      { permissions: ['events.create'] },
+    )
+
+    const detail = await screen.findByRole('region', {
+      name: 'Team Team Alpha',
+    })
+    expect(within(detail).getByText('The members')).toBeVisible()
+    expect(await within(detail).findByText('Needs a mentor.')).toBeVisible()
   })
 
   it('shows the empty state when the event has no teams', async () => {
@@ -108,7 +197,7 @@ describe('TeamsPanel', () => {
   it('shows no write controls without events.create', async () => {
     await renderPanel({ permissions: ['events.review'] })
 
-    await screen.findByText('Team Alpha')
+    await screen.findByRole('button', { name: /^Team Alpha/ })
     expect(
       screen.queryByRole('button', { name: 'New team' }),
     ).not.toBeInTheDocument()
@@ -123,7 +212,7 @@ describe('TeamsPanel', () => {
   it('shows no write controls on an archived event', async () => {
     await renderPanel({ eventArchived: true })
 
-    await screen.findByText('Team Alpha')
+    await screen.findByRole('button', { name: /^Team Alpha/ })
     expect(
       screen.queryByRole('button', { name: 'New team' }),
     ).not.toBeInTheDocument()
@@ -143,7 +232,9 @@ describe('TeamsPanel', () => {
       await screen.findByText('The teams could not be loaded'),
     ).toBeVisible()
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
-    expect(await screen.findByText('Team Alpha')).toBeVisible()
+    expect(
+      await screen.findByRole('button', { name: /^Team Alpha/ }),
+    ).toBeVisible()
   })
 
   it('creates a team', async () => {

@@ -9,6 +9,10 @@ export interface EventPerson {
   workflowId: string
   stageId: string
   teamId: string | null
+  /** What the person typed when they were matched to their team by similarity; null otherwise. */
+  teamTypedName: string | null
+  /** The form answer this person came from; null for someone HR added by hand. */
+  sourceSubmissionId: string | null
   name: string
   email: string
   discordId: string | null

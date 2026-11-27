@@ -14,6 +14,17 @@ export interface CreateTeamInput {
   description: string
 }
 
+// An internal comment HR leaves on a team (scope S6). The wire shape (TeamCommentDto) lives in @hr-event/contracts.
+export interface TeamComment {
+  id: string
+  teamId: string
+  /** The name the author went by in the club when writing. */
+  authorName: string
+  authorDiscordId: string
+  body: string
+  createdAt: Date
+}
+
 // An edit sends only the fields that changed.
 export type UpdateTeamInput = Partial<
   Pick<CreateTeamInput, 'name' | 'description'>

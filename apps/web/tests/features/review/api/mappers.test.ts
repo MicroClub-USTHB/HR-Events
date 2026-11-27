@@ -77,6 +77,7 @@ describe('review mappers', () => {
         workflowId: 'wf-1',
         stageId: 'stage-1',
         teamId: 'team-1',
+        teamTypedName: null,
         sourceSubmissionId: 'sub-1',
         name: 'Jane Doe',
         email: 'jane@example.com',

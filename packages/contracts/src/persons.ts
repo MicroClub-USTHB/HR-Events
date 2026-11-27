@@ -17,6 +17,8 @@ export interface EventPersonDto {
   workflowId: string
   stageId: string
   teamId: string | null
+  /** What the person typed when they were matched to this team by similarity; null otherwise. */
+  teamTypedName: string | null
   sourceSubmissionId: string | null
   addedBy: string | null
   name: string
