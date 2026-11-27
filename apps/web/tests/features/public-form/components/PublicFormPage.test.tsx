@@ -122,6 +122,130 @@ describe('PublicFormPage', () => {
     })
   })
 
+  describe('richer fields', () => {
+    const richForm: PublicFormDto = {
+      ...publicFormDto,
+      fields: [
+        ...publicFormFieldDtos,
+        {
+          id: '9c1e2f3a-0000-4000-8000-000000000020',
+          key: 'age',
+          type: 'number',
+          label: 'Age',
+          helpText: null,
+          required: true,
+          options: null,
+          settings: { min: 16, max: 60, integer: true },
+          position: 20,
+        },
+        {
+          id: '9c1e2f3a-0000-4000-8000-000000000021',
+          key: 'birthday',
+          type: 'date',
+          label: 'Birthday',
+          helpText: null,
+          required: false,
+          options: null,
+          settings: { max: '2026-12-31' },
+          position: 21,
+        },
+        {
+          id: '9c1e2f3a-0000-4000-8000-000000000022',
+          key: 'portfolio',
+          type: 'url',
+          label: 'Portfolio',
+          helpText: null,
+          required: false,
+          options: null,
+          settings: null,
+          position: 22,
+        },
+        {
+          id: '9c1e2f3a-0000-4000-8000-000000000023',
+          key: 'rules',
+          type: 'yes_no',
+          label: 'I accept the rules',
+          helpText: null,
+          required: true,
+          options: null,
+          settings: null,
+          position: 23,
+        },
+      ],
+    }
+
+    it('gives each type its own control, with the limits on the control', async () => {
+      serveForm(richForm)
+      await renderPage()
+
+      const age = await screen.findByLabelText(/^Age/)
+      expect(age).toHaveAttribute('type', 'number')
+      expect(age).toHaveAttribute('min', '16')
+      expect(age).toHaveAttribute('max', '60')
+      expect(age).toHaveAttribute('step', '1')
+      expect(screen.getByLabelText(/^Birthday/)).toHaveAttribute('type', 'date')
+      expect(screen.getByLabelText(/^Birthday/)).toHaveAttribute(
+        'max',
+        '2026-12-31',
+      )
+      expect(screen.getByLabelText(/^Portfolio/)).toHaveAttribute('type', 'url')
+      expect(
+        screen.getByRole('checkbox', { name: /I accept the rules/ }),
+      ).not.toBeChecked()
+    })
+
+    it('refuses a number outside its bounds and an unticked required box', async () => {
+      serveForm(richForm)
+      const user = userEvent.setup()
+      await renderPage()
+
+      await fillRequiredAnswers(user)
+      await user.type(screen.getByLabelText(/^Age/), '12')
+      await user.click(screen.getByRole('button', { name: 'Send my answers' }))
+
+      expect(await screen.findByText('Enter at least 16.')).toBeVisible()
+      expect(
+        screen.getByText('I accept the rules must be accepted.'),
+      ).toBeVisible()
+    })
+
+    it('sends a number and a boolean, not text', async () => {
+      serveForm(richForm)
+      let sent: { answers: Record<string, unknown> } | undefined
+      server.use(
+        http.post(submitPath, async ({ request }) => {
+          sent = (await request.json()) as typeof sent
+          return HttpResponse.json(
+            { data: { received: true } },
+            { status: 202, headers: corsHeaders },
+          )
+        }),
+      )
+      const user = userEvent.setup()
+      await renderPage()
+
+      await fillRequiredAnswers(user)
+      await user.type(screen.getByLabelText(/^Age/), '21')
+      await user.type(screen.getByLabelText(/^Portfolio/), 'https://sara.dev')
+      await user.click(
+        screen.getByRole('checkbox', { name: /I accept the rules/ }),
+      )
+      await user.click(screen.getByRole('button', { name: 'Send my answers' }))
+
+      expect(
+        await screen.findByRole('heading', {
+          name: 'Your answers were received',
+        }),
+      ).toBeVisible()
+      expect(sent?.answers).toMatchObject({
+        age: 21,
+        birthday: '',
+        portfolio: 'https://sara.dev',
+        rules: true,
+      })
+    })
+  })
+
   describe('team field', () => {
     const withTeam = (options: string[]): PublicFormDto => ({
       ...publicFormDto,
@@ -133,6 +257,7 @@ describe('PublicFormPage', () => {
           type: 'team',
           label: 'Team',
           helpText: null,
+          settings: null,
           required: true,
           options,
           position: 9,

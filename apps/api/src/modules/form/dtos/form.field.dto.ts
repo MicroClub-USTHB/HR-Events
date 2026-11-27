@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { FormFieldSettingsSchema } from '@modules/form/dtos/form.field.settings.dto';
 import { EnumFormFieldType } from '@modules/form/enums/form.field-type.enum';
 
 /**
@@ -14,6 +15,7 @@ export const FormFieldSchema = z.object({
     helpText: z.string().nullable(),
     required: z.boolean(),
     options: z.array(z.string()).nullable(),
+    settings: FormFieldSettingsSchema.nullable(),
     position: z.number().int(),
     createdAt: z.string(),
     updatedAt: z.string(),

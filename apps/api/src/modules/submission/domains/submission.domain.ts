@@ -80,6 +80,33 @@ export class SubmissionDomain {
      * The team field's answer puts the participant in that team of the event, created when it does not
      * exist yet. The latest pulled submission wins. A failure leaves the team to HR and never blocks intake.
      */
+    /**
+     * Makes the team a registration names exist the moment it is submitted, so the next teammate finds it in the form's
+     * team list at once, not after the next pull. The person still joins it when their submission is pulled, and the
+     * same matching picks the same team. Best effort: a failure here never refuses the registration.
+     */
+    private async prepareTeamFromAnswers(
+        form: IFormWithFields,
+        answers: Record<string, unknown>,
+    ): Promise<void> {
+        const teamField = form.fields.find(
+            f => f.type === EnumFormFieldType.team,
+        );
+        const teamName = teamField
+            ? this.extractString(answers[teamField.key])
+            : null;
+        if (!teamName) {
+            return;
+        }
+        try {
+            await this.teamDomain.resolveByName(form.eventId, teamName);
+        } catch (error) {
+            this.logger.warn(
+                `The team of a new registration could not be prepared: ${error instanceof Error ? error.name : 'Unknown error'}`,
+            );
+        }
+    }
+
     private async joinTeamFromAnswer(
         form: IFormWithFields,
         eventPersonId: string,
@@ -96,7 +123,7 @@ export class SubmissionDomain {
         }
 
         try {
-            const team = await this.teamDomain.findOrCreateByName(
+            const { team, typedName } = await this.teamDomain.resolveByName(
                 form.eventId,
                 teamName,
             );
@@ -106,9 +133,11 @@ export class SubmissionDomain {
                 );
                 return;
             }
-            await this.personDomain.assignTeam(eventPersonId, {
-                teamId: team.id,
-            });
+            await this.personDomain.assignTeam(
+                eventPersonId,
+                { teamId: team.id },
+                { typedName },
+            );
         } catch (error) {
             this.logger.warn(
                 `Event person ${eventPersonId} could not join a team: ${error instanceof Error ? error.name : 'Unknown error'}`,
@@ -550,6 +579,8 @@ export class SubmissionDomain {
         if (validationErrors.length > 0) {
             throw new SubmissionValidationException(validationErrors);
         }
+
+        await this.prepareTeamFromAnswers(form, answers);
 
         const clientRef = randomUUID();
         const payload: Record<string, unknown> = {

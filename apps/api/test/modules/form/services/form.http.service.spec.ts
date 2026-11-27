@@ -42,6 +42,7 @@ describe('FormHttpService', () => {
         helpText: null,
         required: true,
         options: null,
+        settings: null,
         position: 1,
         createdAt: new Date('2026-11-11T12:00:00.000Z'),
         updatedAt: new Date('2026-11-11T12:00:00.000Z'),

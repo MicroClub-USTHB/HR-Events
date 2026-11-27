@@ -24,7 +24,6 @@ import { FormNotReadyToOpenException } from '@modules/form/exceptions/form.not-r
 import { FormSchemaLockedException } from '@modules/form/exceptions/form.schema-locked.exception';
 import { FormSlugLockedException } from '@modules/form/exceptions/form.slug-locked.exception';
 import { FormSlugTakenException } from '@modules/form/exceptions/form.slug-taken.exception';
-import { FormWebhookNotLinkedException } from '@modules/form/exceptions/form.webhook-not-linked.exception';
 import { FormWebhookSyncUnavailableException } from '@modules/form/exceptions/form.webhook-sync-unavailable.exception';
 import { FormWorkflowEventMismatchException } from '@modules/form/exceptions/form.workflow-event-mismatch.exception';
 import { FormWorkflowRequiredException } from '@modules/form/exceptions/form.workflow-required.exception';
@@ -63,6 +62,7 @@ describe('FormDomain', () => {
         helpText: null,
         required: true,
         options: null,
+        settings: null,
         position: 1,
         createdAt: new Date(),
         updatedAt: new Date(),
@@ -657,26 +657,79 @@ describe('FormDomain', () => {
             );
         });
 
-        it('throws FormWebhookNotLinkedException when opening form without webhook', async () => {
-            formRepository.findOneById.mockResolvedValueOnce({
+        it('creates the MCID webhook itself when the form has none, then opens', async () => {
+            formRepository.findOneById.mockResolvedValue({
                 ...mockForm,
                 webhookId: null,
                 webhookSecretEnc: null,
             });
 
-            await expect(domain.open(mockForm.id)).rejects.toThrow(
-                FormWebhookNotLinkedException,
+            const opened = await domain.open(mockForm.id);
+
+            expect(
+                mcidWebhookService.createProjectWebhook,
+            ).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    name: mockForm.name,
+                    slug: mockForm.slug,
+                }),
             );
+            expect(opened.status).toBe(EnumFormStatus.open);
         });
 
-        it('throws FormWebhookNotLinkedException when opening form whose webhook is marked gone', async () => {
-            formRepository.findOneById.mockResolvedValueOnce({
+        it('creates a new webhook when the old one is marked gone', async () => {
+            formRepository.findOneById.mockResolvedValue({
                 ...mockForm,
                 webhookGoneAt: new Date(),
             });
 
+            await domain.open(mockForm.id);
+
+            expect(
+                mcidWebhookService.createProjectWebhook,
+            ).toHaveBeenCalledTimes(1);
+        });
+
+        it('keeps the webhook it already has when opening', async () => {
+            await domain.open(mockForm.id);
+
+            expect(
+                mcidWebhookService.createProjectWebhook,
+            ).not.toHaveBeenCalled();
+        });
+
+        it('creates no webhook for a form that is not ready to open', async () => {
+            formRepository.findOneById.mockResolvedValue({
+                ...mockForm,
+                webhookId: null,
+                webhookSecretEnc: null,
+            });
+            formFieldRepository.findAllByFormId.mockResolvedValue([]);
+
             await expect(domain.open(mockForm.id)).rejects.toThrow(
-                FormWebhookNotLinkedException,
+                FormNotReadyToOpenException,
+            );
+            expect(
+                mcidWebhookService.createProjectWebhook,
+            ).not.toHaveBeenCalled();
+        });
+
+        it('stays a draft when MCID cannot create the webhook', async () => {
+            formRepository.findOneById.mockResolvedValue({
+                ...mockForm,
+                webhookId: null,
+                webhookSecretEnc: null,
+            });
+            mcidWebhookService.createProjectWebhook.mockRejectedValue(
+                new McidUnavailableException(),
+            );
+
+            await expect(domain.open(mockForm.id)).rejects.toThrow(
+                McidUnavailableException,
+            );
+            expect(formRepository.updateById).not.toHaveBeenCalledWith(
+                mockForm.id,
+                expect.objectContaining({ status: EnumFormStatus.open }),
             );
         });
 
@@ -980,6 +1033,7 @@ describe('FormDomain', () => {
                         helpText: mockDiscordField.helpText,
                         required: mockDiscordField.required,
                         options: mockDiscordField.options,
+                        settings: null,
                         position: 1,
                     },
                     {
@@ -990,6 +1044,7 @@ describe('FormDomain', () => {
                         helpText: mockDiscordField.helpText,
                         required: mockDiscordField.required,
                         options: mockDiscordField.options,
+                        settings: null,
                         position: 2,
                     },
                 ],
@@ -1112,6 +1167,117 @@ describe('FormDomain', () => {
                 null,
                 ['Alpha', 'Beta'],
             ]);
+        });
+    });
+
+    describe('field settings', () => {
+        const create = (
+            type: EnumFormFieldType,
+            settings: Record<string, unknown> | null,
+        ) =>
+            domain.createField({
+                formId: mockForm.id,
+                key: 'answer',
+                type,
+                label: 'Answer',
+                required: false,
+                settings: settings as never,
+            });
+
+        beforeEach(() => {
+            formFieldRepository.findOneByFormIdAndKey.mockResolvedValue(null);
+            formFieldRepository.countByFormId.mockResolvedValue(1);
+            formFieldRepository.create.mockImplementation(
+                (data: Record<string, unknown>) => Promise.resolve(data),
+            );
+        });
+
+        it('stores the constraints of a number field', async () => {
+            await create(EnumFormFieldType.number, { min: 1, max: 5 });
+
+            expect(formFieldRepository.create).toHaveBeenCalledWith(
+                expect.objectContaining({ settings: { min: 1, max: 5 } }),
+            );
+        });
+
+        it('stores no settings when none are given', async () => {
+            await create(EnumFormFieldType.number, {});
+
+            expect(formFieldRepository.create).toHaveBeenCalledWith(
+                expect.objectContaining({ settings: null }),
+            );
+        });
+
+        it.each([
+            [EnumFormFieldType.email, { min: 1 }],
+            [EnumFormFieldType.number, { minLength: 2 }],
+            [EnumFormFieldType.date, { integer: true }],
+            [EnumFormFieldType.short_text, { min: 1 }],
+        ])(
+            'refuses a constraint that does not fit a %s field',
+            async (type, settings) => {
+                await expect(create(type, settings)).rejects.toThrow(
+                    FormInvalidFieldSetException,
+                );
+            },
+        );
+
+        it('refuses a minimum above the maximum', async () => {
+            await expect(
+                create(EnumFormFieldType.number, { min: 9, max: 1 }),
+            ).rejects.toThrow(FormInvalidFieldSetException);
+            await expect(
+                create(EnumFormFieldType.date, {
+                    min: '2026-12-31',
+                    max: '2026-01-01',
+                }),
+            ).rejects.toThrow(FormInvalidFieldSetException);
+            await expect(
+                create(EnumFormFieldType.short_text, {
+                    minLength: 9,
+                    maxLength: 3,
+                }),
+            ).rejects.toThrow(FormInvalidFieldSetException);
+        });
+
+        it('refuses bounds of the wrong kind', async () => {
+            await expect(
+                create(EnumFormFieldType.number, { min: '1' }),
+            ).rejects.toThrow(FormInvalidFieldSetException);
+            await expect(
+                create(EnumFormFieldType.date, { min: 5 }),
+            ).rejects.toThrow(FormInvalidFieldSetException);
+        });
+
+        it('refuses a maximum length above the platform limit', async () => {
+            await expect(
+                create(EnumFormFieldType.short_text, { maxLength: 300 }),
+            ).rejects.toThrow(FormInvalidFieldSetException);
+        });
+
+        it('locks the settings of an opened form like its options', async () => {
+            formFieldRepository.findOneById.mockResolvedValueOnce({
+                id: 'f',
+                formId: mockForm.id,
+                key: 'answer',
+                type: EnumFormFieldType.number,
+                label: 'Answer',
+                helpText: null,
+                required: false,
+                options: null,
+                settings: null,
+                position: 1,
+                createdAt: new Date(),
+                updatedAt: new Date(),
+            });
+            formRepository.findOneById.mockResolvedValueOnce({
+                ...mockForm,
+                status: EnumFormStatus.open,
+            });
+
+            await expect(
+                domain.updateField('f', { settings: { min: 1 } }),
+            ).rejects.toThrow(FormSchemaLockedException);
         });
     });
 });

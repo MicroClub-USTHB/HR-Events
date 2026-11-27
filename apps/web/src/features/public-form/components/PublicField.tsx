@@ -14,6 +14,7 @@ import {
   LONG_TEXT_MAX,
   SHORT_TEXT_MAX,
   TEAM_NAME_MAX,
+  URL_MAX,
 } from '../lib/answers'
 import type { FormFieldType, PublicFormAnswer, PublicFormField } from '../types'
 
@@ -232,6 +233,104 @@ export function PublicField({
           error={error}
           onChange={onChange}
         />
+      )
+
+    case 'number': {
+      const { min, max, integer } = field.settings ?? {}
+      return (
+        <McInput
+          id={inputId}
+          name={field.key}
+          type="number"
+          label={<FieldLabel field={field} />}
+          description={field.helpText ?? undefined}
+          error={error}
+          required={field.required}
+          inputMode={integer ? 'numeric' : 'decimal'}
+          step={integer ? 1 : 'any'}
+          min={typeof min === 'number' ? min : undefined}
+          max={typeof max === 'number' ? max : undefined}
+          autoComplete="off"
+          value={textValue(value)}
+          onChange={(event) => onChange(event.target.value)}
+        />
+      )
+    }
+
+    case 'date': {
+      const { min, max } = field.settings ?? {}
+      return (
+        <McInput
+          id={inputId}
+          name={field.key}
+          type="date"
+          label={<FieldLabel field={field} />}
+          description={field.helpText ?? undefined}
+          error={error}
+          required={field.required}
+          min={typeof min === 'string' ? min : undefined}
+          max={typeof max === 'string' ? max : undefined}
+          value={textValue(value)}
+          onChange={(event) => onChange(event.target.value)}
+        />
+      )
+    }
+
+    case 'url':
+      return (
+        <McInput
+          id={inputId}
+          name={field.key}
+          type="url"
+          label={<FieldLabel field={field} />}
+          description={field.helpText ?? undefined}
+          error={error}
+          required={field.required}
+          inputMode="url"
+          autoComplete="url"
+          placeholder="https://"
+          maxLength={URL_MAX}
+          value={textValue(value)}
+          onChange={(event) => onChange(event.target.value)}
+        />
+      )
+
+    // A tick box. Its label is the question; a required one must be ticked.
+    case 'yes_no':
+      return (
+        <div className="flex flex-col gap-1.5">
+          <label className="paragraph-sm flex min-h-11 cursor-pointer items-center gap-3 rounded-md border border-border px-3 py-2 text-foreground has-[:checked]:border-primary has-[:checked]:bg-primary/10">
+            <input
+              id={inputId}
+              type="checkbox"
+              name={field.key}
+              checked={textValue(value) === 'true'}
+              onChange={(event) =>
+                onChange(event.target.checked ? 'true' : 'false')
+              }
+              aria-invalid={error ? true : undefined}
+              aria-describedby={describedBy}
+              className="size-4 shrink-0 accent-primary"
+            />
+            <span>
+              <FieldLabel field={field} />
+            </span>
+          </label>
+          {field.helpText && (
+            <p id={helpId} className="paragraph-sm text-muted-foreground">
+              {field.helpText}
+            </p>
+          )}
+          {error && (
+            <p
+              id={errorId}
+              role="alert"
+              className="paragraph-sm text-destructive"
+            >
+              {error}
+            </p>
+          )}
+        </div>
       )
 
     case 'file':
