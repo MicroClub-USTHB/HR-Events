@@ -9,12 +9,7 @@ import { PageHeader } from '@/shared/components/common/PageHeader'
 import { McCard } from '@/shared/components/ui/mc-card'
 import { useCan } from '@/shared/hooks/use-can'
 import { cn } from '@/shared/lib/utils'
-import {
-  EventPhasesSettings,
-  EventPhasesSkeleton,
-  phaseListOptions,
-  EventsLoadError,
-} from '@/features/events'
+import { EventsLoadError } from '@/features/events'
 import { meOptions } from '@/features/auth'
 import {
   DiscordLayoutsSettings,
@@ -41,22 +36,15 @@ import {
 
 // The club-wide lists, one at a time: the section on screen lives in the URL like the template kind.
 const SECTIONS = [
-  { id: 'phases', label: 'Event phases' },
-  { id: 'types', label: 'Person types' },
   { id: 'workflows', label: 'Default workflows' },
+  { id: 'types', label: 'Person types' },
   { id: 'emails', label: 'Email templates' },
   { id: 'discord', label: 'Discord layouts' },
 ] as const
-const SECTION_IDS = [
-  'phases',
-  'types',
-  'workflows',
-  'emails',
-  'discord',
-] as const
+const SECTION_IDS = ['workflows', 'types', 'emails', 'discord'] as const
 type SettingsSection = (typeof SECTION_IDS)[number]
 
-const defaultSection: SettingsSection = 'phases'
+const defaultSection: SettingsSection = 'workflows'
 const defaultSearch = { template: TEMPLATE_KINDS[0], section: defaultSection }
 
 // The email template on screen lives in the URL, so a link can point at it; an unknown one falls back to the first.
@@ -74,9 +62,8 @@ const settingsSearchSchema = z.object({
 export const Route = createFileRoute('/dashboard/settings')({
   validateSearch: settingsSearchSchema,
   search: { middlewares: [stripSearchParams(defaultSearch)] },
-  // The lists load in parallel. The page waits for the phases only: the others are prefetched,
-  // which never throws, so a failure there stays in its own section (error and retry) and the phases still show.
-  loader: async ({ context }) => {
+  // The lists are prefetched in parallel. A prefetch never throws, so a failure stays in its own section (error and retry).
+  loader: ({ context }) => {
     void context.queryClient.prefetchQuery(personTypeListOptions())
     void context.queryClient.prefetchQuery(discordLayoutListOptions())
     void context.queryClient.prefetchQuery(defaultWorkflowListOptions())
@@ -85,7 +72,6 @@ export const Route = createFileRoute('/dashboard/settings')({
     if (TEMPLATE_READ_PERMISSIONS.some((p) => me?.permissions.includes(p))) {
       void context.queryClient.prefetchQuery(emailTemplateListOptions(null))
     }
-    await context.queryClient.ensureQueryData(phaseListOptions())
   },
   pendingComponent: SettingsPending,
   errorComponent: SettingsErrorBoundary,
@@ -107,7 +93,7 @@ function SettingsHeader() {
   return (
     <PageHeader
       title="Settings"
-      description="What every event shares: phases, person types, default workflows, Discord layouts and default emails."
+      description="What every event shares: default workflows, person types, Discord layouts and default emails."
     />
   )
 }
@@ -117,13 +103,10 @@ function SettingsPending() {
     <div className="flex flex-col gap-6">
       <SettingsHeader />
       <McCard>
-        <EventPhasesSkeleton />
+        <WorkflowDefaultsSkeleton />
       </McCard>
       <McCard>
         <PersonTypesSkeleton />
-      </McCard>
-      <McCard>
-        <WorkflowDefaultsSkeleton />
       </McCard>
       <McCard>
         <DiscordLayoutsSkeleton />
@@ -141,15 +124,18 @@ function SettingsPage() {
   const sections = SECTIONS.filter(
     (item) => item.id !== 'emails' || canReadTemplates,
   )
-  const open = sections.some((item) => item.id === section) ? section : 'phases'
+  const open = sections.some((item) => item.id === section)
+    ? section
+    : defaultSection
 
   return (
     <div className="flex flex-col gap-6">
       <SettingsHeader />
-      <div className="grid items-start gap-6 md:grid-cols-[13rem_minmax(0,1fr)]">
+      <div className="flex flex-col gap-6">
         <nav
           aria-label="Settings sections"
-          className="flex gap-1 overflow-x-auto md:sticky md:top-20 md:flex-col"
+          // From md up the sidebar lists these pages under "Settings"; phones keep this strip.
+          className="flex gap-1 overflow-x-auto md:hidden"
         >
           {sections.map((item) => (
             <Link
@@ -168,11 +154,6 @@ function SettingsPage() {
           ))}
         </nav>
         <div className="min-w-0">
-          {open === 'phases' && (
-            <McCard>
-              <EventPhasesSettings />
-            </McCard>
-          )}
           {open === 'types' && (
             <McCard>
               <PersonTypesSettings />

@@ -18,6 +18,7 @@ import {
 import type { EventTabPanels, HrEvent } from '@/features/events'
 import { meOptions } from '@/features/auth'
 import { PersonCheckinCode } from '@/features/checkin'
+import { CHECKIN_SCREENS_VISIBLE } from '@/shared/lib/dashboard-nav'
 import { DiscordPanel, eventDiscordOptions } from '@/features/discord'
 import { FormsPanel, formListOptions } from '@/features/forms'
 import {
@@ -463,7 +464,9 @@ function PeopleTab({ event }: { event: HrEvent }) {
       personTypesFailed={personTypes.isError}
       personExtra={(eventPersonId) => (
         <>
-          <PersonCheckinCode eventPersonId={eventPersonId} />
+          {CHECKIN_SCREENS_VISIBLE && (
+            <PersonCheckinCode eventPersonId={eventPersonId} />
+          )}
           <EventPersonStageHistory
             eventId={event.id}
             eventPersonId={eventPersonId}

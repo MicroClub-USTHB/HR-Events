@@ -1,5 +1,6 @@
 import {
   createFileRoute,
+  redirect,
   stripSearchParams,
   useRouter,
 } from '@tanstack/react-router'
@@ -10,6 +11,7 @@ import {
   attendanceListOptions,
 } from '@/features/checkin'
 import { EventsLoadError, eventListOptions, useEvents } from '@/features/events'
+import { CHECKIN_SCREENS_VISIBLE } from '@/shared/lib/dashboard-nav'
 
 const defaultSearch = { page: 1, pageSize: 20 } as const
 
@@ -31,6 +33,12 @@ const checkinSearchSchema = z.object({
 
 export const Route = createFileRoute('/dashboard/check-in')({
   validateSearch: checkinSearchSchema,
+  // The check-in screens are hidden for now: a saved link goes to the dashboard instead of an empty page.
+  beforeLoad: () => {
+    if (!CHECKIN_SCREENS_VISIBLE) {
+      throw redirect({ to: '/dashboard' })
+    }
+  },
   search: { middlewares: [stripSearchParams(defaultSearch)] },
   loaderDeps: ({ search }) => search,
   loader: ({ context, deps }) => {
