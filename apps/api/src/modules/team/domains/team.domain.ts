@@ -16,6 +16,11 @@ import type {
 } from '@modules/team/interfaces/team.interface';
 import type { ITeamListOptions } from '@modules/team/interfaces/team.repository.interface';
 import { TeamRepository } from '@modules/team/repositories/team.repository';
+import { TeamMatchThreshold } from '@modules/team/constants/team.constant';
+import {
+    findSimilarTeam,
+    normalizeTeamName,
+} from '@modules/team/utils/team.match.util';
 
 @Injectable()
 export class TeamDomain {
@@ -107,38 +112,78 @@ export class TeamDomain {
     }
 
     /**
-     * The event's team with this name (case and surrounding spaces ignored), created when there is none.
-     * Returns null when the name belongs to an archived team: a participant cannot join or recreate it.
+     * The event's team a typed name means, created when there is none. The name is compared the way a person means
+     * it: case, accents, spacing and punctuation do not count, and a name alike enough to an existing team
+     * (80%, see `teamNameSimilarity`) is that team, so a forgotten letter does not make a second team.
+     * `typedName` is set when the person joined a team under another spelling, so HR can see what was typed.
+     * `team` is null when the name belongs to an archived team: a participant cannot join or recreate it.
      */
-    async findOrCreateByName(
+    async resolveByName(
         eventId: string,
         rawName: string,
-    ): Promise<ITeam | null> {
-        const name = rawName.trim();
-        const wanted = name.toLowerCase();
-        const findMatch = async (): Promise<ITeam | undefined> =>
-            (await this.teamRepository.findAllByEventId(eventId)).find(
-                t => t.name.toLowerCase() === wanted,
+    ): Promise<{ team: ITeam | null; typedName: string | null }> {
+        const name = rawName.trim().replace(/\s+/g, ' ');
+        const key = normalizeTeamName(name);
+        const find = async (): Promise<{
+            exact?: ITeam;
+            similar?: ITeam;
+        }> => {
+            // Oldest first, so a tie between two alike names goes to the team that was there first.
+            const teams = (
+                await this.teamRepository.findAllByEventId(eventId)
+            ).sort((x, y) => x.createdAt.getTime() - y.createdAt.getTime());
+            const exact = teams.find(t => normalizeTeamName(t.name) === key);
+            if (exact) {
+                return { exact };
+            }
+            const similar = findSimilarTeam(
+                name,
+                teams.filter(t => !t.archivedAt),
+                TeamMatchThreshold,
             );
+            return { similar };
+        };
+        const resolved = (
+            team: ITeam,
+        ): { team: ITeam | null; typedName: string | null } => ({
+            team: team.archivedAt ? null : team,
+            typedName:
+                team.name.toLowerCase() === name.toLowerCase() ? null : name,
+        });
 
-        const existing = await findMatch();
-        if (existing) {
-            return existing.archivedAt ? null : existing;
+        const found = await find();
+        if (found.exact) {
+            return resolved(found.exact);
+        }
+        if (found.similar) {
+            return resolved(found.similar);
         }
         try {
-            return await this.teamRepository.create({
+            const created = await this.teamRepository.create({
                 eventId,
                 name,
                 description: '',
             });
+            return { team: created, typedName: null };
         } catch (error) {
             // Another registration created it meanwhile: join that one.
             if (this.databaseUtil.isUniqueViolation(error)) {
-                const created = await findMatch();
-                return created && !created.archivedAt ? created : null;
+                const again = await find();
+                const match = again.exact ?? again.similar;
+                return match
+                    ? resolved(match)
+                    : { team: null, typedName: null };
             }
             throw new AppUnknownException(error);
         }
+    }
+
+    /** Same as `resolveByName`, for a caller that only needs the team. */
+    async findOrCreateByName(
+        eventId: string,
+        rawName: string,
+    ): Promise<ITeam | null> {
+        return (await this.resolveByName(eventId, rawName)).team;
     }
 
     async findByIds(ids: string[]): Promise<Map<string, ITeam>> {

@@ -20,6 +20,8 @@ const person: EventPerson = {
   workflowId: participantPersonDto.workflowId,
   stageId: participantPersonDto.stageId,
   teamId: participantPersonDto.teamId,
+  teamTypedName: null,
+  sourceSubmissionId: null,
   name: 'Amina K.',
   email: 'amina@example.com',
   discordId: '234567890123456789',

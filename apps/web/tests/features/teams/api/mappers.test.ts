@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import { EnumTeamStatusCodeError } from '@hr-event/contracts'
 import {
   toCreateTeamDto,
   toTeam,
+  toTeamComment,
   toTeamError,
   toUpdateTeamDto,
 } from '@/features/teams/api/mappers'
@@ -112,5 +114,37 @@ describe('toTeamError', () => {
     expect(toTeamError(new Error('boom')).message).toBe(
       'Something went wrong. Try again.',
     )
+  })
+})
+
+describe('team comments', () => {
+  it('maps a comment, with its date as a Date', () => {
+    expect(
+      toTeamComment({
+        id: 'c1',
+        teamId: 't1',
+        authorDiscordId: '123456789012345678',
+        authorName: 'Sara B.',
+        body: 'Note',
+        createdAt: '2026-11-27T10:00:00.000Z',
+      }),
+    ).toEqual({
+      id: 'c1',
+      teamId: 't1',
+      authorDiscordId: '123456789012345678',
+      authorName: 'Sara B.',
+      body: 'Note',
+      createdAt: new Date('2026-11-27T10:00:00.000Z'),
+    })
+  })
+
+  it('words a comment that no longer exists', () => {
+    expect(
+      toTeamError(
+        new ApiError(404, 'Not found', {
+          statusCode: EnumTeamStatusCodeError.commentNotFound,
+        }),
+      ).message,
+    ).toBe('This comment no longer exists.')
   })
 })

@@ -1,0 +1,1 @@
+ALTER TABLE "event_persons" ADD COLUMN "team_typed_name" text;

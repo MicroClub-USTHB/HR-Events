@@ -31,9 +31,9 @@ export function PersonSummary({
   const [isEditing, setIsEditing] = useState(false)
   const details = [
     { term: 'Email', value: person.email },
-    { term: 'Discord ID', value: person.discordId ?? 'Not given' },
-    { term: 'Organization', value: person.organization ?? 'Not given' },
-    { term: 'Phone', value: person.phone ?? 'Not given' },
+    { term: 'Discord ID', value: person.discordId },
+    { term: 'Organization', value: person.organization },
+    { term: 'Phone', value: person.phone },
     {
       term: 'Type',
       value: optionName(
@@ -75,15 +75,18 @@ export function PersonSummary({
       )}
 
       {/* Plain text, never HTML. */}
-      <dl className="grid gap-3">
-        {details.map(({ term, value }) => (
-          <div key={term} className="flex flex-col gap-0.5">
-            <dt className="paragraph-sm text-muted-foreground">{term}</dt>
-            <dd className="paragraph-md break-words text-foreground">
-              {value}
-            </dd>
-          </div>
-        ))}
+      {/* Only what is known: an empty field is left out instead of a placeholder. The form answers are below. */}
+      <dl className="grid gap-3 sm:grid-cols-2">
+        {details
+          .filter((detail) => detail.value)
+          .map(({ term, value }) => (
+            <div key={term} className="flex flex-col gap-0.5">
+              <dt className="paragraph-sm text-muted-foreground">{term}</dt>
+              <dd className="paragraph-md break-words text-foreground">
+                {value}
+              </dd>
+            </div>
+          ))}
       </dl>
 
       <PersonTeamSection

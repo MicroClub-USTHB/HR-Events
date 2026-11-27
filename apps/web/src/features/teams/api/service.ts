@@ -1,6 +1,11 @@
 import { apiClient } from '@/shared/lib/api-client'
 import type { ApiResponse, PaginatedResponse } from '@/shared/types'
-import type { CreateTeamDto, TeamDto, UpdateTeamDto } from '@hr-event/contracts'
+import type {
+  CreateTeamDto,
+  TeamCommentDto,
+  TeamDto,
+  UpdateTeamDto,
+} from '@hr-event/contracts'
 
 // The API's largest page (PaginationMaxPageSize).
 const PAGE_SIZE = 100
@@ -33,6 +38,29 @@ export const teamsService = {
   update: (id: string, input: UpdateTeamDto) =>
     apiClient
       .put<ApiResponse<TeamDto>>(`/v1/staff/team/update/${id}`, input)
+      .then((res) => res.data.data),
+
+  // Oldest first, as the API returns them.
+  listComments: (teamId: string) =>
+    apiClient
+      .get<ApiResponse<TeamCommentDto[]>>(
+        `/v1/staff/team/comment/list/${teamId}`,
+      )
+      .then((res) => res.data.data),
+
+  createComment: (teamId: string, body: string) =>
+    apiClient
+      .post<ApiResponse<TeamCommentDto>>(
+        `/v1/staff/team/comment/create/${teamId}`,
+        { body },
+      )
+      .then((res) => res.data.data),
+
+  deleteComment: (id: string) =>
+    apiClient
+      .delete<ApiResponse<TeamCommentDto>>(
+        `/v1/staff/team/comment/delete/${id}`,
+      )
       .then((res) => res.data.data),
 
   archive: (id: string) =>

@@ -19,6 +19,19 @@ export const peopleService = {
       })
       .then((res) => res.data),
 
+  // Every person of an event, a page of 100 (the API's largest) at a time, for the team review queue.
+  listEveryone: async (eventId: string) => {
+    const pageSize = 100
+    const first = await peopleService.list({ eventId, page: 1, pageSize })
+    const pages = Math.ceil(first.total / pageSize)
+    const rest = await Promise.all(
+      Array.from({ length: Math.max(pages - 1, 0) }, (_, index) =>
+        peopleService.list({ eventId, page: index + 2, pageSize }),
+      ),
+    )
+    return [first, ...rest].flatMap((page) => page.data)
+  },
+
   summary: (eventId: string) =>
     apiClient
       .get<ApiResponse<EventPeopleSummaryDto>>('/v1/staff/person/summary', {

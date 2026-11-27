@@ -30,6 +30,8 @@ export function toEventPerson(dto: EventPersonDto): EventPerson {
     workflowId: dto.workflowId,
     stageId: dto.stageId,
     teamId: dto.teamId,
+    teamTypedName: dto.teamTypedName,
+    sourceSubmissionId: dto.sourceSubmissionId,
     name: dto.name,
     email: dto.email,
     discordId: dto.discordId,

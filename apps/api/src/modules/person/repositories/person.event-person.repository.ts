@@ -36,6 +36,7 @@ export class EventPersonRepository implements IEventPersonRepository {
             workflowId: eventPersonTable.workflowId,
             stageId: eventPersonTable.stageId,
             teamId: eventPersonTable.teamId,
+            teamTypedName: eventPersonTable.teamTypedName,
             sourceSubmissionId: eventPersonTable.sourceSubmissionId,
             addedBy: eventPersonTable.addedBy,
             createdAt: eventPersonTable.createdAt,

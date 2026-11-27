@@ -88,3 +88,15 @@ export const peopleSummaryOptions = (eventId: string) =>
 
 export const usePeopleSummary = (eventId: string) =>
   useQuery(peopleSummaryOptions(eventId))
+
+// All the people of an event at once, to see how far each team's review is. Under peopleKeys.all, so every decision
+// or move refreshes it. Mapped by the reader (progressByTeam), not here.
+export const everyoneOptions = (eventId: string) =>
+  queryOptions({
+    queryKey: peopleKeys.everyone(eventId),
+    queryFn: () => peopleService.listEveryone(eventId),
+    select: (people) => people.map(toEventPerson),
+  })
+
+export const useEveryone = (eventId: string) =>
+  useQuery(everyoneOptions(eventId))

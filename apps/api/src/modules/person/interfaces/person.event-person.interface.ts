@@ -8,7 +8,7 @@ export type IEventPerson = InferSelectModel<typeof eventPersonTable>;
 export type IEventPersonInsertData = InferInsertModel<typeof eventPersonTable>;
 
 export type IEventPersonUpdateData = Partial<
-    Pick<IEventPerson, 'stageId' | 'teamId'>
+    Pick<IEventPerson, 'stageId' | 'teamId' | 'teamTypedName'>
 >;
 
 export interface IEventPeopleSummary {

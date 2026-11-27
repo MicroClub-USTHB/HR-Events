@@ -50,7 +50,10 @@ async function renderPanel({
   eventArchived?: boolean
   filters?: PeopleFilters
   openPersonId?: string
-  personExtra?: (eventPersonId: string) => ReactNode
+  personExtra?: (person: {
+    id: string
+    sourceSubmissionId: string | null
+  }) => ReactNode
 } = {}) {
   const onFiltersChange = vi.fn()
   const onClosePerson = vi.fn()
@@ -213,7 +216,7 @@ describe('PeoplePanel drawer', () => {
   it('shows what the route composes under the person, for that person', async () => {
     await renderPanel({
       openPersonId: staffPersonDto.eventPersonId,
-      personExtra: (eventPersonId) => <p>History of {eventPersonId}</p>,
+      personExtra: ({ id }) => <p>History of {id}</p>,
     })
 
     const drawer = await screen.findByRole('dialog', { name: 'Yanis R.' })
