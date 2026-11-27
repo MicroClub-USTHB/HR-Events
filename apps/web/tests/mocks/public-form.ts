@@ -15,6 +15,7 @@ const field = (
   helpText: overrides.helpText ?? null,
   required: overrides.required ?? false,
   options: overrides.options ?? null,
+  settings: overrides.settings ?? null,
   position,
 })
 

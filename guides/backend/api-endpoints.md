@@ -23,20 +23,15 @@ Permission shorthand (names from MCID): **create** = `events.create`, **read** =
 | `GET /v1/staff/auth/me` | any | Discord ID, display name, permission list (the web uses it for route access only) |
 | `POST /v1/staff/auth/logout` | any | clear the session cookie |
 
-### event (S2, S3)
+### event (S2)
 
 | Method and path | Permission | Purpose |
 | --- | --- | --- |
-| `GET /v1/staff/event/list` | any | list events (filters: phase, archived, search) |
+| `GET /v1/staff/event/list` | any | list events (filters: archived, search) |
 | `GET /v1/staff/event/get/:id` | any | one event |
-| `POST /v1/staff/event/create` | create | create (name, dates, location, description, optional phase; the event has no phase until one is set) |
-| `PUT /v1/staff/event/update/:id` | create | edit, including the current phase |
+| `POST /v1/staff/event/create` | create | create (name, dates, location, description); the web then calls `POST /v1/staff/workflow/seed-defaults` |
+| `PUT /v1/staff/event/update/:id` | create | edit |
 | `POST /v1/staff/event/archive/:id` | create | archive |
-| `GET /v1/staff/event-phase/list` | any | the phase list, ordered by `position` (unpaginated club-wide list capped at 100 phases; `409` on the 101st create) |
-| `POST /v1/staff/event-phase/create` | create | add a phase name |
-| `PUT /v1/staff/event-phase/update/:id` | create | rename |
-| `PUT /v1/staff/event-phase/reorder` | create | reorder (ids in order) |
-| `DELETE /v1/staff/event-phase/delete/:id` | create | delete a phase no event uses (409 otherwise) |
 
 ### team (S6)
 
@@ -47,6 +42,9 @@ Permission shorthand (names from MCID): **create** = `events.create`, **read** =
 | `POST /v1/staff/team/create` | create | create (name, description); participant teams only |
 | `PUT /v1/staff/team/update/:id` | create | edit |
 | `POST /v1/staff/team/archive/:id` | create | archive |
+| `GET /v1/staff/team/comment/list/:id` | create or review | the internal comments of a team, oldest first |
+| `POST /v1/staff/team/comment/create/:id` | create or review | leave a comment (the author's club name is stored with it; their Discord ID when MCID cannot say) |
+| `DELETE /v1/staff/team/comment/delete/:id` | create | delete a comment |
 
 ### staff (S5, S6)
 
@@ -85,6 +83,7 @@ Event staff records: a club member on one event's staff with a free-text departm
 | `GET /v1/staff/workflow/list` | any | workflows of an event (`eventId`), or the defaults when omitted |
 | `GET /v1/staff/workflow/get/:id` | any | one workflow with its stages |
 | `POST /v1/staff/workflow/create` | create | create for an event, optionally `fromWorkflowId` (a default); without `eventId` it creates a default |
+| `POST /v1/staff/workflow/seed-defaults` | create | copy the default workflow of each built-in person type into an event (`eventId`); a type the event already covers is skipped, so it is safe to repeat |
 | `PUT /v1/staff/workflow/update/:id` | create | rename, set the person type (409 once it holds event persons) |
 | `DELETE /v1/staff/workflow/delete/:id` | create | delete (409 while it holds event persons) |
 | `POST /v1/staff/workflow/stage/create` | create | add a stage (name, kind, position) |
@@ -106,9 +105,9 @@ Event staff records: a club member on one event's staff with a free-text departm
 | `PUT /v1/staff/form/field/update/:fieldId` | create | edit a field |
 | `PUT /v1/staff/form/field/reorder/:formId` | create | reorder fields |
 | `DELETE /v1/staff/form/field/delete/:fieldId` | create | delete a field |
-| `POST /v1/staff/form/open/:id` | create | open registration (validates the schema and the webhook link) |
+| `POST /v1/staff/form/open/:id` | create | open registration (validates the schema, then creates the form's MCID webhook itself when it has none; MCID unreachable keeps it a draft) |
 | `POST /v1/staff/form/close/:id` | create | close |
-| `POST /v1/staff/form/link-webhook/:id` | create | **interim:** store an MCID webhook id and secret an admin created |
+| `POST /v1/staff/form/link-webhook/:id` | create | **fallback:** store an MCID webhook id and secret an admin created (opening a form creates the webhook by itself) |
 | `POST /v1/staff/form/sync-webhook/:id` | create | create or update the MCID webhook from the fields (needs MCID contract M2) |
 | `GET /v1/public/form/get/:slug` | public | the public form definition while open (404 unknown, 410 closed); a `team` field's `options` are the event's non-archived team names |
 
@@ -137,6 +136,7 @@ Event staff records: a club member on one event's staff with a free-text departm
 | --- | --- | --- |
 | `POST /v1/staff/review/decide` | review | one decision (event person, outcome, reason, optional target stage) |
 | `POST /v1/staff/review/decide-bulk` | review | many decisions, per-item results |
+| `POST /v1/staff/review/reopen` | review | sends people back to review (review stage, else intake); history kept, QR token revoked, per-item results |
 | `POST /v1/staff/review/add-directly` | create | add a person to a workflow and record the `accepted` decision (`source = direct_add`) |
 | `GET /v1/staff/review/list` | review or read | decisions of an event or an event person |
 
@@ -148,8 +148,10 @@ Event staff records: a club member on one event's staff with a free-text departm
 | `GET /v1/staff/email-template/get/:id` | create or email | one template |
 | `POST /v1/staff/email-template/create` | create | create a default (no event) or an override |
 | `PUT /v1/staff/email-template/update/:id` | create | edit subject and body |
-| `DELETE /v1/staff/email-template/delete/:id` | create | remove a template; sends fall back to the next one in the lookup order |
-| `POST /v1/staff/email-template/preview` | create or email | render unsaved `kind`, `subject`, `body` for a sample event person (`eventId` fills the event variables, `sample` overrides name, personType, teamName); the rendered body is HTML (template text and values escaped, line breaks as `<br>`), the subject plain text; unknown variables answer 400 with `unknown` and `allowed` in the error `metadata` |
+| `DELETE /v1/staff/email-template/delete/:id` | create | remove a template (and its versions); sends fall back to the next one in the lookup order |
+| `GET /v1/staff/email-template/versions/:id` | create or email | the saved versions of a template, newest first (one is written on every create, edit and restore) |
+| `POST /v1/staff/email-template/restore/:id` | create | body `{ versionId }`: brings that version's text back as the template's text and a new version (51807 when the version is not this template's) |
+| `POST /v1/staff/email-template/preview` | create or email | render unsaved `kind`, `subject`, `body` for a sample event person (`eventId` fills the event variables, `sample` overrides name, personType, teamName); the rendered body is HTML (the markup of `email-markup` rendered inside the branded layout, every text escaped, only `http(s):` and `mailto:` links kept) and `blocks`, the same body as filled blocks for the page to draw (never injected as HTML); the subject is plain text; unknown variables answer 400 with `unknown` and `allowed` in the error `metadata` |
 | `POST /v1/staff/email/preview` | email | recipient count and a sample, by event, workflow and kind |
 | `POST /v1/staff/email/send` | email | queue the emails after the preview |
 | `GET /v1/staff/email/list` | email | sends with per-recipient status |
@@ -220,12 +222,16 @@ object of answers plus `client_ref`. MCID field types that exist: `string`, `tex
 
 | Our field type | MCID field type |
 | --- | --- |
-| `short_text` | `string` (with `maxLength`) |
-| `long_text` | `text` |
+| `short_text` | `string` (with `maxLength`, and `minLength` when set) |
+| `long_text` | `text` (with `maxLength` when set; MCID's `text` has no minimum, the platform validator enforces it) |
 | `single_choice`, `dropdown` | `enum` (options) |
 | `multiple_choice` | `multi_enum` (options) |
 | `email` | `email` |
 | `phone` | `phone` |
+| `url` | `url` (`allowedSchemes`: `http`, `https`) |
+| `number` | `number` (`min`, `max`, `integer` from the field's settings) |
+| `date` | `date` (`min`, `max` from the field's settings) |
+| `yes_no` | `boolean` (a required one must be true: a box to tick) |
 | `team` | `string` (with `maxLength` 120): the team name; the team list changes after the schema is locked, so it is not an `enum` |
 | `file` | `file`; **disabled** until MCID can receive files on inbound webhooks |
 | `client_ref` (added by the platform) | `string`, required |
