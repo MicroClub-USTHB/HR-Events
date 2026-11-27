@@ -22,6 +22,7 @@ export {
   useUpdateForm,
   useUpdateFormField,
 } from './api/mutations'
+export type { FormView } from './components/FormBuilderPage'
 export type {
   EventForm,
   EventFormDetail,

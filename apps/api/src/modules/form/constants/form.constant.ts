@@ -69,3 +69,9 @@ export const FormClientRefFieldKey = 'client_ref';
  * @public
  */
 export const FormShortTextMaxLength = 255;
+
+/**
+ * Longest URL answer.
+ * @public
+ */
+export const FormUrlMaxLength = 2048;

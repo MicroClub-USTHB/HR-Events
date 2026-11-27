@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import {
     FormClientRefFieldKey,
+    FormDescriptionMaxLength,
     FormShortTextMaxLength,
 } from '@modules/form/constants/form.constant';
 import { EnumFormFieldType } from '@modules/form/enums/form.field-type.enum';
@@ -16,7 +17,12 @@ export interface IMcidSchemaField {
     label?: string;
     description?: string;
     required: boolean;
+    minLength?: number;
     maxLength?: number;
+    min?: number | string;
+    max?: number | string;
+    integer?: boolean;
+    allowedSchemes?: ('http' | 'https')[];
     options?: { value: string }[];
 }
 
@@ -50,6 +56,14 @@ export class FormMcidSchemaUtil {
             // The team list changes after the schema is locked: MCID gets the team name as text.
             case EnumFormFieldType.team:
                 return 'string';
+            case EnumFormFieldType.number:
+                return 'number';
+            case EnumFormFieldType.date:
+                return 'date';
+            case EnumFormFieldType.url:
+                return 'url';
+            case EnumFormFieldType.yes_no:
+                return 'boolean';
         }
     }
 
@@ -64,8 +78,53 @@ export class FormMcidSchemaUtil {
         if (field.helpText) {
             entry.description = field.helpText;
         }
-        if (field.type === EnumFormFieldType.short_text) {
-            entry.maxLength = FormShortTextMaxLength;
+        if (
+            field.type === EnumFormFieldType.short_text ||
+            field.type === EnumFormFieldType.long_text
+        ) {
+            const cap =
+                field.type === EnumFormFieldType.short_text
+                    ? FormShortTextMaxLength
+                    : FormDescriptionMaxLength;
+            // A short text always has a limit; a long text only when HR set one (MCID had none before).
+            if (
+                field.type === EnumFormFieldType.short_text ||
+                field.settings?.maxLength !== undefined
+            ) {
+                entry.maxLength = Math.min(
+                    field.settings?.maxLength ?? cap,
+                    cap,
+                );
+            }
+            // MCID's `text` type has no minimum: the platform validator enforces it for long text before sending.
+            if (
+                field.type === EnumFormFieldType.short_text &&
+                field.settings?.minLength !== undefined
+            ) {
+                entry.minLength = field.settings.minLength;
+            }
+        }
+        if (field.type === EnumFormFieldType.number) {
+            if (field.settings?.min !== undefined) {
+                entry.min = field.settings.min;
+            }
+            if (field.settings?.max !== undefined) {
+                entry.max = field.settings.max;
+            }
+            if (field.settings?.integer) {
+                entry.integer = true;
+            }
+        }
+        if (field.type === EnumFormFieldType.date) {
+            if (field.settings?.min !== undefined) {
+                entry.min = field.settings.min;
+            }
+            if (field.settings?.max !== undefined) {
+                entry.max = field.settings.max;
+            }
+        }
+        if (field.type === EnumFormFieldType.url) {
+            entry.allowedSchemes = ['http', 'https'];
         }
         if (field.type === EnumFormFieldType.team) {
             entry.maxLength = TeamNameMaxLength;

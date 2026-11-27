@@ -102,9 +102,9 @@ Event staff records: a club member on one event's staff with a free-text departm
 | `PUT /v1/staff/form/field/update/:fieldId` | create | edit a field |
 | `PUT /v1/staff/form/field/reorder/:formId` | create | reorder fields |
 | `DELETE /v1/staff/form/field/delete/:fieldId` | create | delete a field |
-| `POST /v1/staff/form/open/:id` | create | open registration (validates the schema and the webhook link) |
+| `POST /v1/staff/form/open/:id` | create | open registration (validates the schema, then creates the form's MCID webhook itself when it has none; MCID unreachable keeps it a draft) |
 | `POST /v1/staff/form/close/:id` | create | close |
-| `POST /v1/staff/form/link-webhook/:id` | create | **interim:** store an MCID webhook id and secret an admin created |
+| `POST /v1/staff/form/link-webhook/:id` | create | **fallback:** store an MCID webhook id and secret an admin created (opening a form creates the webhook by itself) |
 | `POST /v1/staff/form/sync-webhook/:id` | create | create or update the MCID webhook from the fields (needs MCID contract M2) |
 | `GET /v1/public/form/get/:slug` | public | the public form definition while open (404 unknown, 410 closed); a `team` field's `options` are the event's non-archived team names |
 
@@ -216,12 +216,16 @@ object of answers plus `client_ref`. MCID field types that exist: `string`, `tex
 
 | Our field type | MCID field type |
 | --- | --- |
-| `short_text` | `string` (with `maxLength`) |
-| `long_text` | `text` |
+| `short_text` | `string` (with `maxLength`, and `minLength` when set) |
+| `long_text` | `text` (with `maxLength` when set; MCID's `text` has no minimum, the platform validator enforces it) |
 | `single_choice`, `dropdown` | `enum` (options) |
 | `multiple_choice` | `multi_enum` (options) |
 | `email` | `email` |
 | `phone` | `phone` |
+| `url` | `url` (`allowedSchemes`: `http`, `https`) |
+| `number` | `number` (`min`, `max`, `integer` from the field's settings) |
+| `date` | `date` (`min`, `max` from the field's settings) |
+| `yes_no` | `boolean` (a required one must be true: a box to tick) |
 | `team` | `string` (with `maxLength` 120): the team name; the team list changes after the schema is locked, so it is not an `enum` |
 | `file` | `file`; **disabled** until MCID can receive files on inbound webhooks |
 | `client_ref` (added by the platform) | `string`, required |

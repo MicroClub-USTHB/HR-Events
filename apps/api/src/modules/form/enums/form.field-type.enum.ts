@@ -13,4 +13,8 @@ export enum EnumFormFieldType {
     phone = 'phone',
     file = 'file',
     team = 'team',
+    number = 'number',
+    date = 'date',
+    url = 'url',
+    yes_no = 'yes_no',
 }

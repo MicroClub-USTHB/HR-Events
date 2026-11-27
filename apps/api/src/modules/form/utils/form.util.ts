@@ -16,6 +16,7 @@ export class FormUtil {
             helpText: field.helpText,
             required: field.required,
             options: field.options,
+            settings: field.settings,
             position: field.position,
             createdAt: field.createdAt.toISOString(),
             updatedAt: field.updatedAt.toISOString(),

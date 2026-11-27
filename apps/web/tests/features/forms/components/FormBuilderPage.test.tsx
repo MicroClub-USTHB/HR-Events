@@ -10,6 +10,7 @@ import type {
 import { EnumFormStatusCodeError } from '@hr-event/contracts'
 import { describe, expect, it } from 'vitest'
 import { FormBuilderPage } from '@/features/forms'
+import type { FormView } from '@/features/forms'
 import { draftFormDto, trackFieldDto } from '../../../mocks/forms'
 import { apiUrl, corsHeaders, eventDto } from '../../../mocks/handlers'
 import { renderWithRouter } from '../../../mocks/render-with-router'
@@ -30,6 +31,7 @@ function answerForm(form: FormDetailDto) {
 async function renderBuilder(
   permissions: EventPermission[] = ['events.create'],
   eventArchived = false,
+  view: FormView = 'builder',
 ) {
   await renderWithRouter(
     <FormBuilderPage
@@ -37,6 +39,7 @@ async function renderBuilder(
       formId={draftFormDto.id}
       eventArchived={eventArchived}
       workflows={workflows}
+      view={view}
     />,
     { permissions },
   )
@@ -58,9 +61,28 @@ describe('FormBuilderPage', () => {
     expect(
       screen.getByRole('heading', { name: 'Field: Discord ID' }),
     ).toBeVisible()
-    const preview = screen.getByRole('region', { name: 'Preview' })
+  })
+
+  it('previews the form on its own screen, at desktop or phone width', async () => {
+    answerForm(draftFormDto)
+    await renderBuilder(['events.create'], false, 'preview')
+
+    const preview = await screen.findByRole('region', { name: 'Preview' })
     expect(within(preview).getByText('Web')).toBeVisible()
     expect(within(preview).getByText('AI')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Desktop' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Phone' }))
+    expect(screen.getByRole('button', { name: 'Phone' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    // The fields and their properties belong to the Build screen.
+    expect(
+      screen.queryByRole('region', { name: 'Fields' }),
+    ).not.toBeInTheDocument()
   })
 
   it('is read-only without events.create', async () => {
@@ -95,6 +117,168 @@ describe('FormBuilderPage', () => {
       screen.queryByRole('region', { name: 'MCID webhook' }),
     ).not.toBeInTheDocument()
     expect(screen.getByLabelText(/^Label/)).toBeDisabled()
+  })
+
+  it('adds a ready field in one click from the palette and opens its properties', async () => {
+    answerForm(draftFormDto)
+    let sent: CreateFormFieldDto | undefined
+    server.use(
+      http.post(`${apiUrl}/v1/staff/form/field/create`, async ({ request }) => {
+        sent = (await request.json()) as CreateFormFieldDto
+        return HttpResponse.json(
+          {
+            data: {
+              ...trackFieldDto,
+              id: '6f1a2b3c-0000-4000-8000-000000000004',
+              key: sent.key,
+              label: sent.label,
+              type: sent.type,
+              options: sent.options ?? null,
+              required: sent.required,
+              helpText: null,
+              position: 3,
+            },
+          },
+          { status: 201, headers: corsHeaders },
+        )
+      }),
+    )
+    const user = userEvent.setup()
+    await renderBuilder()
+
+    const palette = await screen.findByRole('region', { name: 'Add a field' })
+    await user.click(within(palette).getByRole('button', { name: 'Dropdown' }))
+
+    expect(sent).toMatchObject({
+      type: 'dropdown',
+      label: 'Dropdown',
+      key: 'dropdown',
+      required: false,
+      options: ['Option 1', 'Option 2'],
+    })
+    expect(
+      await screen.findByRole('heading', { name: 'Field: Dropdown' }),
+    ).toBeVisible()
+  })
+
+  it('offers no palette field to a read-only member', async () => {
+    answerForm(draftFormDto)
+    await renderBuilder(['events.review'])
+
+    const palette = await screen.findByRole('region', { name: 'Add a field' })
+    for (const button of within(palette).getAllByRole('button')) {
+      expect(button).toBeDisabled()
+    }
+  })
+
+  it('keeps the team field out of the palette when the form cannot have one', async () => {
+    answerForm({ ...draftFormDto, purpose: 'other' })
+    await renderBuilder()
+
+    const palette = await screen.findByRole('region', { name: 'Add a field' })
+    expect(within(palette).getByRole('button', { name: 'Team' })).toBeDisabled()
+    expect(
+      within(palette).getByRole('button', { name: 'Short text' }),
+    ).toBeEnabled()
+  })
+
+  it('summarises the form on the Settings screen', async () => {
+    answerForm(draftFormDto)
+    await renderBuilder(['events.create'], false, 'settings')
+
+    const summary = await screen.findByRole('region', {
+      name: 'Form settings',
+    })
+    expect(summary).toHaveTextContent('Hackathon registration')
+    expect(summary).toHaveTextContent(`/f/${draftFormDto.slug}`)
+    expect(
+      within(summary).getByRole('button', { name: 'Edit settings' }),
+    ).toBeVisible()
+  })
+
+  it('adds a number field with its limits', async () => {
+    answerForm(draftFormDto)
+    let sent: CreateFormFieldDto | undefined
+    server.use(
+      http.post(`${apiUrl}/v1/staff/form/field/create`, async ({ request }) => {
+        sent = (await request.json()) as CreateFormFieldDto
+        return HttpResponse.json(
+          {
+            data: {
+              ...trackFieldDto,
+              id: '6f1a2b3c-0000-4000-8000-000000000005',
+              key: sent.key,
+              label: sent.label,
+              type: sent.type,
+              options: null,
+              settings: sent.settings ?? null,
+              required: sent.required,
+              helpText: null,
+              position: 3,
+            },
+          },
+          { status: 201, headers: corsHeaders },
+        )
+      }),
+    )
+    const user = userEvent.setup()
+    await renderBuilder()
+
+    await user.click(await screen.findByRole('button', { name: 'New field' }))
+    await user.click(screen.getByRole('combobox', { name: 'Type' }))
+    await user.click(await screen.findByRole('option', { name: 'Number' }))
+    await user.type(screen.getByLabelText(/^Label/), 'Age')
+    await user.type(screen.getByLabelText('Smallest'), '16')
+    await user.type(screen.getByLabelText('Largest'), '60')
+    await user.click(
+      screen.getByRole('checkbox', { name: 'Whole numbers only' }),
+    )
+    await user.click(screen.getByRole('button', { name: 'Add field' }))
+
+    expect(await screen.findByText('“Age” is added.')).toBeVisible()
+    expect(sent).toMatchObject({
+      type: 'number',
+      key: 'age',
+      settings: { min: 16, max: 60, integer: true },
+    })
+  })
+
+  it('refuses limits that contradict each other before asking the API', async () => {
+    answerForm(draftFormDto)
+    let called = false
+    server.use(
+      http.post(`${apiUrl}/v1/staff/form/field/create`, () => {
+        called = true
+        return HttpResponse.json({}, { status: 500, headers: corsHeaders })
+      }),
+    )
+    const user = userEvent.setup()
+    await renderBuilder()
+
+    await user.click(await screen.findByRole('button', { name: 'New field' }))
+    await user.click(screen.getByRole('combobox', { name: 'Type' }))
+    await user.click(await screen.findByRole('option', { name: 'Number' }))
+    await user.type(screen.getByLabelText(/^Label/), 'Age')
+    await user.type(screen.getByLabelText('Smallest'), '9')
+    await user.type(screen.getByLabelText('Largest'), '1')
+    await user.click(screen.getByRole('button', { name: 'Add field' }))
+
+    expect(
+      await screen.findByText('The minimum cannot be above the maximum.'),
+    ).toBeVisible()
+    expect(called).toBe(false)
+  })
+
+  it('shows no limits for a type that has none', async () => {
+    answerForm(draftFormDto)
+    const user = userEvent.setup()
+    await renderBuilder()
+
+    await user.click(await screen.findByRole('button', { name: 'New field' }))
+    await user.click(screen.getByRole('combobox', { name: 'Type' }))
+    await user.click(await screen.findByRole('option', { name: 'Web link' }))
+
+    expect(screen.queryByText('Limits')).not.toBeInTheDocument()
   })
 
   it('adds a choice field with a key made from its label', async () => {
@@ -264,7 +448,7 @@ describe('FormBuilderPage', () => {
       ),
     )
     const user = userEvent.setup()
-    await renderBuilder()
+    await renderBuilder(['events.create'], false, 'settings')
 
     await user.click(
       await screen.findByRole('button', { name: 'Link by hand' }),
@@ -293,14 +477,27 @@ describe('FormBuilderPage', () => {
       ),
     )
     const user = userEvent.setup()
-    await renderBuilder()
+    await renderBuilder(['events.create'], false, 'settings')
 
+    // The webhook is created by opening the form; its manual tools are tucked under "Advanced".
+    await user.click(await screen.findByText('Advanced: MCID webhook'))
     await user.click(
       await screen.findByRole('button', { name: 'Sync with MCID' }),
     )
     expect(
       await screen.findByText('Link the webhook by hand for now'),
     ).toBeVisible()
+  })
+
+  it('shows the form URL from the start, even while the form is a draft', async () => {
+    answerForm(draftFormDto)
+    await renderBuilder(['events.create'], false, 'settings')
+
+    const panel = await screen.findByRole('region', { name: 'Form URL' })
+    expect(panel).toHaveTextContent('It accepts answers once the form is open.')
+    expect(panel).toHaveTextContent(
+      `/v1/public/submission/submit/${draftFormDto.slug}`,
+    )
   })
 
   it('links an open form to its public page, even for a read-only member', async () => {

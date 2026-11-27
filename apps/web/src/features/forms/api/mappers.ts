@@ -6,6 +6,7 @@ import type {
   FormDetailDto,
   FormDto,
   FormFieldDto,
+  FormFieldSettings,
   LinkWebhookDto,
   UpdateFormDto,
   UpdateFormFieldDto,
@@ -65,6 +66,7 @@ export function toFormField(dto: FormFieldDto): FormField {
     helpText: dto.helpText,
     required: dto.required,
     options: dto.options ? [...dto.options] : [],
+    settings: dto.settings ? { ...dto.settings } : null,
     position: dto.position,
     reserved: dto.key === DISCORD_FIELD_KEY,
   }
@@ -128,6 +130,29 @@ const toOptions = (type: FormFieldType, options: string[]) =>
     ? options.map((option) => option.trim()).filter((option) => option !== '')
     : null
 
+// A constraint left empty is no constraint: undefined and NaN keys are dropped, and no keys at all means none.
+export function toSettings(
+  settings: FormFieldSettings | null | undefined,
+): FormFieldSettings | null {
+  if (!settings) {
+    return null
+  }
+  const kept = Object.fromEntries(
+    Object.entries(settings).filter(
+      ([, value]) =>
+        value !== undefined &&
+        value !== '' &&
+        !(typeof value === 'number' && Number.isNaN(value)),
+    ),
+  ) as FormFieldSettings
+  return Object.keys(kept).length > 0 ? kept : null
+}
+
+const sameSettings = (
+  a: FormFieldSettings | null,
+  b: FormFieldSettings | null,
+) => JSON.stringify(a ?? {}) === JSON.stringify(b ?? {})
+
 export function toCreateFormFieldDto(
   formId: string,
   input: FormFieldInput,
@@ -140,6 +165,9 @@ export function toCreateFormFieldDto(
     helpText: blankToNull(input.helpText),
     required: input.required,
     options: toOptions(input.type, input.options),
+    ...(toSettings(input.settings)
+      ? { settings: toSettings(input.settings) }
+      : {}),
   }
 }
 
@@ -163,6 +191,11 @@ export function toUpdateFormFieldDto(
       options.some((option, index) => option !== field.options[index]))
   ) {
     dto.options = options
+  }
+  // Constraints are sent only when they changed: on an opened form the API refuses them.
+  const settings = toSettings(input.settings)
+  if (!sameSettings(settings, field.settings)) {
+    dto.settings = settings
   }
   return dto
 }

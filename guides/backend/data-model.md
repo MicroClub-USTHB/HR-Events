@@ -166,21 +166,23 @@ The platform's own PostgreSQL database, defined with Drizzle in each module's `t
 
 ### `email`
 
-| Table             | Column                                                                       | Type        | Notes                                                                                                     |
-| ----------------- | ---------------------------------------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------- |
-| `email_templates` | event_id                                                                     | uuid ref    | nullable; null is the shared default                                                                      |
-|                   | person_type_id                                                               | uuid ref    | nullable; null applies to every type                                                                      |
-|                   | kind                                                                         | text        | `accepted`, `waitlisted`, `rejected`                                                                      |
-|                   | subject, body                                                                | text        | fixed `{{variables}}` only, no scripting                                                                  |
-|                   | updated_by                                                                   | text        | Discord ID                                                                                                |
-|                   |                                                                              |             | unique (`event_id`, `person_type_id`, `kind`); lookup order: event + type, event, default + type, default |
-| `email_sends`     | event_id, event_person_id                                                    | uuid ref    |                                                                                                           |
-|                   | kind                                                                         | text        |                                                                                                           |
-|                   | template_id                                                                  | uuid        | the template version used                                                                                 |
-|                   | recipient_email                                                              | text        | snapshot at queue time                                                                                    |
-|                   | idempotency_key, status, attempts, next_attempt_at, locked_until, last_error |             | queue shape; the key is event person + kind                                                               |
-|                   | sent_at                                                                      | timestamptz | nullable                                                                                                  |
-|                   | created_by                                                                   | text        | Discord ID of the HR member who confirmed the send                                                        |
+| Table                     | Column                                                                       | Type        | Notes                                                                                                     |
+| ------------------------- | ---------------------------------------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------- |
+| `email_templates`         | event_id                                                                     | uuid ref    | nullable; null is the shared default                                                                      |
+|                           | person_type_id                                                               | uuid ref    | nullable; null applies to every type                                                                      |
+|                           | kind                                                                         | text        | `accepted`, `waitlisted`, `rejected`                                                                      |
+|                           | subject, body                                                                | text        | fixed `{{variables}}` only, no scripting                                                                  |
+|                           | updated_by                                                                   | text        | Discord ID                                                                                                |
+|                           |                                                                              |             | unique (`event_id`, `person_type_id`, `kind`); lookup order: event + type, event, default + type, default |
+| `email_template_versions` | template_id                                                                  | uuid ref    | validated by the domain; deleted with the template                                                        |
+|                           | subject, body, saved_by                                                      | text        | one row per create, edit and restore (`saved_by` is a Discord ID)                                         |
+| `email_sends`             | event_id, event_person_id                                                    | uuid ref    |                                                                                                           |
+|                           | kind                                                                         | text        |                                                                                                           |
+|                           | template_id                                                                  | uuid        | the template version used                                                                                 |
+|                           | recipient_email                                                              | text        | snapshot at queue time                                                                                    |
+|                           | idempotency_key, status, attempts, next_attempt_at, locked_until, last_error |             | queue shape; the key is event person + kind                                                               |
+|                           | sent_at                                                                      | timestamptz | nullable                                                                                                  |
+|                           | created_by                                                                   | text        | Discord ID of the HR member who confirmed the send                                                        |
 
 ### `discord`
 
@@ -422,6 +424,10 @@ classDiagram
         dropdown
         email
         phone
+        url
+        number
+        date
+        yes_no
         team
     }
     class DecisionOutcome {

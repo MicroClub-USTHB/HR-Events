@@ -1,4 +1,4 @@
-import { ChevronDown, Circle, Square } from 'lucide-react'
+import { ChevronDown, Circle, Plus, Square, Users } from 'lucide-react'
 import { useId } from 'react'
 import type { EventFormDetail, FormField } from '../types'
 
@@ -55,7 +55,9 @@ const PLACEHOLDERS: Partial<Record<FormField['type'], string>> = {
   email: 'name@example.com',
   phone: '+213 …',
   dropdown: 'Pick one',
-  team: 'Choose your team or create one',
+  number: '0',
+  date: 'dd / mm / yyyy',
+  url: 'https://',
 }
 
 function PreviewField({ field }: { field: FormField }) {
@@ -93,6 +95,16 @@ function PreviewField({ field }: { field: FormField }) {
             </li>
           ))}
         </ul>
+      ) : field.type === 'team' ? (
+        <TeamPreview />
+      ) : field.type === 'yes_no' ? (
+        <div
+          aria-hidden="true"
+          className="paragraph-sm flex min-h-11 items-center gap-2 text-foreground"
+        >
+          <Square className="size-4 text-muted-foreground" />
+          Yes
+        </div>
       ) : (
         <div
           aria-hidden="true"
@@ -103,14 +115,33 @@ function PreviewField({ field }: { field: FormField }) {
           }
         >
           {PLACEHOLDERS[field.type]}
-          {(field.type === 'dropdown' || field.type === 'team') && (
-            <ChevronDown className="size-4" />
-          )}
+          {field.type === 'dropdown' && <ChevronDown className="size-4" />}
         </div>
       )}
       {field.type === 'dropdown' && (
         <p className="sr-only">Options: {field.options.join(', ')}</p>
       )}
     </>
+  )
+}
+
+// What the public team field looks like: pick one of the event's teams, or name a new one.
+// Typos in a new name are matched to an existing team on submit, so people land in the right team.
+function TeamPreview() {
+  return (
+    <div aria-hidden="true" className="flex flex-col gap-2">
+      <div className="paragraph-sm flex min-h-11 items-center gap-2 rounded-lg border border-border bg-input px-3.5 text-muted-foreground shadow-sm">
+        <Users className="size-4 shrink-0" />
+        <span className="flex-1">Choose your team</span>
+        <ChevronDown className="size-4" />
+      </div>
+      <div className="paragraph-sm flex items-center gap-2 rounded-lg border border-dashed border-border bg-card px-3.5 py-2.5 text-muted-foreground">
+        <Plus className="size-4 shrink-0 text-primary" />
+        <span className="text-foreground">Create a new team</span>
+        <span className="ml-auto hidden sm:inline">
+          Type a name; similar names join the same team
+        </span>
+      </div>
+    </div>
   )
 }

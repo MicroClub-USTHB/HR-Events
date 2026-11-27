@@ -16,6 +16,7 @@ describe('FormMcidSchemaUtil', () => {
                 helpText: null,
                 required: true,
                 options: null,
+                settings: null,
                 position: 1,
                 createdAt: new Date(),
                 updatedAt: new Date(),
@@ -29,6 +30,7 @@ describe('FormMcidSchemaUtil', () => {
                 helpText: null,
                 required: false,
                 options: null,
+                settings: null,
                 position: 2,
                 createdAt: new Date(),
                 updatedAt: new Date(),
@@ -42,6 +44,7 @@ describe('FormMcidSchemaUtil', () => {
                 helpText: null,
                 required: true,
                 options: ['Beginner', 'Intermediate', 'Advanced'],
+                settings: null,
                 position: 3,
                 createdAt: new Date(),
                 updatedAt: new Date(),
@@ -55,6 +58,7 @@ describe('FormMcidSchemaUtil', () => {
                 helpText: null,
                 required: false,
                 options: ['AI', 'Web', 'Mobile'],
+                settings: null,
                 position: 4,
                 createdAt: new Date(),
                 updatedAt: new Date(),
@@ -68,6 +72,7 @@ describe('FormMcidSchemaUtil', () => {
                 helpText: null,
                 required: true,
                 options: null,
+                settings: null,
                 position: 5,
                 createdAt: new Date(),
                 updatedAt: new Date(),
@@ -81,6 +86,7 @@ describe('FormMcidSchemaUtil', () => {
                 helpText: null,
                 required: false,
                 options: null,
+                settings: null,
                 position: 6,
                 createdAt: new Date(),
                 updatedAt: new Date(),
@@ -156,6 +162,7 @@ describe('FormMcidSchemaUtil', () => {
                 helpText: 'A few words',
                 required: false,
                 options: null,
+                settings: null,
                 position: 1,
                 createdAt: new Date(),
                 updatedAt: new Date(),
@@ -176,6 +183,7 @@ describe('FormMcidSchemaUtil', () => {
                 helpText: null,
                 required: true,
                 options: null,
+                settings: null,
                 position: 1,
                 createdAt: new Date(),
                 updatedAt: new Date(),
@@ -188,6 +196,79 @@ describe('FormMcidSchemaUtil', () => {
             label: 'Team',
             required: true,
             maxLength: 120,
+        });
+    });
+
+    describe('richer fields', () => {
+        const build = (
+            type: EnumFormFieldType,
+            settings: IFormField['settings'] = null,
+        ) =>
+            schemaUtil.buildMcidSchema([
+                {
+                    id: '1',
+                    formId: 'f1',
+                    key: 'answer',
+                    type,
+                    label: 'Answer',
+                    helpText: null,
+                    required: false,
+                    options: null,
+                    settings,
+                    position: 1,
+                    createdAt: new Date(),
+                    updatedAt: new Date(),
+                },
+            ]).fields[1];
+
+        it('maps the new types to MCID types', () => {
+            expect(build(EnumFormFieldType.number)?.type).toBe('number');
+            expect(build(EnumFormFieldType.date)?.type).toBe('date');
+            expect(build(EnumFormFieldType.url)?.type).toBe('url');
+            expect(build(EnumFormFieldType.yes_no)?.type).toBe('boolean');
+        });
+
+        it('sends number bounds and the whole-number rule', () => {
+            expect(
+                build(EnumFormFieldType.number, {
+                    min: 1,
+                    max: 9,
+                    integer: true,
+                }),
+            ).toMatchObject({ min: 1, max: 9, integer: true });
+        });
+
+        it('sends date bounds', () => {
+            expect(
+                build(EnumFormFieldType.date, { min: '2026-01-01' }),
+            ).toMatchObject({ min: '2026-01-01' });
+        });
+
+        it('allows only web addresses on a url field', () => {
+            expect(build(EnumFormFieldType.url)).toMatchObject({
+                allowedSchemes: ['http', 'https'],
+            });
+        });
+
+        it('sends the length limits of a short text, capped by the platform', () => {
+            expect(
+                build(EnumFormFieldType.short_text, {
+                    minLength: 2,
+                    maxLength: 40,
+                }),
+            ).toMatchObject({ minLength: 2, maxLength: 40 });
+            expect(
+                build(EnumFormFieldType.short_text, { maxLength: 9999 }),
+            ).toMatchObject({ maxLength: 255 });
+        });
+
+        it('keeps the minimum of a long text out of the schema: MCID text has none', () => {
+            const field = build(EnumFormFieldType.long_text, {
+                minLength: 10,
+                maxLength: 500,
+            });
+            expect(field).toMatchObject({ maxLength: 500 });
+            expect(field).not.toHaveProperty('minLength');
         });
     });
 });
