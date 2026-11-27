@@ -411,6 +411,104 @@ describe('ReviewDomain', () => {
         });
     });
 
+    describe('reopenBulk', () => {
+        const reviewStageId = 'b0b0b0b0-0000-4000-8000-000000000001';
+
+        it('sends the person back to the review stage, keeps the history and revokes the QR token', async () => {
+            workflowDomain.getOneById.mockResolvedValue({
+                id: workflowId,
+                eventId,
+                personTypeId,
+                stages: [
+                    ...stages,
+                    buildStage(reviewStageId, EnumWorkflowStageKind.review, 5),
+                ],
+            });
+            workflowDomain.moveEventPersonToKindInTx.mockResolvedValue({
+                toStageId: reviewStageId,
+            });
+
+            const outcomes = await domain.reopenBulk(
+                { items: [{ eventPersonId, reason: 'Wrong click' }] },
+                actor,
+            );
+
+            expect(outcomes).toEqual([
+                { ok: true, eventPersonId, stageId: reviewStageId },
+            ]);
+            expect(
+                workflowDomain.moveEventPersonToKindInTx,
+            ).toHaveBeenCalledWith({
+                tx: expect.anything(),
+                eventPersonId,
+                kind: EnumWorkflowStageKind.review,
+                actor,
+                reason: 'Wrong click',
+                isReviewDecision: false,
+                targetStageId: reviewStageId,
+            });
+            expect(checkinDomain.revokeInTx).toHaveBeenCalledWith(
+                expect.anything(),
+                eventPersonId,
+            );
+            expect(reviewRepository.createInTx).not.toHaveBeenCalled();
+        });
+
+        it('falls back to the intake stage when the workflow has no review stage', async () => {
+            workflowDomain.moveEventPersonToKindInTx.mockResolvedValue({
+                toStageId: intakeStageId,
+            });
+
+            await domain.reopenBulk({ items: [{ eventPersonId }] }, actor);
+
+            expect(
+                workflowDomain.moveEventPersonToKindInTx,
+            ).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    kind: EnumWorkflowStageKind.intake,
+                    targetStageId: intakeStageId,
+                }),
+            );
+        });
+
+        it('refuses an archived event and keeps going with the next person', async () => {
+            eventDomain.getOneById.mockResolvedValueOnce({
+                id: eventId,
+                archivedAt: new Date(),
+            });
+            workflowDomain.moveEventPersonToKindInTx.mockResolvedValue({
+                toStageId: intakeStageId,
+            });
+
+            const outcomes = await domain.reopenBulk(
+                { items: [{ eventPersonId }, { eventPersonId }] },
+                actor,
+            );
+
+            expect(outcomes[0]).toMatchObject({
+                ok: false,
+                error: expect.any(EventArchivedException),
+            });
+            expect(outcomes[1]).toMatchObject({ ok: true });
+        });
+
+        it('reports an unexpected failure on its item', async () => {
+            workflowDomain.moveEventPersonToKindInTx.mockRejectedValue(
+                new Error('boom'),
+            );
+
+            const outcomes = await domain.reopenBulk(
+                { items: [{ eventPersonId }] },
+                actor,
+            );
+
+            expect(outcomes[0]).toMatchObject({
+                ok: false,
+                error: expect.any(AppUnknownException),
+            });
+        });
+    });
+
     describe('addDirectly', () => {
         const dto: ReviewAddDirectlyRequestDto = {
             eventId,

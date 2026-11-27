@@ -11,12 +11,14 @@ import { EventArchivedException } from '@modules/event/exceptions/event.archived
 import type { ReviewAddDirectlyRequestDto } from '@modules/review/dtos/request/review.add-directly.request.dto';
 import type { ReviewDecideBulkRequestDto } from '@modules/review/dtos/request/review.decide-bulk.request.dto';
 import type { ReviewDecideRequestDto } from '@modules/review/dtos/request/review.decide.request.dto';
+import type { ReviewReopenRequestDto } from '@modules/review/dtos/request/review.reopen.request.dto';
 import { ReviewAmbiguousTargetException } from '@modules/review/exceptions/review.ambiguous-target.exception';
 import { ReviewReasonRequiredException } from '@modules/review/exceptions/review.reason-required.exception';
 import type {
     IReviewBulkItemOutcome,
     IReviewDecision,
     IReviewDecisionResolved,
+    IReviewReopenOutcome,
 } from '@modules/review/interfaces/review.interface';
 import type { IReviewListOptions } from '@modules/review/interfaces/review.repository.interface';
 import { ReviewRepository } from '@modules/review/repositories/review.repository';
@@ -161,6 +163,48 @@ export class ReviewDomain {
         return kindStages[0];
     }
 
+    private async reopenOne(
+        eventPersonId: string,
+        reason: string | null,
+        actor: string,
+    ): Promise<string> {
+        const eventPerson =
+            await this.personDomain.getEventPersonById(eventPersonId);
+        const event = await this.eventDomain.getOneById(eventPerson.eventId);
+        if (event.archivedAt) {
+            throw new EventArchivedException();
+        }
+        const workflow = await this.workflowDomain.getOneById(
+            eventPerson.workflowId,
+        );
+        const target =
+            workflow.stages.find(
+                s => s.kind === EnumWorkflowStageKind.review,
+            ) ??
+            workflow.stages.find(s => s.kind === EnumWorkflowStageKind.intake);
+        if (!target) {
+            throw new WorkflowInvalidTransitionException(
+                'The workflow has no review or intake stage to return to',
+            );
+        }
+
+        return this.databaseService.withTransaction(async tx => {
+            const transition =
+                await this.workflowDomain.moveEventPersonToKindInTx({
+                    tx,
+                    eventPersonId,
+                    kind: target.kind,
+                    actor,
+                    reason: reason ?? undefined,
+                    isReviewDecision: false,
+                    targetStageId: target.id,
+                });
+            await this.checkinDomain.revokeInTx(tx, eventPersonId);
+
+            return transition.toStageId;
+        });
+    }
+
     async getListOffsetByStaff(
         params: IPaginationOffsetParams,
         options: IReviewListOptions,
@@ -214,6 +258,48 @@ export class ReviewDomain {
                 // Error class only: driver messages can carry personal data.
                 this.logger.error(
                     `bulk review item ${index} failed unexpectedly (${error instanceof Error ? error.name : typeof error})`,
+                );
+                outcomes.push({
+                    ok: false,
+                    error: new AppUnknownException(error),
+                });
+            }
+        }
+
+        return outcomes;
+    }
+
+    /**
+     * Sends each person back to review (the workflow's review stage, else its
+     * intake stage), one transaction per item like `decideBulk`. The decision
+     * history is kept; the move is recorded as a stage transition with the
+     * actor and the reason, and a QR token from an acceptance is revoked.
+     */
+    async reopenBulk(
+        dto: ReviewReopenRequestDto,
+        actor: string,
+    ): Promise<IReviewReopenOutcome[]> {
+        const outcomes: IReviewReopenOutcome[] = [];
+        for (const [index, item] of dto.items.entries()) {
+            try {
+                const stageId = await this.reopenOne(
+                    item.eventPersonId,
+                    item.reason ?? null,
+                    actor,
+                );
+                outcomes.push({
+                    ok: true,
+                    eventPersonId: item.eventPersonId,
+                    stageId,
+                });
+            } catch (error) {
+                if (error instanceof AppBaseException) {
+                    outcomes.push({ ok: false, error });
+                    continue;
+                }
+                // Error class only: driver messages can carry personal data.
+                this.logger.error(
+                    `bulk reopen item ${index} failed unexpectedly (${error instanceof Error ? error.name : typeof error})`,
                 );
                 outcomes.push({
                     ok: false,

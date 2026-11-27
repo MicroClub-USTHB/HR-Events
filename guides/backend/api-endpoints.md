@@ -42,6 +42,9 @@ Permission shorthand (names from MCID): **create** = `events.create`, **read** =
 | `POST /v1/staff/team/create` | create | create (name, description); participant teams only |
 | `PUT /v1/staff/team/update/:id` | create | edit |
 | `POST /v1/staff/team/archive/:id` | create | archive |
+| `GET /v1/staff/team/comment/list/:id` | create or review | the internal comments of a team, oldest first |
+| `POST /v1/staff/team/comment/create/:id` | create or review | leave a comment (the author's club name is stored with it; their Discord ID when MCID cannot say) |
+| `DELETE /v1/staff/team/comment/delete/:id` | create | delete a comment |
 
 ### staff (S5, S6)
 
@@ -133,6 +136,7 @@ Event staff records: a club member on one event's staff with a free-text departm
 | --- | --- | --- |
 | `POST /v1/staff/review/decide` | review | one decision (event person, outcome, reason, optional target stage) |
 | `POST /v1/staff/review/decide-bulk` | review | many decisions, per-item results |
+| `POST /v1/staff/review/reopen` | review | sends people back to review (review stage, else intake); history kept, QR token revoked, per-item results |
 | `POST /v1/staff/review/add-directly` | create | add a person to a workflow and record the `accepted` decision (`source = direct_add`) |
 | `GET /v1/staff/review/list` | review or read | decisions of an event or an event person |
 
