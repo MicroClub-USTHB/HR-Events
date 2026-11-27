@@ -5,6 +5,7 @@ import {
   useRouter,
 } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
 import { z } from 'zod'
 import {
   EVENT_TABS,
@@ -46,6 +47,8 @@ import {
   TeamsPanel,
   TeamsSummary,
   teamListOptions,
+  useAddTeamComment,
+  useAddTeamNote,
   useTeams,
 } from '@/features/teams'
 import {
@@ -56,7 +59,15 @@ import {
   workflowListOptions,
   workflowsKeys,
 } from '@/features/workflows'
-import { ReviewPanel, useReviewQueue } from '@/features/review'
+import {
+  MemberDecisionButtons,
+  ReviewPanel,
+  TeamDecisionBar,
+  SubmissionAnswersView,
+  TeamDecisionScope,
+  TeamsBulkBar,
+  useReviewQueue,
+} from '@/features/review'
 import { AttentionList } from '@/shared/components/common/AttentionList'
 import { useCan } from '@/shared/hooks/use-can'
 import { ApiError } from '@/shared/types'
@@ -247,7 +258,10 @@ function TeamsTab({ event }: { event: HrEvent }) {
   const workflows = useWorkflows(event.id)
   const teams = useTeams(event.id)
   const canEdit = useCan('events.create')
+  const canReadAnswers = useCan('events.responses.read', 'events.create')
+  const queryClient = useQueryClient()
   const everyone = useEveryone(event.id)
+  const addNote = useAddTeamNote()
   const stages = Object.fromEntries(
     (workflows.data ?? []).flatMap((workflow) =>
       workflow.stages.map(({ id, name, kind }) => [id, { name, kind }]),
@@ -270,16 +284,107 @@ function TeamsTab({ event }: { event: HrEvent }) {
       eventId={event.id}
       eventArchived={event.archived}
       progress={progress}
-      members={(teamId) => (
-        <TeamMembers
+      bulkBar={(selectedIds, clear) => (
+        <TeamsBulkBar
           eventId={event.id}
-          teamId={teamId}
-          stages={workflows.data ? stages : undefined}
-          teams={teams.data?.map(({ id, name }) => ({ id, name }))}
-          editable={canEdit && !event.archived}
+          readOnly={event.archived}
+          teams={selectedIds.map((id) => ({
+            id,
+            name: teams.data?.find((team) => team.id === id)?.name ?? '',
+            waiting: progress?.[id]?.waiting ?? [],
+            answered: progress?.[id]?.answered ?? [],
+          }))}
+          onDecided={(teamId, { outcome, note, names }) => {
+            const verb = decisionVerb(outcome)
+            addNote.mutate({
+              teamId,
+              body: `${verb}: ${names.join(', ')}.${note === '' ? '' : ` Note: ${note}`}`,
+            })
+          }}
+          onDone={() => {
+            clear()
+            void queryClient.invalidateQueries({ queryKey: peopleKeys.all })
+            void queryClient.invalidateQueries({
+              queryKey: workflowsKeys.occupancies(),
+            })
+            void queryClient.invalidateQueries({
+              queryKey: workflowsKeys.histories(),
+            })
+          }}
         />
       )}
+      members={(teamId, tools) => (
+        <TeamReview event={event} teamId={teamId} onTeamDecided={tools.next}>
+          <TeamMembers
+            eventId={event.id}
+            teamId={teamId}
+            stages={workflows.data ? stages : undefined}
+            teams={teams.data?.map(({ id, name }) => ({ id, name }))}
+            editable={canEdit && !event.archived}
+            actions={(members) => (
+              <TeamDecisionBar members={members} shortcuts />
+            )}
+            memberAnswers={
+              canReadAnswers
+                ? (id) => <SubmissionAnswersView submissionId={id} />
+                : undefined
+            }
+            memberActions={(member) => (
+              <MemberDecisionButtons member={member} />
+            )}
+          />
+        </TeamReview>
+      )}
     />
+  )
+}
+
+// How a decision opens its team note: the timeline colours the entry by this word.
+function decisionVerb(outcome: string) {
+  return outcome === 'reopened'
+    ? 'Back to review'
+    : (outcome[0]?.toUpperCase() ?? '') + outcome.slice(1)
+}
+
+// Deciding a team: every decision keeps HR's note as its reason, and the same note is added to the team's notes
+// ("Accepted Lina, Yacine: ...") with the author's name, so the next reviewer sees who decided what and why.
+function TeamReview({
+  event,
+  teamId,
+  onTeamDecided,
+  children,
+}: {
+  event: HrEvent
+  teamId: string
+  /** The whole team got its decision: the workspace moves on to the next team. */
+  onTeamDecided: () => void
+  children: ReactNode
+}) {
+  const queryClient = useQueryClient()
+  const addComment = useAddTeamComment(teamId)
+  return (
+    <TeamDecisionScope
+      eventId={event.id}
+      readOnly={event.archived}
+      onDecided={({ outcome, note, names, scope }) => {
+        void queryClient.invalidateQueries({ queryKey: peopleKeys.all })
+        void queryClient.invalidateQueries({
+          queryKey: workflowsKeys.occupancies(),
+        })
+        void queryClient.invalidateQueries({
+          queryKey: workflowsKeys.histories(),
+        })
+        const verb = decisionVerb(outcome)
+        addComment.mutate(
+          `${verb}: ${names.join(', ')}.${note === '' ? '' : ` Note: ${note}`}`,
+        )
+        if (scope === 'team') {
+          onTeamDecided()
+        }
+      }}
+    >
+      {children}
+    </TeamDecisionScope>
   )
 }
 
@@ -501,18 +606,36 @@ function PeopleTab({ event }: { event: HrEvent }) {
       teamsFailed={teams.isError}
       personTypes={personTypes.data}
       personTypesFailed={personTypes.isError}
-      personExtra={({ id }) => (
+      personExtra={({ id, sourceSubmissionId }) => (
         <>
-          {CHECKIN_SCREENS_VISIBLE && (
-            <PersonCheckinCode eventPersonId={id} />
-          )}
-          <EventPersonStageHistory
-            eventId={event.id}
-            eventPersonId={id}
-          />
+          <PersonAnswers submissionId={sourceSubmissionId} />
+          {CHECKIN_SCREENS_VISIBLE && <PersonCheckinCode eventPersonId={id} />}
+          <EventPersonStageHistory eventId={event.id} eventPersonId={id} />
         </>
       )}
     />
+  )
+}
+
+// What the person sent on the form, for the people drawer. Reading answers needs a responses permission.
+function PersonAnswers({ submissionId }: { submissionId: string | null }) {
+  const canRead = useCan('events.responses.read', 'events.create')
+  if (!canRead) {
+    return null
+  }
+  return (
+    <section className="flex flex-col gap-2 border-t border-border pt-4">
+      <h3 className="paragraph-md font-semibold text-foreground">
+        What they sent
+      </h3>
+      {submissionId ? (
+        <SubmissionAnswersView submissionId={submissionId} />
+      ) : (
+        <p className="paragraph-sm text-muted-foreground">
+          Added by hand: there is no form answer.
+        </p>
+      )}
+    </section>
   )
 }
 

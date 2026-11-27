@@ -118,3 +118,32 @@ export enum EnumReviewStatusCodeError {
   reasonRequired = 51700,
   ambiguousTarget = 51701,
 }
+
+/**
+ * Body of `POST /v1/staff/review/reopen`: people sent back to review (the
+ * workflow's review stage, else its intake stage). Decisions already made stay
+ * in the history; the move is a stage transition with the actor and the reason.
+ * @public
+ */
+export interface ReviewReopenRequestDto {
+  items: { eventPersonId: string; reason?: string | null }[]
+}
+
+/**
+ * One result of a reopen, positional with the request items.
+ * @public
+ */
+export interface ReviewReopenItemResultDto {
+  ok: boolean
+  eventPersonId?: string
+  stageId?: string
+  error?: ReviewBulkItemErrorDto
+}
+
+/**
+ * Response of `POST /v1/staff/review/reopen`.
+ * @public
+ */
+export interface ReviewReopenResultDto {
+  results: ReviewReopenItemResultDto[]
+}
