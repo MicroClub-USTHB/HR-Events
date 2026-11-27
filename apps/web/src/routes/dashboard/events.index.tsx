@@ -9,9 +9,10 @@ import {
   EventsListPage,
   EventsListSkeleton,
   eventListOptions,
-  phaseListOptions,
   EventsLoadError,
 } from '@/features/events'
+import { useSeedEventWorkflows } from '@/features/workflows'
+import { toast } from '@/shared/components/ui/mc-sonner'
 
 const defaultSearch = {
   page: 1,
@@ -35,7 +36,6 @@ const eventsSearchSchema = z.object({
     .default(defaultSearch.includeArchived)
     .catch(false),
   search: z.string().trim().max(120).optional().catch(undefined),
-  phaseId: z.uuid().optional().catch(undefined),
   view: z.enum(EVENTS_VIEWS).default(defaultSearch.view).catch('grid'),
 })
 
@@ -49,11 +49,8 @@ export const Route = createFileRoute('/dashboard/events/')({
     pageSize: search.pageSize,
     includeArchived: search.includeArchived,
     search: search.search,
-    phaseId: search.phaseId,
   }),
   loader: ({ context, deps }) => {
-    // The phase names are a nicety: their failure must not block the list.
-    void context.queryClient.prefetchQuery(phaseListOptions())
     return context.queryClient.ensureQueryData(eventListOptions(deps))
   },
   pendingComponent: EventsPending,
@@ -79,6 +76,7 @@ function EventsPending() {
 function EventsRoute() {
   const { view, ...filters } = Route.useSearch()
   const navigate = Route.useNavigate()
+  const seedWorkflows = useSeedEventWorkflows()
   return (
     <EventsListPage
       filters={filters}
@@ -88,12 +86,22 @@ function EventsRoute() {
       onViewChange={(next) =>
         void navigate({ search: (prev) => ({ ...prev, view: next }) })
       }
-      onEventCreated={(event) =>
-        void navigate({
+      // A new event starts from the club default workflows (the workflows feature owns that copy), and its page
+      // then asks whether they need a change. A failed copy still opens the event: the Workflows tab can redo it.
+      onEventCreated={async (event) => {
+        try {
+          await seedWorkflows.mutateAsync(event.id)
+        } catch {
+          toast.error(
+            'The default workflows could not be copied. Open the Workflows tab to add them.',
+          )
+        }
+        await navigate({
           to: '/dashboard/events/$eventId',
           params: { eventId: event.id },
+          search: { setup: true },
         })
-      }
+      }}
     />
   )
 }

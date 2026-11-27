@@ -14,12 +14,14 @@ import {
 import {
     ReviewBulkResultSchema,
     ReviewDecideResponseSchema,
+    ReviewReopenResultSchema,
     ReviewSchema,
 } from '@modules/review/dtos/review.dto';
 import type {
     ReviewBulkResultDto,
     ReviewDecideResponseDto,
     ReviewDto,
+    ReviewReopenResultDto,
 } from '@modules/review/dtos/review.dto';
 import { ReviewAddDirectlyRequestSchema } from '@modules/review/dtos/request/review.add-directly.request.dto';
 import type { ReviewAddDirectlyRequestDto } from '@modules/review/dtos/request/review.add-directly.request.dto';
@@ -27,6 +29,8 @@ import { ReviewDecideBulkRequestSchema } from '@modules/review/dtos/request/revi
 import type { ReviewDecideBulkRequestDto } from '@modules/review/dtos/request/review.decide-bulk.request.dto';
 import { ReviewDecideRequestSchema } from '@modules/review/dtos/request/review.decide.request.dto';
 import type { ReviewDecideRequestDto } from '@modules/review/dtos/request/review.decide.request.dto';
+import { ReviewReopenRequestSchema } from '@modules/review/dtos/request/review.reopen.request.dto';
+import type { ReviewReopenRequestDto } from '@modules/review/dtos/request/review.reopen.request.dto';
 import { ReviewStaffListRequestSchema } from '@modules/review/dtos/request/review.staff-list.request.dto';
 import type { ReviewStaffListRequestDto } from '@modules/review/dtos/request/review.staff-list.request.dto';
 import { ReviewHttpService } from '@modules/review/services/review.http.service';
@@ -66,6 +70,22 @@ export class ReviewStaffController {
         body: ReviewDecideBulkRequestDto,
     ): Promise<IResponseReturn<ReviewBulkResultDto>> {
         return this.reviewHttpService.decideBulk(body, actor);
+    }
+
+    @Post('/reopen')
+    @HttpCode(HttpStatus.OK)
+    @ApiSuccessResponse(
+        'Send people back to review, one result per item',
+        ReviewReopenResultSchema,
+        200,
+    )
+    @RequirePermission('events.review')
+    async reopen(
+        @CurrentDiscordId() actor: string,
+        @Body({ schema: ReviewReopenRequestSchema })
+        body: ReviewReopenRequestDto,
+    ): Promise<IResponseReturn<ReviewReopenResultDto>> {
+        return this.reviewHttpService.reopen(body, actor);
     }
 
     @Post('/add-directly')

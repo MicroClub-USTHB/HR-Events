@@ -17,3 +17,8 @@ export interface IReviewDecisionResolved extends IReviewDecision {
 export type IReviewBulkItemOutcome =
     | { ok: true; decision: IReviewDecisionResolved }
     | { ok: false; error: AppBaseException };
+
+/** One item of a reopen: the stage the person is back at, or the typed failure that stopped it. */
+export type IReviewReopenOutcome =
+    | { ok: true; eventPersonId: string; stageId: string }
+    | { ok: false; error: AppBaseException };

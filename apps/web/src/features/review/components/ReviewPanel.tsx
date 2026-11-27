@@ -237,8 +237,8 @@ export function ReviewPanel({
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Every event tab opens with its heading. */}
-      <h2 className="header-xs text-foreground">Review</h2>
+      {/* The page title above is the heading; this one is for screen readers. */}
+      <h2 className="sr-only">Review</h2>
       {/* Top Controls Toolbar */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-wrap items-end gap-3">

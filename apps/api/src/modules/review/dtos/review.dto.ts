@@ -91,3 +91,36 @@ export const ReviewBulkResultSchema = z.object({
  * @public
  */
 export type ReviewBulkResultDto = z.infer<typeof ReviewBulkResultSchema>;
+
+/**
+ * One positional result of a reopen: the stage the person is back at, or why it failed.
+ * @public
+ */
+export const ReviewReopenItemResultSchema = z.object({
+    ok: z.boolean(),
+    eventPersonId: z.uuid().optional(),
+    stageId: z.uuid().optional(),
+    error: ReviewBulkItemErrorSchema.optional(),
+});
+
+/**
+ * Result of one reopen item as it appears on the wire.
+ * @public
+ */
+export type ReviewReopenItemResultDto = z.infer<
+    typeof ReviewReopenItemResultSchema
+>;
+
+/**
+ * Response of a reopen.
+ * @public
+ */
+export const ReviewReopenResultSchema = z.object({
+    results: z.array(ReviewReopenItemResultSchema),
+});
+
+/**
+ * Reopen response as it appears on the wire.
+ * @public
+ */
+export type ReviewReopenResultDto = z.infer<typeof ReviewReopenResultSchema>;

@@ -27,6 +27,7 @@ describe('ReviewHttpService', () => {
         getListOffsetByStaff: vi.fn(),
         decide: vi.fn(),
         decideBulk: vi.fn(),
+        reopenBulk: vi.fn(),
         addDirectly: vi.fn(),
     };
     const paginationService = {
@@ -144,6 +145,37 @@ describe('ReviewHttpService', () => {
                 },
             },
         ]);
+    });
+
+    it('maps each reopened person to the stage they are back at, or the error', async () => {
+        reviewDomain.reopenBulk.mockResolvedValue([
+            {
+                ok: true,
+                eventPersonId: decision.eventPersonId,
+                stageId: decision.stageId,
+            },
+            { ok: false, error: new ReviewReasonRequiredException() },
+        ]);
+
+        const { data } = await service.reopen(
+            {
+                items: [
+                    { eventPersonId: decision.eventPersonId },
+                    { eventPersonId: decision.eventPersonId },
+                ],
+            },
+            '412345678901234567',
+        );
+
+        expect(data.results[0]).toEqual({
+            ok: true,
+            eventPersonId: decision.eventPersonId,
+            stageId: decision.stageId,
+        });
+        expect(data.results[1]).toMatchObject({
+            ok: false,
+            error: { statusCodeKey: expect.any(String) },
+        });
     });
 
     it('maps add-directly to the decision response', async () => {
