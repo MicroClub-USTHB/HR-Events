@@ -1,8 +1,11 @@
-import { LogIn } from 'lucide-react'
 import { BrandPanel } from '@/shared/components/common/BrandPanel'
 import { McAlert } from '@/shared/components/ui/mc-alert'
 import { buttonVariants } from '@/shared/components/ui/mc-button'
 import { McCard } from '@/shared/components/ui/mc-card'
+import {
+  McidMark,
+  mcidButtonVariants,
+} from '@/shared/components/ui/mc-mcid-button'
 import { apiUrl } from '@/shared/lib/api-url'
 import { cn } from '@/shared/lib/utils'
 
@@ -35,13 +38,24 @@ export function LoginPage({ signedOut = false }: LoginPageProps) {
         {signedOut && (
           <McAlert variant="success" title="You have signed out." />
         )}
-        {/* mc-button's styles on a real <a>: it navigates, so it must be announced as a link, not a button. */}
+        {/* McMcidButton's styles on a real <a>: it navigates, so it must be announced as a link. Rendering
+            McMcidButton itself as an <a> (render + nativeButton={false}) gives it role="button". */}
         <a
           href={loginUrl}
-          className={cn(buttonVariants({ icon: 'leading' }), 'min-h-11 w-full')}
+          data-slot="mcid-button"
+          className={cn(
+            buttonVariants({ size: 'lg', icon: 'leading' }),
+            mcidButtonVariants(),
+            'min-h-11 w-full',
+          )}
         >
-          <LogIn className="size-4" aria-hidden="true" />
-          Login with Micro Club
+          <span
+            data-slot="leading-icon"
+            className="size-4 shrink-0 [&_svg]:size-full"
+          >
+            <McidMark />
+          </span>
+          Sign in with MCID
         </a>
         <p className="paragraph-xs text-muted-foreground">
           Sign-in uses your Discord account.
