@@ -10,7 +10,7 @@ pnpm + Turborepo monorepo. Remote: https://github.com/MicroClub-USTHB/HR-Events.
 ## Non-negotiables
 
 1. **Stay in scope.** The owner-approved scope is [`guides/general/scope-and-spec.md`](guides/general/scope-and-spec.md) (it wins over `docs/Event Platform Specification v2.pdf`,
-   read-only, where the two differ). Build **phase 1 only (S1-S14)**. Phase 2, deferred items, anything with no scope ID, and the open decisions are not yours to build or settle: ask.
+   read-only, where the two differ). Build **phase 1 only (S1-S19)**. Phase 2, deferred items, anything with no scope ID, and the open decisions are not yours to build or settle: ask.
 2. **Respect the architecture.** Backend: repository pattern per module, ack-style folders ([guides/backend/architecture.md](guides/backend/architecture.md)).
    Frontend: feature-based, thin routes ([guides/frontend/architecture.md](guides/frontend/architecture.md)). Create code with the generators,
    never by hand: `pnpm --filter @hr-event/web new:feature <name>` and `pnpm --filter @hr-event/api new:module <name>`.
