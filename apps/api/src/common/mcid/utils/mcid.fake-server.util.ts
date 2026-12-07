@@ -5,6 +5,9 @@ import {
     verifySignature,
 } from '@common/mcid/utils/mcid.signature.util';
 
+/** Signing secret the fake returns when it creates a project inbound webhook. */
+const FakeIssuedWebhookSecret = 'whsec_new_secret';
+
 export interface IFakeMcidOptions {
     webhookSecret?: string;
     /** Fixed port for local development; 0 (default) picks a free one. */
@@ -189,6 +192,7 @@ export class FakeMcidServer {
                         'EVENTS.REVIEW',
                         'EVENTS.CHECKIN',
                         'EVENTS.RESPONSES.READ',
+                        'EVENTS.EMAIL.SEND',
                     ],
                 }),
             );
@@ -233,11 +237,20 @@ export class FakeMcidServer {
         ) {
             const sigHeader = req.headers[SIGNATURE_HEADER] as
                 string | undefined;
-            const sigResult = verifySignature({
+            let sigResult = verifySignature({
                 header: sigHeader,
                 secret: this.webhookSecret,
                 rawBody,
             });
+
+            // A webhook created through the fake is signed with the secret it issued.
+            if (!sigResult.ok) {
+                sigResult = verifySignature({
+                    header: sigHeader,
+                    secret: FakeIssuedWebhookSecret,
+                    rawBody,
+                });
+            }
 
             if (!sigResult.ok) {
                 res.writeHead(401, { 'Content-Type': 'application/json' });
@@ -392,7 +405,9 @@ export class FakeMcidServer {
             const id = `wh_new_${this.webhookSlugs.size + 1}`;
             this.webhookSlugs.set(slug, id);
             res.writeHead(201, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ id, slug, secret: 'whsec_new_secret' }));
+            res.end(
+                JSON.stringify({ id, slug, secret: FakeIssuedWebhookSecret }),
+            );
             return;
         }
 
