@@ -26,6 +26,11 @@ real swappable seam), `worker` (interval job harness, no tables). Features live 
 | `email`      | S14       | `email_templates`, `email_sends`                                         | event, workflow, checkin, person (+ kit email) |
 | `discord`    | S4        | `event_discord`, `discord_layout_templates`                              | event                                          |
 
+**Planned (HR feedback round, S15-S19, owner 7 Dec 2026; not built yet, issues 21-25):** `access` (S15: roles, grants, Discord role mappings, overrides, the access
+resolver; depends on kit `mcid`), `audit` (S16: `audit_entries`; every domain records into it in its own transaction), `agenda` (S19: agenda, marks, prompts; depends on
+event, person, team, staff, checkin) and `event-log` (S19: entries and tags; depends on event, agenda). S18 extends `form`; S17 adds export actions to `submission`,
+`person` and `staff`. When `access` lands, `auth` keeps sign-in only and every staff route moves from permission names to area and level.
+
 ```mermaid
 flowchart LR
   team --> event
@@ -172,6 +177,7 @@ Adding a package means adding it to the stack list in [architecture.md](architec
 | Project-key creation and update of inbound webhooks, secret returned once               | automatic webhook per form        | an admin creates the webhook; HR pastes its id and secret on the form |
 | `events.*` permission names assigned to Discord roles                                   | real sign-in and every permission | a fake MCID for local development and tests                           |
 | Discord category, channel, role, invite and scheduled-event endpoints                   | the `discord` module              | none; `discord` is built last and is not an MVP blocker               |
+| Send a Discord DM to a member for a project (S19)                                        | agenda prompts by DM              | prompts in the platform only                                          |
 
 ## Build order
 
