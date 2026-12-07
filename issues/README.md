@@ -92,15 +92,15 @@ Issues 04 to 08, 13 and 15 can overlap on each side once their dependencies are 
 Decided after the HR meeting of December 2026; design and reasons in `design/decisions/2026-12-07-hr-meeting-decisions.md`. Every issue carries the label `hr-feedback`
 and is **blocked by 20** until the owner adds its scope ID to the scope guide.
 
-| # | Issue | Side | Scope | Blocked by | Blocks |
-| --- | --- | --- | --- | --- | --- |
-| 20 | [Scope update for the HR feedback round](shared/20-scope-update-hr-feedback.md) | owner | all | none | 21-26 |
-| 21 | Access management and invitations: [backend](backend/21-access-management-and-invitations.md), [frontend](frontend/21-access-management-and-invitations.md) | both | S15 | 20 | 22-26 |
-| 22 | Audit log: [backend](backend/22-audit-log.md), [frontend](frontend/22-audit-log.md) | both | S16 | 20, 21 | 23, 24, 25 |
-| 23 | CSV export: [backend](backend/23-csv-export.md), [frontend](frontend/23-csv-export.md) | both | S17 | 20, 21, 22 (Staff export: 26) | none |
-| 24 | Form sections, Google Forms builder: [backend](backend/24-form-sections-and-conditional-sections.md), [frontend](frontend/24-form-sections-and-conditional-sections.md) | both | S7, S18 | 20, 21, 22 | none |
-| 25 | Agenda and event logs: [backend](backend/25-agenda-and-event-logs.md), [frontend](frontend/25-agenda-and-event-logs.md) | both | S19 | 20, 21, 22; DMs: 27 | none |
-| 26 | [Staff area, separate from participant teams](frontend/26-staff-area-separate-from-teams.md) | frontend | S6 | 20 (role column: 21) | 23 (Staff export) |
-| 27 | [MCID: Discord DMs for projects](shared/27-mcid-direct-messages.md) | MCID | none | none | 25 (DMs only) |
+| # | GitHub | Issue | Side | Scope | Blocked by | Blocks |
+| --- | --- | --- | --- | --- | --- | --- |
+| 20 | #133 || [Scope update for the HR feedback round](shared/20-scope-update-hr-feedback.md) | owner | all | none | 21-26 |
+| 21 | #135, #136 || Access management and invitations: [backend](backend/21-access-management-and-invitations.md), [frontend](frontend/21-access-management-and-invitations.md) | both | S15 | 20 | 22-26 |
+| 22 | #137, #138 || Audit log: [backend](backend/22-audit-log.md), [frontend](frontend/22-audit-log.md) | both | S16 | 20, 21 | 23, 24, 25 |
+| 23 | #139, #140 || CSV export: [backend](backend/23-csv-export.md), [frontend](frontend/23-csv-export.md) | both | S17 | 20, 21, 22 (Staff export: 26) | none |
+| 24 | #141, #142 || Form sections, Google Forms builder: [backend](backend/24-form-sections-and-conditional-sections.md), [frontend](frontend/24-form-sections-and-conditional-sections.md) | both | S7, S18 | 20, 21, 22 | none |
+| 25 | #143, #144 || Agenda and event logs: [backend](backend/25-agenda-and-event-logs.md), [frontend](frontend/25-agenda-and-event-logs.md) | both | S19 | 20, 21, 22; DMs: 27 | none |
+| 26 | #145 || [Staff area, separate from participant teams](frontend/26-staff-area-separate-from-teams.md) | frontend | S6 | 20 (role column: 21) | 23 (Staff export) |
+| 27 | #146 || [MCID: Discord DMs for projects](shared/27-mcid-direct-messages.md) | MCID | none | none | 25 (DMs only) |
 
 Parked, no issue yet: CSV import (proposal in the decision record, section 5.3), Discord templates (ask HR again), activity ledger, and the journey redesigns of review and workflows.
