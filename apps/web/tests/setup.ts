@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest'
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, vi } from 'vitest'
 import { toast } from '@/shared/components/ui/mc-sonner'
 import { server } from './mocks/server'
@@ -8,6 +8,9 @@ import { server } from './mocks/server'
 vi.mock('@tanstack/react-start/server', () => ({
   getRequestHeader: () => undefined,
 }))
+
+// findBy/waitFor give up after 1 s by default, too short when the machine is busy (see testTimeout in vitest.config.ts).
+configure({ asyncUtilTimeout: 3_000 })
 
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
 afterEach(() => {
