@@ -976,8 +976,24 @@ describe('SubmissionDomain', () => {
         });
 
         describe('a Discord ID typed with another email', () => {
+            const claimForm: IFormWithFields = {
+                ...openForm,
+                fields: [
+                    ...openForm.fields,
+                    {
+                        ...openForm.fields[0],
+                        id: 'field-team',
+                        key: 'team',
+                        type: EnumFormFieldType.team,
+                        label: 'Team',
+                        required: false,
+                        position: 2,
+                    },
+                ],
+            };
+
             const ingest = async (email: string) => {
-                formDomain.getOneById.mockResolvedValue(openForm);
+                formDomain.getOneById.mockResolvedValue(claimForm);
                 submissionRepository.findCursorByFormId.mockResolvedValue(null);
                 mcidWebhookService.listSubmissions
                     .mockResolvedValueOnce({
@@ -1032,6 +1048,8 @@ describe('SubmissionDomain', () => {
                     submissionRepository.demotePreviousSubmissionsInTx,
                 ).not.toHaveBeenCalled();
                 expect(personDomain.createEventPerson).not.toHaveBeenCalled();
+                expect(teamDomain.resolveByName).not.toHaveBeenCalled();
+                expect(personDomain.assignTeam).not.toHaveBeenCalled();
                 expect(submissionRepository.createInTx).toHaveBeenCalledWith(
                     expect.anything(),
                     expect.objectContaining({
@@ -1058,6 +1076,10 @@ describe('SubmissionDomain', () => {
                     id: 'ep-bob',
                     personId: 'person-bob',
                 });
+                teamDomain.resolveByName.mockResolvedValue({
+                    team: { id: 'team-robo' },
+                    typedName: null,
+                });
 
                 const result = await ingest('Bob@Example.com');
 
@@ -1065,6 +1087,11 @@ describe('SubmissionDomain', () => {
                 expect(
                     submissionRepository.demotePreviousSubmissionsInTx,
                 ).toHaveBeenCalledWith(expect.anything(), 'form-1', 'ep-bob');
+                expect(personDomain.assignTeam).toHaveBeenCalledWith(
+                    'ep-bob',
+                    { teamId: 'team-robo' },
+                    { typedName: null },
+                );
             });
         });
 
