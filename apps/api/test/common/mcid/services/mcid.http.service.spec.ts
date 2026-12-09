@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import { z } from 'zod';
 import { McidBadResponseException } from '@common/mcid/exceptions/mcid.bad-response.exception';
@@ -181,5 +182,51 @@ describe('McidHttpService', () => {
                 strictSchema,
             ),
         ).rejects.toThrow(McidBadResponseException);
+    });
+
+    describe('logs', () => {
+        const memberPath = '/api/servers/serv_123/members/123456789012345678';
+        const schema = z.object({ discordId: z.string() });
+
+        const warnings = (spy: { mock: { calls: unknown[][] } }): string =>
+            spy.mock.calls.flat().map(String).join('\n');
+
+        it('a retried server error with the path, never the Discord ID', async () => {
+            const warn = vi
+                .spyOn(Logger.prototype, 'warn')
+                .mockImplementation(() => undefined);
+            server.setOverride(500, { error: 'Internal server error' });
+
+            await expect(service.get(memberPath, schema)).rejects.toThrow(
+                McidUnavailableException,
+            );
+
+            const output = warnings(warn);
+            expect(output).toContain('GET /api/servers/serv_123/members/:id');
+            expect(output).not.toContain('123456789012345678');
+            warn.mockRestore();
+        });
+
+        it('an unreachable MCID with the path, never the Discord ID', async () => {
+            const warn = vi
+                .spyOn(Logger.prototype, 'warn')
+                .mockImplementation(() => undefined);
+            const unreachable = new McidHttpService({
+                getOrThrow: vi.fn().mockReturnValue({
+                    baseUrl: 'http://127.0.0.1:1',
+                    apiKey: 'test_api_key',
+                    timeoutMs: 2000,
+                }),
+            } as unknown as ConfigService);
+
+            await expect(unreachable.get(memberPath, schema)).rejects.toThrow(
+                McidUnavailableException,
+            );
+
+            const output = warnings(warn);
+            expect(output).toContain('GET /api/servers/serv_123/members/:id');
+            expect(output).not.toContain('123456789012345678');
+            warn.mockRestore();
+        });
     });
 });

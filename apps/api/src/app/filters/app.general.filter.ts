@@ -1,6 +1,7 @@
 import { Catch, Logger } from '@nestjs/common';
 import type { ArgumentsHost, ExceptionFilter } from '@nestjs/common';
 import type { Response } from 'express';
+import { describeErrorForLog } from '@common/log/utils/log.error.util';
 import { AppUnknownException } from '@app/exceptions/app.unknown.exception';
 import type { IAppErrorResponse } from '@app/interfaces/app.interface';
 
@@ -10,7 +11,7 @@ export class AppGeneralFilter implements ExceptionFilter {
     private readonly logger = new Logger(AppGeneralFilter.name);
 
     catch(error: unknown, host: ArgumentsHost): void {
-        this.logger.error(error);
+        this.logger.error(describeErrorForLog(error));
         const exception = new AppUnknownException(error);
         const body: IAppErrorResponse = {
             statusCode: exception.statusCode,

@@ -2,6 +2,7 @@ import { Catch, Logger } from '@nestjs/common';
 import type { ArgumentsHost, ExceptionFilter } from '@nestjs/common';
 import type { Response } from 'express';
 import { AppBaseException } from '@app/exceptions/app.base.exception';
+import { describeErrorForLog } from '@common/log/utils/log.error.util';
 import type { IAppErrorResponse } from '@app/interfaces/app.interface';
 
 /** Maps every typed application error to the error envelope. */
@@ -11,7 +12,11 @@ export class AppBaseExceptionFilter implements ExceptionFilter {
 
     catch(exception: AppBaseException, host: ArgumentsHost): void {
         if (exception.httpStatus >= 500) {
-            this.logger.error(exception.message, exception.rawError);
+            this.logger.error(
+                exception.rawError === undefined
+                    ? exception.message
+                    : `${exception.message}: ${describeErrorForLog(exception.rawError)}`,
+            );
         }
         const body: IAppErrorResponse = {
             statusCode: exception.statusCode,
