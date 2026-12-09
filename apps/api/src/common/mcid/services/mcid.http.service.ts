@@ -37,6 +37,13 @@ export class McidHttpService {
         return false;
     }
 
+    // Path segments of digits are Discord IDs (members, servers, roles): logged as `:id`.
+    private pathForLog(url: string): string {
+        const { pathname } = new URL(url);
+
+        return pathname.replace(/\/\d+(?=\/|$)/g, '/:id');
+    }
+
     private async sleep(ms: number): Promise<void> {
         return new Promise(resolve => setTimeout(resolve, ms));
     }
@@ -49,6 +56,7 @@ export class McidHttpService {
         const headers = init.headers as Record<string, string> | undefined;
         const idempotent = this.isIdempotent(method, headers);
         const maxAttempts = idempotent ? 3 : 1;
+        const logPath = this.pathForLog(url);
 
         let lastError: unknown = null;
 
@@ -85,7 +93,7 @@ export class McidHttpService {
                 if (response.status >= 500) {
                     if (idempotent && attempt < maxAttempts) {
                         this.logger.warn(
-                            `MCID server error (${response.status}) on ${method} ${url}, retrying attempt ${attempt + 1}/${maxAttempts}...`,
+                            `MCID server error (${response.status}) on ${method} ${logPath}, retrying attempt ${attempt + 1}/${maxAttempts}...`,
                         );
                         await this.sleep(attempt * 50);
                         continue;
@@ -108,7 +116,7 @@ export class McidHttpService {
                     lastError = error;
                     if (idempotent && attempt < maxAttempts) {
                         this.logger.warn(
-                            `MCID unavailable on ${method} ${url}, retrying attempt ${attempt + 1}/${maxAttempts}...`,
+                            `MCID unavailable on ${method} ${logPath}, retrying attempt ${attempt + 1}/${maxAttempts}...`,
                         );
                         await this.sleep(attempt * 50);
                         continue;
@@ -119,13 +127,13 @@ export class McidHttpService {
                 lastError = error;
                 if (idempotent && attempt < maxAttempts) {
                     this.logger.warn(
-                        `MCID request error for ${url}, retrying attempt ${attempt + 1}/${maxAttempts}...`,
+                        `MCID request error for ${method} ${logPath}, retrying attempt ${attempt + 1}/${maxAttempts}...`,
                     );
                     await this.sleep(attempt * 50);
                     continue;
                 }
 
-                this.logger.warn(`MCID request error for ${url}`);
+                this.logger.warn(`MCID request error for ${method} ${logPath}`);
                 throw new McidUnavailableException(
                     'MCID is unreachable or timed out',
                     lastError,
