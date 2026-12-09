@@ -26,20 +26,23 @@ export abstract class AppBaseException extends Error {
         if (!(error instanceof Error)) {
             return typeof error;
         }
-        const pg = ('code' in error ? error : (error.cause ?? {})) as Record<
-            string,
-            unknown
-        >;
-        const codes = [pg.code, pg.constraint].filter(
-            value => typeof value === 'string',
-        );
+        const driverError = 'code' in error ? error : error.cause;
+        const pgFields =
+            typeof driverError === 'object' && driverError !== null
+                ? [
+                      'code' in driverError ? driverError.code : undefined,
+                      'constraint' in driverError
+                          ? driverError.constraint
+                          : undefined,
+                  ].filter(value => typeof value === 'string')
+                : [];
         const frames = (error.stack ?? '')
             .split('\n')
             .filter(line => line.trimStart().startsWith('at '));
         const name = error.constructor.name;
 
         return [
-            codes.length > 0 ? `${name} (${codes.join(' ')})` : name,
+            pgFields.length > 0 ? `${name} (${pgFields.join(' ')})` : name,
             ...frames,
         ].join('\n');
     }
