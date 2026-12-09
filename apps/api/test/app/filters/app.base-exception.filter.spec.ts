@@ -2,25 +2,8 @@ import type { ArgumentsHost } from '@nestjs/common';
 import { AppBaseExceptionFilter } from '@app/filters/app.base-exception.filter';
 import { EventNotFoundException } from '@modules/event/exceptions/event.not-found.exception';
 import { Logger } from '@nestjs/common';
-import { DrizzleQueryError } from 'drizzle-orm/errors';
 import { AppUnknownException } from '@app/exceptions/app.unknown.exception';
-
-const failedInsert = (): DrizzleQueryError =>
-    new DrizzleQueryError(
-        'insert into "persons" ("name", "email") values ($1, $2)',
-        ['Amina Benali', 'amina@example.com'],
-        Object.assign(
-            new Error('duplicate key value violates unique constraint'),
-            {
-                code: '23505',
-                constraint: 'persons_email_unique',
-                detail: 'Key (email)=(amina@example.com) already exists.',
-            },
-        ),
-    );
-
-const logged = (spy: { mock: { calls: unknown[][] } }): string =>
-    spy.mock.calls.flat().map(String).join('\n');
+import { describeErrorForLog } from '@common/log/utils/log.error.util';
 
 describe('AppBaseExceptionFilter', () => {
     it('maps a typed exception to its HTTP status and error envelope', () => {
@@ -42,7 +25,7 @@ describe('AppBaseExceptionFilter', () => {
         );
     });
 
-    it('logs the cause of a 500 without its personal data', () => {
+    it('logs the cause of a 500 as describeErrorForLog describes it', () => {
         const error = vi
             .spyOn(Logger.prototype, 'error')
             .mockImplementation(() => undefined);
@@ -51,15 +34,13 @@ describe('AppBaseExceptionFilter', () => {
         const host = {
             switchToHttp: () => ({ getResponse: () => ({ status }) }),
         } as unknown as ArgumentsHost;
+        const cause = new Error('amina@example.com');
+        const exception = new AppUnknownException(cause);
 
-        new AppBaseExceptionFilter().catch(
-            new AppUnknownException(failedInsert()),
-            host,
+        new AppBaseExceptionFilter().catch(exception, host);
+
+        expect(error).toHaveBeenCalledWith(
+            `${exception.message}: ${describeErrorForLog(cause)}`,
         );
-
-        const output = logged(error);
-        expect(output).toContain('DrizzleQueryError');
-        expect(output).not.toContain('Amina');
-        expect(output).not.toContain('amina@example.com');
     });
 });

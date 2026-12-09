@@ -1,7 +1,7 @@
 import type { OnModuleInit } from '@nestjs/common';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { AppBaseException } from '@app/exceptions/app.base.exception';
+import { describeErrorForLog } from '@common/log/utils/log.error.util';
 import { WorkerService } from '@common/worker/services/worker.service';
 import type { IWorkerConfig } from '@configs/worker.config';
 import { EventMultiaiSyncDomain } from '@modules/event/domains/event.multiai-sync.domain';
@@ -28,7 +28,7 @@ export class EventMultiaiOutboxWorkerService implements OnModuleInit {
                     await this.eventMultiaiSyncDomain.processPending();
                 } catch (error) {
                     this.logger.error(
-                        `Error during MultiAi event sync processing: ${AppBaseException.describeForLog(error)}`,
+                        `Error during MultiAi event sync processing: ${describeErrorForLog(error)}`,
                     );
                 }
             },

@@ -4,7 +4,7 @@ import type {
 } from '@nestjs/common';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { AppBaseException } from '@app/exceptions/app.base.exception';
+import { describeErrorForLog } from '@common/log/utils/log.error.util';
 import type { IWorkerConfig } from '@configs/worker.config';
 
 export interface IRegisteredJob {
@@ -79,7 +79,7 @@ export class WorkerService
                 await job.handler();
             } catch (error) {
                 this.logger.error(
-                    `Job "${name}" failed during run: ${AppBaseException.describeForLog(error)}`,
+                    `Job "${name}" failed during run: ${describeErrorForLog(error)}`,
                 );
             } finally {
                 job.isRunning = false;
