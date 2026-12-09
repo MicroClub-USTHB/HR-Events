@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { Logger } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import { WorkerService } from '@common/worker/services/worker.service';
 import type { FormDomain } from '@modules/form/domains/form.domain';
@@ -8,6 +9,7 @@ import { SubmissionPullWorkerService } from '@modules/submission/services/submis
 describe('SubmissionPullWorkerService', () => {
     afterEach(() => {
         vi.useRealTimers();
+        vi.restoreAllMocks();
     });
 
     it('is scheduled by the worker, which starts its timers on bootstrap', async () => {
@@ -90,5 +92,37 @@ describe('SubmissionPullWorkerService', () => {
             'form-2',
             true,
         );
+    });
+
+    it('logs a failed pull without the error message, which can carry submitted answers', async () => {
+        const warn = vi
+            .spyOn(Logger.prototype, 'warn')
+            .mockImplementation(() => undefined);
+        const submissionDomain = {
+            pullSubmissions: vi
+                .fn()
+                .mockRejectedValue(
+                    new Error(
+                        'Failed query: insert into "submissions" params: amina@example.com',
+                    ),
+                ),
+        };
+        const formDomain = {
+            findFormsWithLinkedWebhooks: vi
+                .fn()
+                .mockResolvedValue([{ id: 'form-1' }]),
+        };
+        const service = new SubmissionPullWorkerService(
+            { registerIntervalJob: vi.fn() } as unknown as WorkerService,
+            { getOrThrow: vi.fn() } as unknown as ConfigService,
+            submissionDomain as unknown as SubmissionDomain,
+            formDomain as unknown as FormDomain,
+        );
+
+        await service.processPendingPulls();
+
+        const output = warn.mock.calls.flat().map(String).join('\n');
+        expect(output).toContain('form-1');
+        expect(output).not.toContain('amina@example.com');
     });
 });

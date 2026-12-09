@@ -1,6 +1,7 @@
 import type { OnModuleInit } from '@nestjs/common';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { AppBaseException } from '@app/exceptions/app.base.exception';
 import { WorkerService } from '@common/worker/services/worker.service';
 import type { IWorkerConfig } from '@configs/worker.config';
 import { FormDomain } from '@modules/form/domains/form.domain';
@@ -45,7 +46,7 @@ export class SubmissionPullWorkerService implements OnModuleInit {
                 await this.submissionDomain.pullSubmissions(form.id, true);
             } catch (error) {
                 this.logger.warn(
-                    `Scheduled pull for form ${form.id} failed: ${error instanceof Error ? error.message : 'Unknown error'}`,
+                    `Scheduled pull for form ${form.id} failed: ${AppBaseException.describeForLog(error)}`,
                 );
             }
         }
