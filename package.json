@@ -22,8 +22,8 @@
     "format": "pnpm --filter @hr-event/web format && pnpm --filter @hr-event/api format"
   },
   "devDependencies": {
-    "@tanstack/intent": "^0.5.6",
-    "prettier": "^3.8.2",
-    "turbo": "^2.5.0"
+    "@tanstack/intent": "^0.5.7",
+    "prettier": "^3.10.2",
+    "turbo": "^2.11.13"
   }
 }
