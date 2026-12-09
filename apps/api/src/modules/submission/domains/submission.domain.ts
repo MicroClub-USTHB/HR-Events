@@ -207,13 +207,22 @@ export class SubmissionDomain {
                         source: PersonMismatchSource.submission,
                     });
 
+                // A typed Discord ID is only a claim: matched to a person with another email, it links nothing.
+                const claimsAnotherPerson =
+                    Boolean(matchedPerson.email) &&
+                    matchedPerson.email !== email;
                 const existingEventPerson =
                     await this.personDomain.findEventPersonByEventAndPerson(
                         form.eventId,
                         matchedPerson.id,
                     );
 
-                if (existingEventPerson) {
+                if (claimsAnotherPerson) {
+                    eventPersonId = null;
+                    unlinkedReason =
+                        'Discord ID belongs to a person registered with another email';
+                    wasUnlinked = true;
+                } else if (existingEventPerson) {
                     eventPersonId = existingEventPerson.id;
                     await this.submissionRepository.demotePreviousSubmissionsInTx(
                         tx,

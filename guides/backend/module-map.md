@@ -91,7 +91,9 @@ see [exceptions-status-codes.md](exceptions-status-codes.md)): `team`, `person`,
 3. The outbox **signs at send time**: MCID rejects a replayed signature, so every attempt carries a fresh timestamp and HMAC. The stored payload
    carries a `client_ref` so a lost response cannot create two submissions on our side.
 4. The pull (schedule or "pull now") reads submissions after the form's cursor. Per new `mcid_submission_id`, one transaction stores the submission
-   and answers; for a `registration` form it also finds or creates the person and the event person at the workflow's intake stage. For any other
+   and answers; for a `registration` form it also finds or creates the person and the event person at the workflow's intake stage. A registration
+   whose Discord ID belongs to a person with another stored email is a claim, not a link: it is stored unlinked with a reason HR sees, and nothing
+   changes on that person (no demotion, team or registration). For any other
    form the submission is linked to an existing event person when the Discord ID or email matches, otherwise stored unlinked. The cursor advances
    with the page, so a failed pull simply retries.
 
