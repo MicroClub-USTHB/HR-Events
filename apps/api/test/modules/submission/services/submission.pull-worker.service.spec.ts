@@ -125,4 +125,37 @@ describe('SubmissionPullWorkerService', () => {
         expect(output).toContain('form-1');
         expect(output).not.toContain('amina@example.com');
     });
+
+    it('logs a failed scheduled run without the error message', async () => {
+        const error = vi
+            .spyOn(Logger.prototype, 'error')
+            .mockImplementation(() => undefined);
+        const configService = {
+            getOrThrow: vi
+                .fn()
+                .mockReturnValue({ enabled: true, pullIntervalSeconds: 60 }),
+        } as unknown as ConfigService;
+        const workerService = new WorkerService(configService);
+        const service = new SubmissionPullWorkerService(
+            workerService,
+            configService,
+            { pullSubmissions: vi.fn() } as unknown as SubmissionDomain,
+            {
+                findFormsWithLinkedWebhooks: vi
+                    .fn()
+                    .mockRejectedValue(
+                        new Error(
+                            'Failed query: insert into "persons" params: amina@example.com',
+                        ),
+                    ),
+            } as unknown as FormDomain,
+        );
+        service.onModuleInit();
+
+        await workerService.executeJobTick('submission-pull');
+
+        const output = error.mock.calls.flat().map(String).join('\n');
+        expect(output).toContain('Error');
+        expect(output).not.toContain('amina@example.com');
+    });
 });

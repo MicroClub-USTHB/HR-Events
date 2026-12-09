@@ -1,6 +1,7 @@
 import type { OnModuleInit } from '@nestjs/common';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { AppBaseException } from '@app/exceptions/app.base.exception';
 import { WorkerService } from '@common/worker/services/worker.service';
 import type { IWorkerConfig } from '@configs/worker.config';
 import { SubmissionDomain } from '@modules/submission/domains/submission.domain';
@@ -28,8 +29,7 @@ export class SubmissionOutboxWorkerService implements OnModuleInit {
                     await this.submissionDomain.processPendingOutbox();
                 } catch (error) {
                     this.logger.error(
-                        'Error during submission outbox processing',
-                        error,
+                        `Error during submission outbox processing: ${AppBaseException.describeForLog(error)}`,
                     );
                 }
             },

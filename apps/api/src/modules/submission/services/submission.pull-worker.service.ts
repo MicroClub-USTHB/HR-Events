@@ -31,8 +31,7 @@ export class SubmissionPullWorkerService implements OnModuleInit {
                     await this.processPendingPulls();
                 } catch (error) {
                     this.logger.error(
-                        'Error during scheduled submission pull',
-                        error,
+                        `Error during scheduled submission pull: ${AppBaseException.describeForLog(error)}`,
                     );
                 }
             },

@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { AppBaseException } from '@app/exceptions/app.base.exception';
 import { MultiaiHttpService } from '@common/multiai/services/multiai.http.service';
 import type { IMultiaiConfig } from '@configs/multiai.config';
 import {
@@ -80,8 +81,7 @@ export class EventMultiaiSyncDomain {
                 await this.processRow(row);
             } catch (error) {
                 this.logger.error(
-                    `Unexpected error syncing outbox row ${row.id}`,
-                    error,
+                    `Unexpected error syncing outbox row ${row.id}: ${AppBaseException.describeForLog(error)}`,
                 );
                 await this.fail(
                     row,
