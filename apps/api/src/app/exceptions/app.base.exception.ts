@@ -20,4 +20,27 @@ export abstract class AppBaseException extends Error {
         this.metadata = options?.metadata;
         this.rawError = options?.rawError;
     }
+
+    /** An error as it may be logged: its class, Postgres code and constraint, and stack frames, never its message (driver messages carry query parameters). */
+    static describeForLog(error: unknown): string {
+        if (!(error instanceof Error)) {
+            return typeof error;
+        }
+        const pg = ('code' in error ? error : (error.cause ?? {})) as Record<
+            string,
+            unknown
+        >;
+        const codes = [pg.code, pg.constraint].filter(
+            value => typeof value === 'string',
+        );
+        const frames = (error.stack ?? '')
+            .split('\n')
+            .filter(line => line.trimStart().startsWith('at '));
+        const name = error.constructor.name;
+
+        return [
+            codes.length > 0 ? `${name} (${codes.join(' ')})` : name,
+            ...frames,
+        ].join('\n');
+    }
 }

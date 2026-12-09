@@ -11,7 +11,11 @@ export class AppBaseExceptionFilter implements ExceptionFilter {
 
     catch(exception: AppBaseException, host: ArgumentsHost): void {
         if (exception.httpStatus >= 500) {
-            this.logger.error(exception.message, exception.rawError);
+            this.logger.error(
+                exception.rawError === undefined
+                    ? exception.message
+                    : `${exception.message}: ${AppBaseException.describeForLog(exception.rawError)}`,
+            );
         }
         const body: IAppErrorResponse = {
             statusCode: exception.statusCode,
