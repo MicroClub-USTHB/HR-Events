@@ -34,6 +34,7 @@ Start with [general/scope-and-spec.md](general/scope-and-spec.md) (what we build
 | adding endpoints, scopes, pagination, auth | [backend/http-routing.md](backend/http-routing.md) |
 | code style, comments, `this.` rule | [backend/code-style.md](backend/code-style.md) |
 | env variables and configs | [backend/config-env.md](backend/config-env.md) |
+| deploying, database backup and operations | [backend/deployment-and-operations.md](backend/deployment-and-operations.md) |
 | writing backend tests | [backend/testing.md](backend/testing.md) |
 | anything touching access, data, secrets | [backend/security.md](backend/security.md) |
 

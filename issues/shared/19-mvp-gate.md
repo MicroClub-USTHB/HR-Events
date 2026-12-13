@@ -58,7 +58,8 @@ Phase 2 (activity ledger, Discord ID confirmation), rules and automation, a publ
 
 ## 10. Dependencies and References
 - Related issues: 01 to 16, and 17 if M3 has landed; MCID changes M1, M2, M4 must be live.
-- Open decisions to close before the first **public** event: #2 email provider and sender setup, #5 offline check-in, #9 retention, deletion and consent wording, #13 HR access when MCID is down.
+- Open decisions to close before the first **public** event: #2 email provider and sender setup, #5 offline check-in, #9 retention, deletion and consent wording, #13 HR access when MCID is down. See [guides/backend/deployment-and-operations.md](../../guides/backend/deployment-and-operations.md).
+- Gate report (automated rehearsal; manual run pending): [reports/19-mvp-gate-report.md](reports/19-mvp-gate-report.md).
 
 ## 11. Definition of Done
 - [ ] Frontend verified for every role and device listed.
