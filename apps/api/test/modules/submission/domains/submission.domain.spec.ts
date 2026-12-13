@@ -975,6 +975,126 @@ describe('SubmissionDomain', () => {
             );
         });
 
+        describe('a Discord ID typed with another email', () => {
+            const claimForm: IFormWithFields = {
+                ...openForm,
+                fields: [
+                    ...openForm.fields,
+                    {
+                        ...openForm.fields[0],
+                        id: 'field-team',
+                        key: 'team',
+                        type: EnumFormFieldType.team,
+                        label: 'Team',
+                        required: false,
+                        position: 2,
+                    },
+                ],
+            };
+
+            const ingest = async (email: string) => {
+                formDomain.getOneById.mockResolvedValue(claimForm);
+                submissionRepository.findCursorByFormId.mockResolvedValue(null);
+                mcidWebhookService.listSubmissions
+                    .mockResolvedValueOnce({
+                        submissions: [
+                            {
+                                id: 'mcid-sub-claim',
+                                receivedAt: '2026-11-20T10:00:00Z',
+                                payload: {
+                                    name: 'Mallory',
+                                    email,
+                                    team: 'Robo',
+                                    [FormReservedDiscordFieldKey]:
+                                        '987654321098765432',
+                                    [FormClientRefFieldKey]: 'client-claim-1',
+                                },
+                            },
+                        ],
+                        nextCursor: null,
+                    })
+                    .mockResolvedValueOnce({
+                        submissions: [],
+                        nextCursor: null,
+                    });
+                submissionRepository.findOneByMcidSubmissionIdInTx.mockResolvedValue(
+                    null,
+                );
+                submissionRepository.findOneByClientRefInTx.mockResolvedValue(
+                    null,
+                );
+                personDomain.matchOrCreatePerson.mockResolvedValue({
+                    id: 'person-bob',
+                    name: 'Bob',
+                    email: 'bob@example.com',
+                    discordId: '987654321098765432',
+                });
+                submissionRepository.createInTx.mockResolvedValue({
+                    id: 'sub-claim-1',
+                });
+                return domain.pullSubmissions('form-1');
+            };
+
+            it('links nothing and changes nothing on a participant already registered', async () => {
+                personDomain.findEventPersonByEventAndPerson.mockResolvedValue({
+                    id: 'ep-bob',
+                    personId: 'person-bob',
+                });
+
+                const result = await ingest('mallory@example.com');
+
+                expect(result.unlinked).toBe(1);
+                expect(
+                    submissionRepository.demotePreviousSubmissionsInTx,
+                ).not.toHaveBeenCalled();
+                expect(personDomain.createEventPerson).not.toHaveBeenCalled();
+                expect(teamDomain.resolveByName).not.toHaveBeenCalled();
+                expect(personDomain.assignTeam).not.toHaveBeenCalled();
+                expect(submissionRepository.createInTx).toHaveBeenCalledWith(
+                    expect.anything(),
+                    expect.objectContaining({
+                        eventPersonId: null,
+                        submitterEmail: 'mallory@example.com',
+                        unlinkedReason: expect.stringContaining('Discord ID'),
+                    }),
+                );
+            });
+
+            it('does not register the person for the event', async () => {
+                personDomain.findEventPersonByEventAndPerson.mockResolvedValue(
+                    null,
+                );
+
+                const result = await ingest('mallory@example.com');
+
+                expect(result.unlinked).toBe(1);
+                expect(personDomain.createEventPerson).not.toHaveBeenCalled();
+            });
+
+            it('still links the participant when the email is theirs', async () => {
+                personDomain.findEventPersonByEventAndPerson.mockResolvedValue({
+                    id: 'ep-bob',
+                    personId: 'person-bob',
+                });
+                teamDomain.resolveByName.mockResolvedValue({
+                    team: { id: 'team-robo' },
+                    typedName: null,
+                });
+
+                const result = await ingest('Bob@Example.com');
+
+                expect(result.unlinked).toBe(0);
+                expect(
+                    submissionRepository.demotePreviousSubmissionsInTx,
+                ).toHaveBeenCalledWith(expect.anything(), 'form-1', 'ep-bob');
+                expect(personDomain.assignTeam).toHaveBeenCalledWith(
+                    'ep-bob',
+                    { teamId: 'team-robo' },
+                    { typedName: null },
+                );
+            });
+        });
+
         describe('team field', () => {
             const teamForm: IFormWithFields = {
                 ...openForm,

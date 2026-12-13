@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import type { MultiaiHttpService } from '@common/multiai/services/multiai.http.service';
 import { EventMultiaiSyncDomain } from '@modules/event/domains/event.multiai-sync.domain';
@@ -143,5 +144,24 @@ describe('EventMultiaiSyncDomain', () => {
         await domain.processPending();
 
         expect(outbox.markSent).toHaveBeenCalledWith('o-1');
+    });
+
+    it('logs a row that throws without the error message', async () => {
+        const error = vi
+            .spyOn(Logger.prototype, 'error')
+            .mockImplementation(() => undefined);
+        outbox.claimDue.mockResolvedValue([row(1)]);
+        events.findOneById.mockRejectedValueOnce(
+            new Error(
+                'Failed query: insert into "persons" params: amina@example.com',
+            ),
+        );
+
+        await domain.processPending();
+
+        const output = error.mock.calls.flat().map(String).join('\n');
+        expect(output).toContain('o-1');
+        expect(output).not.toContain('amina@example.com');
+        error.mockRestore();
     });
 });

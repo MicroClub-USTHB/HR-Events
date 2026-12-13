@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import { WorkerService } from '@common/worker/services/worker.service';
 
@@ -98,5 +99,24 @@ describe('WorkerService', () => {
 
         const ran = await service.executeJobTick('error-job');
         expect(ran).toBe(true);
+    });
+
+    it('logs a failed job without the error message, which can carry personal data', async () => {
+        const error = vi
+            .spyOn(Logger.prototype, 'error')
+            .mockImplementation(() => undefined);
+        const service = createService(true);
+        service.registerIntervalJob('leaky-job', 1, async () => {
+            throw new Error(
+                'Failed query: insert into "persons" params: amina@example.com',
+            );
+        });
+
+        await service.executeJobTick('leaky-job');
+
+        const output = error.mock.calls.flat().map(String).join('\n');
+        expect(output).toContain('Error');
+        expect(output).not.toContain('amina@example.com');
+        error.mockRestore();
     });
 });

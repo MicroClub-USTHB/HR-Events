@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { Logger } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import { WorkerService } from '@common/worker/services/worker.service';
 import type { EventMultiaiSyncDomain } from '@modules/event/domains/event.multiai-sync.domain';
@@ -7,6 +8,7 @@ import { EventMultiaiOutboxWorkerService } from '@modules/event/services/event.m
 describe('EventMultiaiOutboxWorkerService', () => {
     afterEach(() => {
         vi.useRealTimers();
+        vi.restoreAllMocks();
     });
 
     function build(processPending: () => Promise<void>) {
@@ -50,6 +52,28 @@ describe('EventMultiaiOutboxWorkerService', () => {
         await vi.advanceTimersByTimeAsync(30_000);
 
         expect(processPending).toHaveBeenCalledTimes(2);
+        await workerService.onApplicationShutdown();
+    });
+
+    it('logs a failed tick without the error message', async () => {
+        const error = vi
+            .spyOn(Logger.prototype, 'error')
+            .mockImplementation(() => undefined);
+        const workerService = build(
+            vi
+                .fn()
+                .mockRejectedValue(
+                    new Error(
+                        'Failed query: insert into "persons" params: amina@example.com',
+                    ),
+                ),
+        );
+
+        await workerService.executeJobTick('event-multiai-outbox');
+
+        const output = error.mock.calls.flat().map(String).join('\n');
+        expect(output).toContain('Error');
+        expect(output).not.toContain('amina@example.com');
         await workerService.onApplicationShutdown();
     });
 });

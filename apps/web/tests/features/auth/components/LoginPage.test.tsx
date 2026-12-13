@@ -7,7 +7,7 @@ describe('LoginPage', () => {
     render(<LoginPage />)
 
     expect(
-      screen.getByRole('link', { name: 'Login with Micro Club' }),
+      screen.getByRole('link', { name: 'Sign in with MCID' }),
     ).toHaveAttribute('href', 'http://localhost:4000/v1/public/auth/login')
   })
 
