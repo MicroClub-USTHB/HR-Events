@@ -14,7 +14,8 @@ The platform's own PostgreSQL database, defined with Drizzle in each module's `t
 - Enumerations are `text` columns with a check constraint, defined once as a TypeScript enum in the module.
 - Queue tables (`registration_outbox`, `email_sends`) share one shape: `status`, `attempts`, `next_attempt_at`, `locked_until`, `idempotency_key`
   (unique), `last_error` (never a payload).
-- No table for users, sessions, roles, members, or the activity ledger (phase 2). Departments are a free-text label on `event_staff`, not a table.
+- No table for users, sessions, members (or their Discord roles), or the activity ledger (phase 2). Departments are a free-text label on `event_staff`, not a table.
+  Access roles are this platform's own (S15, `access` module): they hold grants and Discord role **ids**, never a member's roles.
 
 ## Tables
 
@@ -502,6 +503,26 @@ classDiagram
     EmailSend ..> QueueStatus
     RegistrationOutbox ..> QueueStatus
 ```
+
+## Planned tables: HR feedback round (S15-S19, owner 7 Dec 2026)
+
+Not built yet; each issue adds its tables here in detail when it lands (issues 21-25 in [../../issues/README.md](../../issues/README.md)).
+
+| Module | Table | Holds |
+| --- | --- | --- |
+| `access` (S15) | `access_roles` | key, name, layer (`club` / `event`), locked (Executive), archived_at |
+| `access` | `access_role_grants` | role, area, level; unique (role, area) |
+| `access` | `access_discord_role_mappings` | Discord role id (text, a reference), club role; unique per Discord role |
+| `access` | `access_overrides` | event, Discord ID, area, level (`none` allowed); unique (event, Discord ID, area) |
+| `staff` | `event_staff.role_id` | new nullable column: the event role given by invitation |
+| `audit` (S16) | `audit_entries` | occurred_at, actor Discord ID (null = system), actor role keys, action, target type and id, event, changed field names, non-personal metadata; append-only (a trigger refuses `UPDATE` and `DELETE`) |
+| `form` (S18) | `form_sections` | form, title, description, position, after action (`next` / `goto` / `submit`), goto section; `form_fields` gains `section_id` and position becomes unique per section; option routing in `form_fields.settings` |
+| `agenda` (S19) | `agenda_items` | event, title, place, planned / scheduled / done times, status, next prompt time, audience (jsonb), quota, per-person tracking flag, responsible Discord IDs |
+| `agenda` | `agenda_marks` | item, event person or staff record, `received` / `missed`, reason, who and when; unique per item and target |
+| `event-log` (S19) | `event_log_entries`, `event_log_tags` | entries (kind, body, item, author or system, note edits) and their tags (event person, staff, team, department, person type) |
+| `agenda` | `notifications`, `notification_outbox` | in-platform prompts per member; Discord DM queue (queue shape above) |
+
+`audit_entries` is **not** the phase 2 activity ledger. Neither audit entries nor event logs hold answer values.
 
 ## Invariants the tables cannot express (enforced by the domains)
 

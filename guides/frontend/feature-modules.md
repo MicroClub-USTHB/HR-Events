@@ -6,7 +6,7 @@ public surface in `index.ts`.
 
 ## Steps (the only way)
 
-1. **Scope.** Find the scope ID (phase 1 only, S1-S14 in `guides/general/scope-and-spec.md`). Out of scope / open decision -> stop and ask.
+1. **Scope.** Find the scope ID (phase 1 only, S1-S19 in `guides/general/scope-and-spec.md`). Out of scope / open decision -> stop and ask.
 2. **Scaffold:** `pnpm --filter @hr-event/web new:feature <kebab-name>`.
 3. **Contract.** Add or change the wire type in `packages/contracts/src` (camelCase, ISO strings for dates,
    `null` for absent), rebuild it (`pnpm --filter @hr-event/contracts build`). The API owns the real shape; align

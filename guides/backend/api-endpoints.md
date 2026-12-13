@@ -171,6 +171,19 @@ Event staff records: a club member on one event's staff with a free-text departm
 | `PUT /v1/staff/discord-layout/update/:id` | create | edit |
 | `DELETE /v1/staff/discord-layout/delete/:id` | create | delete |
 
+### Planned: HR feedback round (S15-S19, owner 7 Dec 2026)
+
+Not built yet. Full contracts are in issues 21-25 ([../../issues/README.md](../../issues/README.md)); each issue moves its rows into a section above when it lands.
+Access is written as area and level (S15) instead of permission names.
+
+| Scope | Endpoints |
+| --- | --- |
+| S15 access | `GET /v1/staff/access/me`, `access/role/list|create|update|archive`, `access/discord-role/list|map`, `access/member/list`, `access/override/set`; `staff/update` takes `roleId` |
+| S16 audit | `GET /v1/staff/audit/list`, `GET /v1/staff/audit/target/:targetType/:targetId` |
+| S17 export | `GET /v1/staff/submission/export`, `GET /v1/staff/person/export`, `GET /v1/staff/staff/export` (CSV) |
+| S18 sections | `form/section/create|update|delete`; `form/get` and `public/form/get` return sections; `form/field/update` takes `sectionId` and routing |
+| S19 agenda and logs | `agenda/list|create|update|cancel|done|delay|scan|mark`, `event-log/list`, `event-log/note/create|update|delete`, `notification/list` |
+
 ## 2. MCID endpoints we use
 
 Checked against the MCID repository (`dev` at `2baf7cb`, its generated OpenAPI reference) on 18 Nov 2026. Every endpoint we need exists: the gaps M1-M4

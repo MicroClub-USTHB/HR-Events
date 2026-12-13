@@ -30,7 +30,7 @@ Quality gate (also what CI runs): `pnpm check`.
 
 ## Scope
 
-Phase 1 only for now (scope IDs S1-S14 in [`guides/general/scope-and-spec.md`](guides/general/scope-and-spec.md)): events with a dynamic timeline, forms and submission intake, staff and participants with dynamic lifecycle stages, review, manual emails with QR, check-in. The activity ledger (phase 2) and rules, triggers, actions and event results are deliberately not built yet.
+Phase 1 only for now (scope IDs S1-S19 in [`guides/general/scope-and-spec.md`](guides/general/scope-and-spec.md)): events with a dynamic timeline, forms and submission intake, staff and participants with dynamic lifecycle stages, review, manual emails with QR, check-in. The activity ledger (phase 2) and rules, triggers, actions and event results are deliberately not built yet.
 
 ## Front-end architecture in one minute
 
