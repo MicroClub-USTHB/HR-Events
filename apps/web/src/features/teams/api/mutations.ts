@@ -68,6 +68,20 @@ export function useArchiveTeam() {
   })
 }
 
+// The registration form lists the team from now on; it stays in this list either way.
+export function useApproveTeam() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const dto = await teamsService.approve(id)
+      storeTeam(queryClient, dto, (teams) =>
+        teams.map((team) => (team.id === dto.id ? dto : team)),
+      )
+      return toTeam(dto)
+    },
+  })
+}
+
 // The comment is added to the thread at once, then the thread is read again in the background.
 export function useAddTeamComment(teamId: string) {
   const queryClient = useQueryClient()

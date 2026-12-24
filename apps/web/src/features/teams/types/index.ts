@@ -6,6 +6,8 @@ export interface Team {
   /** Free text about the team; empty when none was given. */
   description: string
   archived: boolean
+  /** False for a team a registrant named on the form: the form lists it only once HR approves it. */
+  approved: boolean
 }
 
 export interface CreateTeamInput {

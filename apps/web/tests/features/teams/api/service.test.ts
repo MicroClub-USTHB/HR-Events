@@ -104,6 +104,27 @@ describe('teamsService', () => {
     })
   })
 
+  it('approves a team by id', async () => {
+    let approvedId: string | undefined
+    server.use(
+      http.post<{ id: string }>(
+        `${apiUrl}/v1/staff/team/approve/:id`,
+        ({ params }) => {
+          approvedId = params.id
+          return HttpResponse.json({
+            data: { ...teamDto, approvedAt: '2026-11-03T10:00:00.000Z' },
+          })
+        },
+      ),
+    )
+
+    await expect(teamsService.approve(teamDto.id)).resolves.toMatchObject({
+      id: teamDto.id,
+      approvedAt: '2026-11-03T10:00:00.000Z',
+    })
+    expect(approvedId).toBe(teamDto.id)
+  })
+
   it('turns a refusal into an ApiError with the body', async () => {
     server.use(
       http.post(`${apiUrl}/v1/staff/team/create`, () =>

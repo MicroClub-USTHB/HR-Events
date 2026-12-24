@@ -11,7 +11,7 @@ import { ApiError } from '@/shared/types'
 import { teamDto } from '../../../mocks/handlers'
 
 describe('teams mappers', () => {
-  it('keeps the wire fields and derives archived', () => {
+  it('keeps the wire fields and derives archived and approved', () => {
     const team = toTeam(teamDto)
 
     expect(team).toEqual({
@@ -20,7 +20,12 @@ describe('teams mappers', () => {
       name: 'Team Alpha',
       description: 'Hackathon, track A',
       archived: false,
+      approved: true,
     })
+  })
+
+  it('marks a team without approvedAt as waiting for approval', () => {
+    expect(toTeam({ ...teamDto, approvedAt: null }).approved).toBe(false)
   })
 
   it('marks a team with archivedAt as archived', () => {

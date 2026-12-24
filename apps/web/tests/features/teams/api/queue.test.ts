@@ -8,6 +8,7 @@ const team = (id: string, name: string): Team => ({
   name,
   description: '',
   archived: false,
+  approved: true,
 })
 const teams = [
   team('a', 'Robo Warriors'),
