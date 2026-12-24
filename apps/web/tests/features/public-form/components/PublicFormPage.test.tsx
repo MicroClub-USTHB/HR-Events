@@ -316,6 +316,24 @@ describe('PublicFormPage', () => {
       expect(sent.answers?.team).toBe('Night Owls')
     })
 
+    // HR approves a team before the list shows it, so a teammate may not find it there yet (#153).
+    it('tells a registrant whose team is not listed to type its name', async () => {
+      serveForm(withTeam(['Robo']))
+      const user = userEvent.setup()
+      await renderPage()
+
+      await user.click(await screen.findByRole('combobox', { name: /^Team/ }))
+      await user.click(
+        await screen.findByRole('option', { name: 'Create a new team' }),
+      )
+
+      expect(
+        screen.getByLabelText(/New team name/),
+      ).toHaveAccessibleDescription(
+        'Teammate already signed up? Type the team name they gave to join them.',
+      )
+    })
+
     it('asks for a team name when the event has no team yet', async () => {
       serveForm(withTeam([]))
       const user = userEvent.setup()
