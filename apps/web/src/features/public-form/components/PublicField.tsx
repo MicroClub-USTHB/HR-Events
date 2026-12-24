@@ -394,6 +394,7 @@ function TeamPicker({
   const legendId = `${inputId}-label`
   const helpId = `${inputId}-help`
   const errorId = `${inputId}-error`
+  const hintId = `${inputId}-hint`
   const teams = field.options
   // With no team yet there is nothing to join: start with the name box.
   const [creating, setCreating] = useState(
@@ -451,7 +452,7 @@ function TeamPicker({
           id={inputId}
           name={field.key}
           label="New team name"
-          aria-describedby={describedBy}
+          aria-describedby={describedBy ? `${describedBy} ${hintId}` : hintId}
           aria-invalid={error ? true : undefined}
           required={field.required}
           maxLength={TEAM_NAME_MAX}
@@ -459,6 +460,12 @@ function TeamPicker({
           value={value}
           onChange={(event) => onChange(event.target.value)}
         />
+      )}
+      {/* The list only shows teams HR approved, so a team a teammate just named is joined by typing it (#153). */}
+      {creating && (
+        <p id={hintId} className="paragraph-sm text-muted-foreground">
+          Teammate already signed up? Type the team name they gave to join them.
+        </p>
       )}
       {error && (
         <p id={errorId} role="alert" className="paragraph-sm text-destructive">

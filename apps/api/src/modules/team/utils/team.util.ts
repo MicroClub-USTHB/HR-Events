@@ -11,6 +11,7 @@ export class TeamUtil {
             name: team.name,
             description: team.description,
             archivedAt: team.archivedAt?.toISOString() ?? null,
+            approvedAt: team.approvedAt?.toISOString() ?? null,
         };
     }
 }

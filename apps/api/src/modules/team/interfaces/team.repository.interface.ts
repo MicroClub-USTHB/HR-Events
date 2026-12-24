@@ -19,6 +19,8 @@ export interface ITeamRepository {
     create(data: ITeamInsertData): Promise<ITeam>;
     updateById(id: string, data: ITeamUpdateData): Promise<ITeam | null>;
     archiveById(id: string): Promise<ITeam | null>;
+    /** Approves an active team; null when it is archived. */
+    approveById(id: string): Promise<ITeam | null>;
     /** Every team of the event, archived ones included, by name. */
     findAllByEventId(eventId: string): Promise<ITeam[]>;
     findByIds(ids: string[]): Promise<ITeam[]>;

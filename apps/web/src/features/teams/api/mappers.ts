@@ -26,6 +26,7 @@ export function toTeam(dto: TeamDto): Team {
     name: dto.name,
     description: dto.description,
     archived: dto.archivedAt !== null,
+    approved: dto.approvedAt !== null,
   }
 }
 

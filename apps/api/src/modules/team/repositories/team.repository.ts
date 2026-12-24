@@ -90,6 +90,17 @@ export class TeamRepository implements ITeamRepository {
         return rows[0] ?? null;
     }
 
+    async approveById(id: string): Promise<ITeam | null> {
+        const now = new Date();
+        const rows = await this.databaseService.client
+            .update(teamTable)
+            .set({ approvedAt: now, updatedAt: now })
+            .where(and(eq(teamTable.id, id), isNull(teamTable.archivedAt)))
+            .returning();
+
+        return rows[0] ?? null;
+    }
+
     async findAllByEventId(eventId: string): Promise<ITeam[]> {
         return this.databaseService.client
             .select()

@@ -67,4 +67,10 @@ export const teamsService = {
     apiClient
       .post<ApiResponse<TeamDto>>(`/v1/staff/team/archive/${id}`)
       .then((res) => res.data.data),
+
+  // Lists a team a registrant named on the registration form's team list.
+  approve: (id: string) =>
+    apiClient
+      .post<ApiResponse<TeamDto>>(`/v1/staff/team/approve/${id}`)
+      .then((res) => res.data.data),
 }

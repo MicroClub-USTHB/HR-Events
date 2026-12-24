@@ -13,6 +13,7 @@ function buildTeam(overrides: Partial<ITeam> = {}): ITeam {
         name: 'Logistics',
         description: 'Rooms, food, badges',
         archivedAt: null,
+        approvedAt: null,
         createdAt: new Date('2026-10-01T00:00:00.000Z'),
         updatedAt: new Date('2026-10-01T00:00:00.000Z'),
         ...overrides,
@@ -26,6 +27,7 @@ describe('TeamHttpService', () => {
         create: vi.fn(),
         update: vi.fn(),
         archive: vi.fn(),
+        approve: vi.fn(),
     };
     const paginationService = {
         offset: vi
@@ -60,6 +62,7 @@ describe('TeamHttpService', () => {
                     name: 'Logistics',
                     description: 'Rooms, food, badges',
                     archivedAt: null,
+                    approvedAt: null,
                 },
             ],
             total: 1,
@@ -84,6 +87,7 @@ describe('TeamHttpService', () => {
             name: 'Logistics',
             description: 'Rooms, food, badges',
             archivedAt: null,
+            approvedAt: null,
         });
     });
 
@@ -130,5 +134,17 @@ describe('TeamHttpService', () => {
 
         expect(result.data.archivedAt).toBe('2026-10-15T00:00:00.000Z');
         expect(teamDomain.archive).toHaveBeenCalledWith(team.id);
+    });
+
+    it('approves and maps the approved team', async () => {
+        const team = buildTeam({
+            approvedAt: new Date('2026-10-15T00:00:00.000Z'),
+        });
+        teamDomain.approve.mockResolvedValue(team);
+
+        const result = await service.approve({ id: team.id });
+
+        expect(result.data.approvedAt).toBe('2026-10-15T00:00:00.000Z');
+        expect(teamDomain.approve).toHaveBeenCalledWith(team.id);
     });
 });

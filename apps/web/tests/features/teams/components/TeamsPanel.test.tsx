@@ -438,4 +438,106 @@ describe('TeamsPanel', () => {
     expect(await screen.findByText('“Team Alpha” is archived.')).toBeVisible()
     expect(archivedId).toBe(teamDto.id)
   })
+
+  describe('a team named on the registration form', () => {
+    const waiting: TeamDto = {
+      ...teamDto,
+      id: '9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d',
+      name: 'Night Owls',
+      description: '',
+      approvedAt: null,
+    }
+
+    it('says in the queue and on the team that the form does not list it yet', async () => {
+      answerTeams([waiting, teamDto])
+      await renderPanel()
+
+      const row = await screen.findByRole('button', { name: /^Night Owls/ })
+      expect(within(row).getByText('Not on the form')).toBeVisible()
+      expect(
+        within(screen.getByRole('button', { name: /^Team Alpha/ })).queryByText(
+          'Not on the form',
+        ),
+      ).toBeNull()
+      expect(
+        screen.getByText(/The registration form does not list this team yet/),
+      ).toBeVisible()
+    })
+
+    it('shows it on the form once HR approves it', async () => {
+      let approvedId: string | undefined
+      let stored = waiting
+      // The list answers what the API holds, so the read after the approval sees it approved.
+      server.use(
+        http.get(`${apiUrl}/v1/staff/team/list`, () =>
+          HttpResponse.json(
+            { data: [stored], total: 1, page: 1, pageSize: 100 },
+            { headers: corsHeaders },
+          ),
+        ),
+        http.post<{ id: string }>(
+          `${apiUrl}/v1/staff/team/approve/:id`,
+          ({ params }) => {
+            approvedId = params.id
+            stored = { ...waiting, approvedAt: '2026-11-03T10:00:00.000Z' }
+            return HttpResponse.json({ data: stored }, { headers: corsHeaders })
+          },
+        ),
+      )
+      await renderPanel()
+
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Show on the form' }),
+      )
+
+      expect(
+        await screen.findByText(
+          '“Night Owls” is now on the registration form.',
+        ),
+      ).toBeVisible()
+      expect(approvedId).toBe(waiting.id)
+      await waitFor(() =>
+        expect(screen.queryByText('Not on the form')).toBeNull(),
+      )
+      // The button leaves with the approval, so focus goes to the team's heading.
+      expect(screen.getByRole('heading', { name: 'Night Owls' })).toHaveFocus()
+      expect(
+        screen.queryByRole('button', { name: 'Show on the form' }),
+      ).toBeNull()
+    })
+
+    it('puts a refused approval into words', async () => {
+      answerTeams([waiting])
+      server.use(
+        http.post(`${apiUrl}/v1/staff/team/approve/:id`, () =>
+          HttpResponse.json(
+            { statusCode: 51102 },
+            { status: 409, headers: corsHeaders },
+          ),
+        ),
+      )
+      await renderPanel()
+
+      await userEvent.click(
+        await screen.findByRole('button', {
+          name: 'Show on the form',
+        }),
+      )
+
+      expect(
+        await screen.findByText('An archived team cannot be changed.'),
+      ).toBeVisible()
+    })
+
+    it('offers no approval without events.create', async () => {
+      answerTeams([waiting])
+      await renderPanel({ permissions: ['events.review'] })
+
+      const row = await screen.findByRole('button', { name: /^Night Owls/ })
+      expect(within(row).getByText('Not on the form')).toBeVisible()
+      expect(
+        screen.queryByRole('button', { name: 'Show on the form' }),
+      ).toBeNull()
+    })
+  })
 })

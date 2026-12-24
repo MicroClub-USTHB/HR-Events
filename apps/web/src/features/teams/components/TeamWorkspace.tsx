@@ -6,7 +6,7 @@ import {
   Pencil,
   Search,
 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { McBadge } from '@/shared/components/ui/mc-badge'
 import { McButton } from '@/shared/components/ui/mc-button'
@@ -31,6 +31,10 @@ interface TeamWorkspaceProps {
   toolbar?: ReactNode
   onEdit: (team: Team) => void
   onArchive: (team: Team) => void
+  /** Lists a team a registrant named on the registration form. */
+  onApprove: (team: Team) => void
+  /** The team whose approval is being sent, to show the button busy. */
+  approvingId?: string
 }
 
 // The review workspace: the queue of teams on the left (search, filters, progress), the open team on the right.
@@ -66,6 +70,8 @@ export function TeamWorkspace({
   toolbar,
   onEdit,
   onArchive,
+  onApprove,
+  approvingId,
 }: TeamWorkspaceProps) {
   const [search, setSearch] = useState('')
   // Until the member counts are known the queue shows everyone; then it starts on the teams that need a decision.
@@ -75,11 +81,20 @@ export function TeamWorkspace({
   const [phoneShowsTeam, setPhoneShowsTeam] = useState(false)
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set())
   const wide = useWide()
+  // The approve button leaves once the team is approved; focus then goes to the team's heading.
+  const openHeadingRef = useRef<HTMLHeadingElement>(null)
+  const approvingFocus = useRef<string>(undefined)
 
   const visible = filterTeams(teams, progress, search, filter)
   const open = teams.find((team) => team.id === selectedId) ?? visible[0]
   const openIndex = open ? visible.findIndex((team) => team.id === open.id) : -1
   const counter = progress ? decidedTeams(teams, progress) : undefined
+  useEffect(() => {
+    if (open?.approved && approvingFocus.current === open.id) {
+      approvingFocus.current = undefined
+      openHeadingRef.current?.focus()
+    }
+  }, [open?.id, open?.approved])
   const tickedIds = teams
     .filter((team) => ticked.has(team.id))
     .map((team) => team.id)
@@ -222,6 +237,15 @@ export function TeamWorkspace({
                       <span className="paragraph-sm truncate font-medium text-foreground">
                         {team.name}
                       </span>
+                      {!team.approved && (
+                        <McBadge
+                          variant="outline"
+                          size="sm"
+                          className="mt-1 w-fit"
+                        >
+                          Not on the form
+                        </McBadge>
+                      )}
                       {stats && stats.total > 0 && (
                         <>
                           <span className="paragraph-xs text-muted-foreground">
@@ -323,7 +347,11 @@ export function TeamWorkspace({
                   className="min-h-11 min-w-11 lg:hidden"
                 />
                 <div className="flex min-w-0 flex-col">
-                  <h2 className="header-sm break-words text-foreground">
+                  <h2
+                    ref={openHeadingRef}
+                    tabIndex={-1}
+                    className="header-sm break-words text-foreground outline-none"
+                  >
                     {open.name}
                   </h2>
                   {open.description && (
@@ -381,6 +409,29 @@ export function TeamWorkspace({
                 )}
               </div>
             </div>
+            {!open.approved && (
+              <div className="flex flex-col items-start gap-3 rounded-lg border border-border bg-muted/40 p-3 sm:flex-row sm:items-center sm:justify-between">
+                <p className="paragraph-sm text-muted-foreground">
+                  The registration form does not list this team yet: a
+                  registrant named it. Teammates can still join it by typing its
+                  name.
+                </p>
+                {editable && (
+                  <McButton
+                    variant="secondary"
+                    size="sm"
+                    isLoading={approvingId === open.id}
+                    onClick={() => {
+                      approvingFocus.current = open.id
+                      onApprove(open)
+                    }}
+                    className="min-h-11 shrink-0 sm:min-h-9"
+                  >
+                    Show on the form
+                  </McButton>
+                )}
+              </div>
+            )}
             {/* Keyed by team, so a note typed for one team never follows to the next. */}
             <div key={open.id} className="flex flex-col gap-5">
               {detail(open.id, { next: () => step(1) })}

@@ -5,6 +5,8 @@ export interface TeamDto {
   name: string
   description: string
   archivedAt: string | null
+  /** Null while the team waits for HR approval: the registration form does not list it yet. */
+  approvedAt: string | null
 }
 
 export type CreateTeamDto = Pick<TeamDto, 'eventId' | 'name' | 'description'>

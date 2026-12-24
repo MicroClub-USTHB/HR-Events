@@ -9,7 +9,7 @@ import { McSkeleton } from '@/shared/components/ui/mc-skeleton'
 import { toast } from '@/shared/components/ui/mc-sonner'
 import { useCan } from '@/shared/hooks/use-can'
 import { toTeamError } from '../api/mappers'
-import { useArchiveTeam } from '../api/mutations'
+import { useApproveTeam, useArchiveTeam } from '../api/mutations'
 import { useTeams } from '../api/queries'
 import type { TeamProgress } from '../lib/queue'
 import type { Team } from '../types'
@@ -50,6 +50,7 @@ export function TeamsPanel({
   const [archiving, setArchiving] = useState<Team>()
   const [isArchiveOpen, setIsArchiveOpen] = useState(false)
   const archiveTeam = useArchiveTeam()
+  const approveTeam = useApproveTeam()
   const headingId = useId()
   // Archiving removes the row whose button opened the dialog, so focus goes to the heading instead.
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -66,6 +67,14 @@ export function TeamsPanel({
         setIsArchiveOpen(false)
         toast.success(`“${team.name}” is archived.`)
       },
+    })
+  }
+
+  function approve(team: Team) {
+    approveTeam.mutate(team.id, {
+      onSuccess: () =>
+        toast.success(`“${team.name}” is now on the registration form.`),
+      onError: (error) => toast.error(toTeamError(error).message),
     })
   }
 
@@ -163,6 +172,10 @@ export function TeamsPanel({
             setArchiving(team)
             setIsArchiveOpen(true)
           }}
+          onApprove={approve}
+          approvingId={
+            approveTeam.isPending ? approveTeam.variables : undefined
+          }
         />
       )}
 

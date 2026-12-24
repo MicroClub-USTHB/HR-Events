@@ -15,6 +15,7 @@ const handlers = [
     'create',
     'update',
     'archive',
+    'approve',
     'listComments',
     'createComment',
     'deleteComment',
@@ -60,17 +61,20 @@ describe('TeamStaffController', () => {
         }
     });
 
-    it.each(['create', 'update', 'archive', 'deleteComment'] as const)(
-        'requires events.create on %s',
-        handler => {
-            expect(
-                Reflect.getMetadata(
-                    AuthRequirePermissionMetaKey,
-                    TeamStaffController.prototype[handler],
-                ),
-            ).toBe('events.create');
-        },
-    );
+    it.each([
+        'create',
+        'update',
+        'archive',
+        'approve',
+        'deleteComment',
+    ] as const)('requires events.create on %s', handler => {
+        expect(
+            Reflect.getMetadata(
+                AuthRequirePermissionMetaKey,
+                TeamStaffController.prototype[handler],
+            ),
+        ).toBe('events.create');
+    });
 
     it.each(['list', 'get'] as const)(
         'lets any dashboard permission read on %s',
