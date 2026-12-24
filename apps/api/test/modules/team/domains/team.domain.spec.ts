@@ -20,6 +20,7 @@ function buildTeam(overrides: Partial<ITeam> = {}): ITeam {
         name: 'Logistics',
         description: 'Rooms, food, badges',
         archivedAt: null,
+        approvedAt: new Date('2026-10-01T00:00:00.000Z'),
         createdAt: new Date('2026-10-01T00:00:00.000Z'),
         updatedAt: new Date('2026-10-01T00:00:00.000Z'),
         ...overrides,
@@ -49,6 +50,7 @@ describe('TeamDomain', () => {
         create: vi.fn(),
         updateById: vi.fn(),
         archiveById: vi.fn(),
+        approveById: vi.fn(),
         findAllByEventId: vi.fn(),
     };
     const eventDomain = { getOneById: vi.fn() };
@@ -78,7 +80,7 @@ describe('TeamDomain', () => {
         );
     });
 
-    it('creates the team and checks the event first', async () => {
+    it('creates the team, approved at once, and checks the event first', async () => {
         const team = buildTeam();
         eventDomain.getOneById.mockResolvedValue(buildEvent());
         teamRepository.create.mockResolvedValue(team);
@@ -95,6 +97,7 @@ describe('TeamDomain', () => {
             eventId,
             name: 'Logistics',
             description: 'Rooms, food, badges',
+            approvedAt: expect.any(Date),
         });
     });
 
@@ -261,12 +264,76 @@ describe('TeamDomain', () => {
         expect(teamRepository.archiveById).not.toHaveBeenCalled();
     });
 
+    it('approves a team waiting for approval', async () => {
+        const waiting = buildTeam({ approvedAt: null });
+        const approved = buildTeam({
+            approvedAt: new Date('2026-10-15T00:00:00.000Z'),
+        });
+        teamRepository.findOneById.mockResolvedValue(waiting);
+        eventDomain.getOneById.mockResolvedValue(buildEvent());
+        teamRepository.approveById.mockResolvedValue(approved);
+
+        await expect(domain.approve(waiting.id)).resolves.toBe(approved);
+        expect(teamRepository.approveById).toHaveBeenCalledWith(waiting.id);
+    });
+
+    it('returns an approved team as it is when it is approved again', async () => {
+        const team = buildTeam();
+        teamRepository.findOneById.mockResolvedValue(team);
+        eventDomain.getOneById.mockResolvedValue(buildEvent());
+
+        await expect(domain.approve(team.id)).resolves.toBe(team);
+        expect(teamRepository.approveById).not.toHaveBeenCalled();
+    });
+
+    it('throws TeamArchivedException when approving an archived team', async () => {
+        const team = buildTeam({
+            approvedAt: null,
+            archivedAt: new Date('2026-10-15T00:00:00.000Z'),
+        });
+        teamRepository.findOneById.mockResolvedValue(team);
+
+        await expect(domain.approve(team.id)).rejects.toBeInstanceOf(
+            TeamArchivedException,
+        );
+        expect(teamRepository.approveById).not.toHaveBeenCalled();
+    });
+
+    it('throws EventArchivedException when approving a team of an archived event', async () => {
+        const team = buildTeam({ approvedAt: null });
+        teamRepository.findOneById.mockResolvedValue(team);
+        eventDomain.getOneById.mockResolvedValue(
+            buildEvent({ archivedAt: new Date('2026-10-15T00:00:00.000Z') }),
+        );
+
+        await expect(domain.approve(team.id)).rejects.toBeInstanceOf(
+            EventArchivedException,
+        );
+        expect(teamRepository.approveById).not.toHaveBeenCalled();
+    });
+
+    it('falls back to TeamArchivedException when the approval finds no active row', async () => {
+        const team = buildTeam({ approvedAt: null });
+        teamRepository.findOneById.mockResolvedValue(team);
+        eventDomain.getOneById.mockResolvedValue(buildEvent());
+        teamRepository.approveById.mockResolvedValue(null);
+
+        await expect(domain.approve(team.id)).rejects.toBeInstanceOf(
+            TeamArchivedException,
+        );
+    });
+
     describe('teams chosen on a registration form', () => {
         const alpha = buildTeam({ name: 'Alpha' });
         const archived = buildTeam({
             id: '1c1c1c1c-8f0f-4a53-9a43-2a5f3f2d9e11',
             name: 'Old',
             archivedAt: new Date('2026-10-02T00:00:00.000Z'),
+        });
+        const waiting = buildTeam({
+            id: '2d2d2d2d-8f0f-4a53-9a43-2a5f3f2d9e11',
+            name: 'Waiting',
+            approvedAt: null,
         });
 
         it('lists only the teams a participant can join', async () => {
@@ -280,6 +347,26 @@ describe('TeamDomain', () => {
             ]);
         });
 
+        it('keeps a team HR has not approved off the list', async () => {
+            teamRepository.findAllByEventId.mockResolvedValue([alpha, waiting]);
+
+            await expect(domain.getJoinableNames(eventId)).resolves.toEqual([
+                'Alpha',
+            ]);
+        });
+
+        it('joins a team HR has not approved yet when its name is typed', async () => {
+            teamRepository.findAllByEventId.mockResolvedValue([waiting]);
+
+            await expect(
+                domain.findOrCreateByName(eventId, 'waiting'),
+            ).resolves.toBe(waiting);
+            await expect(
+                domain.findOrCreateByName(eventId, 'Waitng'),
+            ).resolves.toBe(waiting);
+            expect(teamRepository.create).not.toHaveBeenCalled();
+        });
+
         it('joins an existing team whatever the case and spaces', async () => {
             teamRepository.findAllByEventId.mockResolvedValue([alpha]);
 
@@ -289,7 +376,7 @@ describe('TeamDomain', () => {
             expect(teamRepository.create).not.toHaveBeenCalled();
         });
 
-        it('creates the team when the event has none of that name', async () => {
+        it('creates the team, waiting for HR approval, when the event has none of that name', async () => {
             teamRepository.findAllByEventId.mockResolvedValue([alpha]);
             const created = buildTeam({ name: 'Bravo' });
             teamRepository.create.mockResolvedValue(created);
@@ -301,6 +388,7 @@ describe('TeamDomain', () => {
                 eventId,
                 name: 'Bravo',
                 description: '',
+                approvedAt: null,
             });
         });
 
@@ -433,6 +521,7 @@ describe('TeamDomain', () => {
                 eventId,
                 name: 'Robo Warriors',
                 description: '',
+                approvedAt: null,
             });
         });
     });

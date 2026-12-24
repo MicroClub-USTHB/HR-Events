@@ -10,6 +10,7 @@ function buildTeam(overrides: Partial<ITeam> = {}): ITeam {
         name: 'Logistics',
         description: 'Rooms, food, badges',
         archivedAt: null,
+        approvedAt: new Date('2026-10-01T00:00:00.000Z'),
         createdAt: new Date('2026-10-01T00:00:00.000Z'),
         updatedAt: new Date('2026-10-01T00:00:00.000Z'),
         ...overrides,
@@ -26,7 +27,14 @@ describe('TeamUtil', () => {
             name: 'Logistics',
             description: 'Rooms, food, badges',
             archivedAt: null,
+            approvedAt: '2026-10-01T00:00:00.000Z',
         });
+    });
+
+    it('maps a team waiting for approval to a null approvedAt', () => {
+        expect(
+            util.mapDto(buildTeam({ approvedAt: null })).approvedAt,
+        ).toBeNull();
     });
 
     it('serialises an archived timestamp to ISO-8601', () => {

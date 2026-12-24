@@ -55,7 +55,11 @@ export class TeamDomain {
             throw new EventArchivedException();
         }
         try {
-            return await this.teamRepository.create(dto);
+            // A team HR creates is shown on the registration form at once.
+            return await this.teamRepository.create({
+                ...dto,
+                approvedAt: new Date(),
+            });
         } catch (error) {
             if (this.databaseUtil.isUniqueViolation(error)) {
                 throw new TeamNameTakenException();
@@ -105,10 +109,38 @@ export class TeamDomain {
         return archived;
     }
 
-    /** Names of the event's teams a participant can still join, by name. */
+    /**
+     * Shows a team on the registration form's team list. Approving an approved team changes nothing.
+     */
+    async approve(id: string): Promise<ITeam> {
+        const team = await this.getOneById(id);
+        if (team.archivedAt) {
+            throw new TeamArchivedException();
+        }
+        const event = await this.eventDomain.getOneById(team.eventId);
+        if (event.archivedAt) {
+            throw new EventArchivedException();
+        }
+        if (team.approvedAt) {
+            return team;
+        }
+        const approved = await this.teamRepository.approveById(id);
+        if (!approved) {
+            throw new TeamArchivedException();
+        }
+
+        return approved;
+    }
+
+    /**
+     * Names the registration form lists: the event's active teams HR approved. A team named on the form
+     * and not approved yet is left out, but a teammate who types its name still joins it (`resolveByName`).
+     */
     async getJoinableNames(eventId: string): Promise<string[]> {
         const teams = await this.teamRepository.findAllByEventId(eventId);
-        return teams.filter(t => !t.archivedAt).map(t => t.name);
+        return teams
+            .filter(t => !t.archivedAt && t.approvedAt)
+            .map(t => t.name);
     }
 
     /**
@@ -117,6 +149,7 @@ export class TeamDomain {
      * (80%, see `teamNameSimilarity`) is that team, so a forgotten letter does not make a second team.
      * `typedName` is set when the person joined a team under another spelling, so HR can see what was typed.
      * `team` is null when the name belongs to an archived team: a participant cannot join or recreate it.
+     * A team created here waits for HR approval before the form lists it; matching ignores approval.
      */
     async resolveByName(
         eventId: string,
@@ -163,6 +196,7 @@ export class TeamDomain {
                 eventId,
                 name,
                 description: '',
+                approvedAt: null,
             });
             return { team: created, typedName: null };
         } catch (error) {

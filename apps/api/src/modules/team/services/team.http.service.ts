@@ -67,4 +67,13 @@ export class TeamHttpService {
 
         return { data };
     }
+
+    async approve({
+        id,
+    }: TeamGetRequestDto): Promise<IResponseReturn<TeamDto>> {
+        const team = await this.teamDomain.approve(id);
+        const data = this.teamUtil.mapDto(team);
+
+        return { data };
+    }
 }

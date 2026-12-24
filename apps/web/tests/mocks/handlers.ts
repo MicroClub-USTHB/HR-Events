@@ -51,6 +51,7 @@ export const teamDto: TeamDto = {
   name: 'Team Alpha',
   description: 'Hackathon, track A',
   archivedAt: null,
+  approvedAt: '2026-10-01T08:00:00.000Z',
 }
 
 export const secondTeamDto: TeamDto = {
@@ -59,6 +60,7 @@ export const secondTeamDto: TeamDto = {
   name: 'Byte Busters',
   description: '',
   archivedAt: null,
+  approvedAt: '2026-10-01T08:00:00.000Z',
 }
 
 // The seeded built-in types, one custom type and one archived type (the API lists archived ones too).

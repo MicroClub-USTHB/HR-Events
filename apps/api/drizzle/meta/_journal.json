@@ -239,6 +239,20 @@
       "when": 1795796224317,
       "tag": "0033_team-comments",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1798126821794,
+      "tag": "0034_teams-approved-at",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1798126827639,
+      "tag": "0035_teams-approve-existing",
+      "breakpoints": true
     }
   ]
 }

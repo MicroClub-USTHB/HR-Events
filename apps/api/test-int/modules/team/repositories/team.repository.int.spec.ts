@@ -205,4 +205,38 @@ describe('TeamRepository', () => {
             });
         });
     });
+
+    it('leaves a team created without an approval waiting', async () => {
+        await withIsolatedDatabase(async database => {
+            const repository = buildRepository(database);
+            const created = await repository.create(buildData());
+
+            expect(created.approvedAt).toBeNull();
+        });
+    });
+
+    it('approves a waiting team once', async () => {
+        await withIsolatedDatabase(async database => {
+            const repository = buildRepository(database);
+            const created = await repository.create(buildData());
+
+            const approved = await repository.approveById(created.id);
+
+            expect(approved?.approvedAt).toBeInstanceOf(Date);
+            expect(await repository.findOneById(created.id)).toEqual(approved);
+        });
+    });
+
+    it('refuses to approve an archived team through the archive guard', async () => {
+        await withIsolatedDatabase(async database => {
+            const repository = buildRepository(database);
+            const created = await repository.create(buildData());
+            await repository.archiveById(created.id);
+
+            expect(await repository.approveById(created.id)).toBeNull();
+            expect(
+                (await repository.findOneById(created.id))?.approvedAt,
+            ).toBeNull();
+        });
+    });
 });

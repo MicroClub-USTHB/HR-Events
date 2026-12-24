@@ -113,6 +113,24 @@ export class TeamStaffController {
         return this.teamHttpService.archive(params);
     }
 
+    // Shows a team named on the public form in the form's team list (issue #153).
+    @Post('/approve/:id')
+    @ApiSuccessResponse(
+        'Approve an event team so the registration form lists it',
+        TeamSchema,
+        201,
+    )
+    @RequirePermission('events.create')
+    async approve(
+        @Param({
+            schema: TeamGetRequestSchema,
+            httpStatus: HttpStatus.BAD_REQUEST,
+        })
+        params: TeamGetRequestDto,
+    ): Promise<IResponseReturn<TeamDto>> {
+        return this.teamHttpService.approve(params);
+    }
+
     // Internal notes about a team's people: HR and reviewers read and write them, not every dashboard member.
     @Get('/comment/list/:id')
     @ApiSuccessResponse(

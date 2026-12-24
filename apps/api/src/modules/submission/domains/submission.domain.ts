@@ -81,9 +81,10 @@ export class SubmissionDomain {
      * exist yet. The latest pulled submission wins. A failure leaves the team to HR and never blocks intake.
      */
     /**
-     * Makes the team a registration names exist the moment it is submitted, so the next teammate finds it in the form's
-     * team list at once, not after the next pull. The person still joins it when their submission is pulled, and the
-     * same matching picks the same team. Best effort: a failure here never refuses the registration.
+     * Makes the team a registration names exist the moment it is submitted, so a teammate who types its name joins it,
+     * not a second team. The form's team list shows it only once HR approves it (#153). The person still joins it when
+     * their submission is pulled, and the same matching picks the same team. Best effort: a failure here never refuses
+     * the registration.
      */
     private async prepareTeamFromAnswers(
         form: IFormWithFields,
